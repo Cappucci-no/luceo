@@ -6,6 +6,21 @@ Notes for maintainers of this repository.
 
 Runtime adapters live in `adapters/*` and are published as separate packages (`@luceo/bun`, ...). Each directory is a pnpm workspace package. The root package is `luceo` itself.
 
+## Releases
+
+Luceo has an independent version line. The root `package.json`, `jsr.json`, and adapter manifests in the repository start the `0.1.0` line. A root release uses a `v<version>` tag and is published by `.github/workflows/release.yml` only from `Cappucci-no/luceo`.
+
+Before the first automated publish, configure the npm Trusted Publisher for `luceo` and each adapter on npmjs.com with repository `Cappucci-no/luceo` and workflow `release.yml`. For JSR, create the `@luceo/luceo` package if it does not exist and link the same repository. These external publisher settings are not stored in Git.
+
+To prepare a root release, update the version in `package.json` and `jsr.json`, add the release notes to `CHANGELOG.md`, run the checks, and commit with Gitmoji. Create and push an annotated tag:
+
+```sh
+git tag -a v0.1.0 -m "v0.1.0"
+git push origin v0.1.0
+```
+
+Review the staged npm version and approve it on npm before relying on the release. Adapter releases use the separate process below.
+
 ### Layout
 
 ```
@@ -40,16 +55,15 @@ CI runs `ci-adapters.yml` for changes under `adapters/**` (and `src/**`, since a
 pnpm run release:adapter bun patch   # or minor, major, or an exact x.y.z
 ```
 
-This bumps `adapters/bun/package.json`, commits, creates an annotated tag `@luceo/bun@<version>` and pushes. The `release.yml` workflow then packs the adapter and runs `npm stage publish`. Approve the staged version on npm (2FA) to make it public.
+This bumps `adapters/bun/package.json`, creates a Gitmoji release commit (`🔖 chore(adapters): release ...`), creates an annotated tag `@luceo/bun@<version>` and pushes. The `release.yml` workflow then packs the adapter and runs `npm stage publish`. Approve the staged version on npm (2FA) to make it public.
 
 At the end the script prints a release-note draft built from the commits that touched `adapters/bun` since the previous adapter tag, plus a prefilled GitHub "new release" link. Creating a GitHub Release is optional.
 
 ### JSR
 
 `@luceo/deno` and `@luceo/netlify` are also published to JSR. Each has a `deno.json` that is the JSR package config: its `imports`
-map `luceo` to `jsr:@luceo/luceo`, and its `version` stays `0.0.0` like the root `jsr.json`.
-The `release.yml` workflow writes the version from the tag into `deno.json` and runs `deno publish` when the tagged adapter has a `deno.json`.
-Before the first release, create the package on jsr.io under the `@luceo` scope and link the `Cappucci-no/luceo-ts`
+map `luceo` to `jsr:@luceo/luceo`. Its `version` is kept in sync with releases. The `release.yml` workflow writes the version from the tag into `deno.json` and runs `deno publish` when the tagged adapter has a `deno.json`.
+Before the first release, create the package on jsr.io under the `@luceo` scope and link the `Cappucci-no/luceo`
 repository so the workflow can publish with OIDC. `deno publish --dry-run --set-version 0.0.1` in the adapter directory checks the package locally (`--set-version` is fine for a dry run; the real publish needs the version in `deno.json`).
 
 Tests under `adapters/deno/test` run on Deno (`pnpm --filter @luceo/deno run test:deno`) with `test/deno.json`,
@@ -69,4 +83,4 @@ npm only allows a Trusted Publisher on a package that already exists, so the fir
 1. Set the version in `adapters/<name>/package.json` and merge it.
 2. Build it: `pnpm --filter @luceo/<name> run build` (`pnpm publish` does not build).
 3. In `adapters/<name>`, run `pnpm publish --access public` with your npm 2FA.
-4. On npmjs.com, open the package settings and add a Trusted Publisher: repository `Cappucci-no/luceo-ts`, workflow `release.yml`.
+4. On npmjs.com, open the package settings and add a Trusted Publisher: repository `Cappucci-no/luceo`, workflow `release.yml`.

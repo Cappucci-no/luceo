@@ -1,70 +1,55 @@
 # Luceo
 
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/Cappucci-no/luceo-ts/ci.yml?branch=main)](https://github.com/Cappucci-no/luceo-ts/actions)
-[![GitHub](https://img.shields.io/github/license/Cappucci-no/luceo-ts)](https://github.com/Cappucci-no/luceo-ts/blob/main/LICENSE)
+[![CI](https://github.com/Cappucci-no/luceo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Cappucci-no/luceo/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/Cappucci-no/luceo)](https://github.com/Cappucci-no/luceo/blob/main/LICENSE)
 [![npm](https://img.shields.io/npm/v/luceo)](https://www.npmjs.com/package/luceo)
-[![npm](https://img.shields.io/npm/dm/luceo)](https://www.npmjs.com/package/luceo)
 [![JSR](https://jsr.io/badges/@luceo/luceo)](https://jsr.io/@luceo/luceo)
-[![Bundle Size](https://img.shields.io/bundlephobia/min/luceo)](https://bundlephobia.com/result?p=luceo)
-[![Bundle Size](https://img.shields.io/bundlephobia/minzip/luceo)](https://bundlephobia.com/result?p=luceo)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/Cappucci-no/luceo-ts)](https://github.com/Cappucci-no/luceo-ts/pulse)
-[![GitHub last commit](https://img.shields.io/github/last-commit/Cappucci-no/luceo-ts)](https://github.com/Cappucci-no/luceo-ts/commits/main)
-[![codecov](https://codecov.io/github/Cappucci-no/luceo-ts/graph/badge.svg)](https://codecov.io/github/Cappucci-no/luceo-ts)
-Luceo is a TypeScript-first fork of Hono, built on Web Standards. It works on any JavaScript runtime: Cloudflare Workers, Fastly Compute, Deno, Bun, Vercel, AWS Lambda, Lambda@Edge, and Node.js.
 
-Fast, but not only fast.
+Luceo is an elegant, type-safe web framework built on Web Standards. It runs on any JavaScript runtime that supports the Web Fetch API: Cloudflare Workers, Deno, Bun, Vercel, AWS Lambda, Lambda@Edge, and Node.js.
+
+Fast, expressive, and typed from route to response.
 
 ```ts
 import { Luceo } from 'luceo'
+
 const app = new Luceo()
 
-app.get('/', (c) => c.text('Luceo!'))
+app.get('/', (c) =>
+  c.json({ message: 'Hello from Luceo!' }).status(200).header('Cache-Control', 'no-store')
+)
 
 export default app
 ```
 
 ## Features
 
-- **Ultrafast** 🚀 - The router `RegExpRouter` is really fast. Not using linear loops. Fast.
-- **Lightweight** 🪶 - The `luceo/tiny` preset is under 12kB. Luceo has zero dependencies and uses only the Web Standard API.
-- **Multi-runtime** 🌍 - Works on Cloudflare Workers, Fastly Compute, Deno, Bun, AWS Lambda, Lambda@Edge, or Node.js. The same code runs on all platforms.
-- **Batteries Included** 🔋 - Luceo has built-in middleware, custom middleware, and third-party middleware. Batteries included.
-- **Delightful DX** 😃 - Super clean APIs. First-class TypeScript support. Now, we've got "Types".
+- **Ultrafast** 🚀 — `RegExpRouter` uses a fast, non-linear routing strategy.
+- **Lightweight** 🪶 — The `luceo/tiny` preset is under 12 kB, with zero runtime dependencies.
+- **Multi-runtime** 🌍 — Write once and run on Cloudflare Workers, Deno, Bun, Vercel, AWS Lambda, Lambda@Edge, and Node.js.
+- **Batteries included** 🔋 — A rich middleware ecosystem, custom middleware, and first-class TypeScript support.
+- **Expressive replies** 💬 — Build JSON, text, HTML, binary, redirect, XML, and downloadable responses with a fluent, type-safe API.
+- **Your choices preserved** 🧰 — Use the full framework or pick the lightweight preset that fits your project.
 
 ## Documentation
 
-The documentation is available on [github.com/Cappucci-no/luceo-ts](https://github.com/Cappucci-no/luceo-ts).
+Project guides live in the [repository documentation](./docs). Read the [source](./src) for the complete public API.
 
-## Migration
-
-The migration guide is available on [docs/MIGRATION.md](docs/MIGRATION.md).
-
-## Communication
-
-Use [GitHub Discussions](https://github.com/Cappucci-no/luceo-ts/discussions) for questions and support.
+The [`Reply`](./src/reply.ts) API supports chaining `.header()` and `.status()` on replies, and exposes `.toResponse()` when you need a native Fetch `Response`.
 
 ## Contributing
 
-Contributions Welcome! You can contribute in the following ways.
+Contributions are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) for local development, testing, and Gitmoji commit conventions.
 
-- Create an Issue - Propose a new feature. Report a bug.
-- Build middleware and libraries - Grow the Luceo ecosystem.
-- Share - Share your thoughts on the Blog, X, and others.
-- Sponsor - Support the maintainers through GitHub Sponsors: [@yusukebe](https://github.com/sponsors/yusukebe) and [@usualoma](https://github.com/sponsors/usualoma).
-- Make your application - Please try to use Luceo.
+- Use [GitHub Issues](https://github.com/Cappucci-no/luceo/issues) to report bugs and propose features.
+- Report security issues privately as described in [SECURITY.md](./SECURITY.md).
+- Review [UPSTREAM.md](./UPSTREAM.md) to learn how Luceo tracks its upstream foundation.
 
-For more details, see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+## Credits
 
-## Contributors
+Luceo is built upon [Hono](https://github.com/honojs/hono), an excellent web framework built on Web Standards.
 
-Thanks to [all contributors](https://github.com/Cappucci-no/luceo-ts/graphs/contributors)!
-
-## Authors
-
-Yusuke Wada <https://github.com/yusukebe>
-
-_RegExpRouter_, _SmartRouter_, _LinearRouter_, and _PatternRouter_ are created by Taku Amano <https://github.com/usualoma>
+Special thanks to Yusuke Wada and all Hono contributors for their foundational work.
 
 ## License
 
-Distributed under the MIT License. See [LICENSE](LICENSE) for more information.
+Luceo is distributed under the MIT License. See [LICENSE](./LICENSE) for details.

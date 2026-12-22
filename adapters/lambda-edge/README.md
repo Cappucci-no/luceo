@@ -1,6 +1,6 @@
 # @luceo/lambda-edge
 
-Lambda@Edge adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
+Lambda@Edge adapter for [Luceo](https://github.com/Cappucci-no/luceo).
 
 ```sh
 npm i @luceo/lambda-edge

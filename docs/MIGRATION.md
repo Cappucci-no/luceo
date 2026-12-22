@@ -113,8 +113,8 @@ The attributes of the intrinsic elements accept a signal of `luceo/jsx/signal`. 
 
 The runtime adapters under `luceo/<runtime>` are no longer bundled with `luceo`. Install the corresponding package and import from it.
 
-| Before                    | After                      |
-| ------------------------- | -------------------------- |
+| Before                     | After                       |
+| -------------------------- | --------------------------- |
 | `luceo/aws-lambda`         | `@luceo/aws-lambda`         |
 | `luceo/bun`                | `@luceo/bun`                |
 | `luceo/cloudflare-workers` | `@luceo/cloudflare-workers` |
@@ -183,7 +183,7 @@ import { Luceo } from 'https://deno.land/x/luceo/mod.ts'
 import { Luceo } from 'jsr:@luceo/luceo'
 ```
 
-You can see more details on our website: https://github.com/Cappucci-no/luceo-ts/getting-started/deno
+You can see more details on our website: https://hono.dev/getting-started/deno
 
 ## v3.12.x to v4.0.0
 
@@ -219,9 +219,9 @@ app.use('/static/*', serveStatic({ root: './assets', manifest }))
 
 - The default value of the `docType` option in JSX Renderer Middleware is now `true`.
 - `FC` in `luceo/jsx` does not pass `children`. Use `PropsWithChildren`.
-- Some Mime Types are removed https://github.com/Cappucci-no/luceo-ts/pull/2119.
-- Types for chaining routes with middleware matter: https://github.com/Cappucci-no/luceo-ts/pull/2046.
-- Types for the validator matter: https://github.com/Cappucci-no/luceo-ts/pull/2130.
+- Some Mime Types are removed https://github.com/honojs/hono/pull/2119.
+- Types for chaining routes with middleware matter: https://github.com/honojs/hono/pull/2046.
+- Types for the validator matter: https://github.com/honojs/hono/pull/2130.
 
 ## v2.7.8 to v3.0.0
 
@@ -248,7 +248,7 @@ You can't use `StaticRouter`.
 
 Previous Validator Middleware is obsolete.
 You can still use `luceo/validator`, but the API has been changed.
-See [the document](https://github.com/Cappucci-no/luceo-ts).
+See [the document](https://hono.dev).
 
 ### `serveStatic` is provided from the Adapter
 

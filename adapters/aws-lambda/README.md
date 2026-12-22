@@ -1,6 +1,6 @@
 # @luceo/aws-lambda
 
-AWS Lambda adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
+AWS Lambda adapter for [Luceo](https://github.com/Cappucci-no/luceo).
 
 ```sh
 npm i @luceo/aws-lambda

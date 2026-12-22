@@ -1,6 +1,6 @@
 # @luceo/cloudflare-workers
 
-Cloudflare Workers adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
+Cloudflare Workers adapter for [Luceo](https://github.com/Cappucci-no/luceo).
 
 ```sh
 npm i @luceo/cloudflare-workers

@@ -1,6 +1,6 @@
 # @luceo/deno
 
-Deno adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
+Deno adapter for [Luceo](https://github.com/Cappucci-no/luceo).
 
 ```sh
 deno add jsr:@luceo/deno

@@ -1,6 +1,6 @@
 # @luceo/service-worker
 
-Service Worker adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
+Service Worker adapter for [Luceo](https://github.com/Cappucci-no/luceo).
 
 ```sh
 npm i @luceo/service-worker

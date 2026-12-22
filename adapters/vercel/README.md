@@ -1,6 +1,6 @@
 # @luceo/vercel
 
-Vercel adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
+Vercel adapter for [Luceo](https://github.com/Cappucci-no/luceo).
 
 ```sh
 npm i @luceo/vercel

@@ -1,5 +1,11 @@
 Luceo
 =====
 
-Luceo is a fork of Hono (https://github.com/honojs/hono).
-The original copyright notice and MIT license are retained in LICENSE.
+Luceo is an independent web framework built upon Hono
+(https://github.com/honojs/hono).
+
+Copyright (c) 2026 - present, Cappucci-no and Luceo contributors
+Copyright (c) 2021 - present, Yusuke Wada and Hono contributors
+
+The original Hono copyright notice and the MIT license are retained in LICENSE.
+Third-party notices remain with their respective authors.

@@ -1,6 +1,6 @@
 # @luceo/bun
 
-Bun adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
+Bun adapter for [Luceo](https://github.com/Cappucci-no/luceo).
 
 ```sh
 bun add @luceo/bun

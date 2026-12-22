@@ -1,6 +1,6 @@
 # @luceo/netlify
 
-Netlify adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
+Netlify adapter for [Luceo](https://github.com/Cappucci-no/luceo).
 
 ```sh
 npm i @luceo/netlify
