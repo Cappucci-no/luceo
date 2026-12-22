@@ -34,11 +34,11 @@ type RequiredRequestInit = Required<Omit<RequestInit, OptionalRequestInitPropert
   [Key in OptionalRequestInitProperties]?: RequestInit[Key]
 }
 
-export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
+export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.raw` can get the raw Request object.
    *
-   * @see {@link https://hono.dev/docs/api/request#raw}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#raw}
    *
    * @example
    * ```ts
@@ -57,7 +57,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.path` can get the pathname of the request.
    *
-   * @see {@link https://hono.dev/docs/api/request#path}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#path}
    *
    * @example
    * ```ts
@@ -82,7 +82,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.req.param()` gets the path parameters.
    *
-   * @see {@link https://hono.dev/docs/api/routing#path-parameter}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/routing#path-parameter}
    *
    * @example
    * ```ts
@@ -130,7 +130,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.query()` can get querystring parameters.
    *
-   * @see {@link https://hono.dev/docs/api/request#query}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#query}
    *
    * @example
    * ```ts
@@ -154,7 +154,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.queries()` can get multiple querystring parameter values, e.g. /search?tags=A&tags=B
    *
-   * @see {@link https://hono.dev/docs/api/request#queries}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#queries}
    *
    * @example
    * ```ts
@@ -173,7 +173,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.header()` can get the request header value.
    *
-   * @see {@link https://hono.dev/docs/api/request#header}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#header}
    *
    * @example
    * ```ts
@@ -200,7 +200,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.parseBody()` can parse Request body of type `multipart/form-data` or `application/x-www-form-urlencoded`
    *
-   * @see {@link https://hono.dev/docs/api/request#parsebody}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#parsebody}
    *
    * @example
    * ```ts
@@ -254,7 +254,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.json()` can parse Request body of type `application/json`
    *
-   * @see {@link https://hono.dev/docs/api/request#json}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#json}
    *
    * @example
    * ```ts
@@ -270,7 +270,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.text()` can parse Request body of type `text/plain`
    *
-   * @see {@link https://hono.dev/docs/api/request#text}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#text}
    *
    * @example
    * ```ts
@@ -286,7 +286,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.arrayBuffer()` parse Request body as an `ArrayBuffer`
    *
-   * @see {@link https://hono.dev/docs/api/request#arraybuffer}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#arraybuffer}
    *
    * @example
    * ```ts
@@ -302,7 +302,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.bytes()` parses the request body as a `Uint8Array`.
    *
-   * @see {@link https://hono.dev/docs/api/request#bytes}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#bytes}
    *
    * @example
    * ```ts
@@ -323,7 +323,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    *   const body = await c.req.blob();
    * });
    * ```
-   * @see https://hono.dev/docs/api/request#blob
+   * @see https://github.com/honojs/hono/tree/main/docs/api/request#blob
    */
   blob(): Promise<Blob> {
     return this.#cachedBody('blob')
@@ -337,7 +337,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    *   const body = await c.req.formData();
    * });
    * ```
-   * @see https://hono.dev/docs/api/request#formdata
+   * @see https://github.com/honojs/hono/tree/main/docs/api/request#formdata
    */
   formData(): Promise<FormData> {
     return this.#cachedBody('formData')
@@ -359,7 +359,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    * @param target - The target of the validation.
    * @returns The validated data.
    *
-   * @see https://hono.dev/docs/api/request#valid
+   * @see https://github.com/honojs/hono/tree/main/docs/api/request#valid
    */
   valid<T extends keyof I & keyof ValidationTargets>(target: T): InputToDataByTarget<I, T>
   valid(target: keyof ValidationTargets) {
@@ -369,7 +369,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.url` can get the request url strings.
    *
-   * @see {@link https://hono.dev/docs/api/request#url}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#url}
    *
    * @example
    * ```ts
@@ -386,7 +386,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.method` can get the method name of the request.
    *
-   * @see {@link https://hono.dev/docs/api/request#method}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#method}
    *
    * @example
    * ```ts
@@ -405,7 +405,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
 }
 
 /**
- * Clones a HonoRequest's underlying raw Request object.
+ * Clones a LuceoRequest's underlying raw Request object.
  *
  * This utility handles both consumed and unconsumed request bodies:
  * - If the request body hasn't been consumed, it uses the native `clone()` method
@@ -415,10 +415,10 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
  * - Process the same request body multiple times
  * - Pass requests to external services after validation
  *
- * @param req - The HonoRequest object to clone
+ * @param req - The LuceoRequest object to clone
  * @returns A Promise that resolves to a new Request object with the same properties
  * @throws {HTTPException} If the request body was consumed directly via `req.raw`
- *   without using HonoRequest methods (e.g., `req.json()`, `req.text()`), making it
+ *   without using LuceoRequest methods (e.g., `req.json()`, `req.text()`), making it
  *   impossible to reconstruct the body from cache
  *
  * @example
@@ -435,7 +435,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
  * )
  * ```
  */
-export const cloneRawRequest = async (req: HonoRequest): Promise<Request> => {
+export const cloneRawRequest = async (req: LuceoRequest): Promise<Request> => {
   if (!req.raw.bodyUsed) {
     return req.raw.clone()
   }
@@ -443,7 +443,7 @@ export const cloneRawRequest = async (req: HonoRequest): Promise<Request> => {
   if (!req.bodyCache.arrayBuffer && !req.bodyCache.text) {
     throw new HTTPException(500, {
       message:
-        'Cannot clone request: body was already consumed and not cached. Please use HonoRequest methods (e.g., req.json(), req.text()) instead of consuming req.raw directly.',
+        'Cannot clone request: body was already consumed and not cached. Please use LuceoRequest methods (e.g., req.json(), req.text()) instead of consuming req.raw directly.',
     })
   }
 

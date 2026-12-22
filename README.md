@@ -1,53 +1,39 @@
-<div align="center">
-  <a href="https://hono.dev">
-    <img src="https://raw.githubusercontent.com/honojs/hono/main/docs/images/hono-title.png" width="500" height="auto" alt="Hono"/>
-  </a>
-</div>
+# Luceo
 
-<hr />
-
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/honojs/hono/ci.yml?branch=main)](https://github.com/honojs/hono/actions)
-[![GitHub](https://img.shields.io/github/license/honojs/hono)](https://github.com/honojs/hono/blob/main/LICENSE)
-[![npm](https://img.shields.io/npm/v/hono)](https://www.npmjs.com/package/hono)
-[![npm](https://img.shields.io/npm/dm/hono)](https://www.npmjs.com/package/hono)
-[![JSR](https://jsr.io/badges/@hono/hono)](https://jsr.io/@hono/hono)
-[![Bundle Size](https://img.shields.io/bundlephobia/min/hono)](https://bundlephobia.com/result?p=hono)
-[![Bundle Size](https://img.shields.io/bundlephobia/minzip/hono)](https://bundlephobia.com/result?p=hono)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/honojs/hono)](https://github.com/honojs/hono/pulse)
-[![GitHub last commit](https://img.shields.io/github/last-commit/honojs/hono)](https://github.com/honojs/hono/commits/main)
-[![codecov](https://codecov.io/github/honojs/hono/graph/badge.svg)](https://codecov.io/github/honojs/hono)
-[![Discord badge](https://img.shields.io/discord/1011308539819597844?label=Discord&logo=Discord)](https://discord.gg/KMh2eNSdxV)
-
-Hono - _**means flame🔥 in Japanese**_ - is a small, simple, and ultrafast web framework built on Web Standards. It works on any JavaScript runtime: Cloudflare Workers, Fastly Compute, Deno, Bun, Vercel, AWS Lambda, Lambda@Edge, and Node.js.
+[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/Cappucci-no/luceo-ts/ci.yml?branch=main)](https://github.com/Cappucci-no/luceo-ts/actions)
+[![GitHub](https://img.shields.io/github/license/Cappucci-no/luceo-ts)](https://github.com/Cappucci-no/luceo-ts/blob/main/LICENSE)
+[![npm](https://img.shields.io/npm/v/luceo)](https://www.npmjs.com/package/luceo)
+[![npm](https://img.shields.io/npm/dm/luceo)](https://www.npmjs.com/package/luceo)
+[![JSR](https://jsr.io/badges/@luceo/luceo)](https://jsr.io/@luceo/luceo)
+[![Bundle Size](https://img.shields.io/bundlephobia/min/luceo)](https://bundlephobia.com/result?p=luceo)
+[![Bundle Size](https://img.shields.io/bundlephobia/minzip/luceo)](https://bundlephobia.com/result?p=luceo)
+[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/Cappucci-no/luceo-ts)](https://github.com/Cappucci-no/luceo-ts/pulse)
+[![GitHub last commit](https://img.shields.io/github/last-commit/Cappucci-no/luceo-ts)](https://github.com/Cappucci-no/luceo-ts/commits/main)
+[![codecov](https://codecov.io/github/Cappucci-no/luceo-ts/graph/badge.svg)](https://codecov.io/github/Cappucci-no/luceo-ts)
+Luceo is a TypeScript-first fork of Hono, built on Web Standards. It works on any JavaScript runtime: Cloudflare Workers, Fastly Compute, Deno, Bun, Vercel, AWS Lambda, Lambda@Edge, and Node.js.
 
 Fast, but not only fast.
 
 ```ts
-import { Hono } from 'hono'
-const app = new Hono()
+import { Luceo } from 'luceo'
+const app = new Luceo()
 
-app.get('/', (c) => c.text('Hono!'))
+app.get('/', (c) => c.text('Luceo!'))
 
 export default app
-```
-
-## Quick Start
-
-```bash
-npm create hono@latest
 ```
 
 ## Features
 
 - **Ultrafast** 🚀 - The router `RegExpRouter` is really fast. Not using linear loops. Fast.
-- **Lightweight** 🪶 - The `hono/tiny` preset is under 12kB. Hono has zero dependencies and uses only the Web Standard API.
+- **Lightweight** 🪶 - The `luceo/tiny` preset is under 12kB. Luceo has zero dependencies and uses only the Web Standard API.
 - **Multi-runtime** 🌍 - Works on Cloudflare Workers, Fastly Compute, Deno, Bun, AWS Lambda, Lambda@Edge, or Node.js. The same code runs on all platforms.
-- **Batteries Included** 🔋 - Hono has built-in middleware, custom middleware, and third-party middleware. Batteries included.
+- **Batteries Included** 🔋 - Luceo has built-in middleware, custom middleware, and third-party middleware. Batteries included.
 - **Delightful DX** 😃 - Super clean APIs. First-class TypeScript support. Now, we've got "Types".
 
 ## Documentation
 
-The documentation is available on [hono.dev](https://hono.dev).
+The documentation is available on [github.com/Cappucci-no/luceo-ts](https://github.com/Cappucci-no/luceo-ts).
 
 ## Migration
 
@@ -55,23 +41,23 @@ The migration guide is available on [docs/MIGRATION.md](docs/MIGRATION.md).
 
 ## Communication
 
-[X](https://x.com/honojs) and [Discord channel](https://discord.gg/KMh2eNSdxV) are available.
+Use [GitHub Discussions](https://github.com/Cappucci-no/luceo-ts/discussions) for questions and support.
 
 ## Contributing
 
 Contributions Welcome! You can contribute in the following ways.
 
 - Create an Issue - Propose a new feature. Report a bug.
-- Build middleware and libraries - Grow the Hono ecosystem.
+- Build middleware and libraries - Grow the Luceo ecosystem.
 - Share - Share your thoughts on the Blog, X, and others.
 - Sponsor - Support the maintainers through GitHub Sponsors: [@yusukebe](https://github.com/sponsors/yusukebe) and [@usualoma](https://github.com/sponsors/usualoma).
-- Make your application - Please try to use Hono.
+- Make your application - Please try to use Luceo.
 
 For more details, see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ## Contributors
 
-Thanks to [all contributors](https://github.com/honojs/hono/graphs/contributors)!
+Thanks to [all contributors](https://github.com/Cappucci-no/luceo-ts/graphs/contributors)!
 
 ## Authors
 

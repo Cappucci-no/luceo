@@ -1,6 +1,6 @@
 /**
  * @module
- * Compress Middleware for Hono.
+ * Compress Middleware for Luceo.
  */
 
 import type { MiddlewareHandler } from '../../types'
@@ -46,9 +46,9 @@ const selectEncoding = (
 const varyAcceptEncodingRegExp = /(?:^|,)\s*accept-encoding\s*(?:,|$)/i
 
 /**
- * Compress Middleware for Hono.
+ * Compress Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/compress}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/compress}
  *
  * @param {CompressionOptions} [options] - The options for the compress middleware.
  * @param {'gzip' | 'deflate'} [options.encoding] - The compression scheme to allow for response compression. Either 'gzip' or 'deflate'. If not defined, both are allowed and will be used based on the Accept-Encoding header. 'gzip' is prioritized if this option is not provided and the client provides both in the Accept-Encoding header.
@@ -58,7 +58,7 @@ const varyAcceptEncodingRegExp = /(?:^|,)\s*accept-encoding\s*(?:,|$)/i
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(compress())
  *

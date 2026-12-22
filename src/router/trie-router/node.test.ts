@@ -511,13 +511,13 @@ describe('Multi match', () => {
     const node = new Node()
     node.insert('get', '/users/:username{[a-z]+}', 'profile')
     node.insert('get', '/users/:username{[a-z]+}/posts', 'posts')
-    it('get /users/hono', () => {
-      const [res] = node.search('get', '/users/hono')
+    it('get /users/luceo', () => {
+      const [res] = node.search('get', '/users/luceo')
       expect(res.length).toBe(1)
       expect(res[0][0]).toEqual('profile')
     })
-    it('get /users/hono/posts', () => {
-      const [res] = node.search('get', '/users/hono/posts')
+    it('get /users/luceo/posts', () => {
+      const [res] = node.search('get', '/users/luceo/posts')
       expect(res.length).toBe(1)
       expect(res[0][0]).toEqual('posts')
     })

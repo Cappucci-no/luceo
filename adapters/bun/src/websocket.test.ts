@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
-import { Context } from 'hono'
+import { Context } from 'luceo'
 import type { BunWebSocketData, BunServerWebSocket } from './websocket'
 import { createWSContext, websocket, upgradeWebSocket, createBunWebSocket } from './websocket'
 

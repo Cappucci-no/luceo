@@ -1,14 +1,14 @@
 import { every, except, some } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 import type { MiddlewareHandler } from '../../types'
 
 const nextMiddleware: MiddlewareHandler = async (_, next) => await next()
 
 describe('some', () => {
-  let app: Hono
+  let app: Luceo
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
   })
 
   it('Should call only the first middleware', async () => {
@@ -140,7 +140,7 @@ describe('some', () => {
       await n()
     })
 
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/', some(shortCircuit, next))
     app.get('/', (c) => c.text('handler'))
 
@@ -153,10 +153,10 @@ describe('some', () => {
 })
 
 describe('every', () => {
-  let app: Hono
+  let app: Luceo
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
   })
 
   it('Should call all middleware', async () => {
@@ -241,7 +241,7 @@ describe('every', () => {
   })
 
   it('Should pass the path params to middlewares', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', nextMiddleware)
     const paramMiddleware: MiddlewareHandler = async (c) => {
       return c.json(c.req.param(), 200)
@@ -258,10 +258,10 @@ describe('every', () => {
 })
 
 describe('except', () => {
-  let app: Hono
+  let app: Luceo
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
   })
 
   it('Should call all middleware, except the one that matches the condition', async () => {

@@ -1038,32 +1038,32 @@ export const runTest = ({
         router.add('GET', '/()/:name', 'get () name')
       })
 
-      it('GET /$/hono', () => {
-        const res = match('GET', '/$/hono')
+      it('GET /$/luceo', () => {
+        const res = match('GET', '/$/luceo')
         expect(res.length).toBe(2)
         expect(res[0].handler).toEqual('middleware $')
         expect(res[0].params).toEqual({})
         expect(res[1].handler).toEqual('get $ name')
-        expect(res[1].params['name']).toEqual('hono')
+        expect(res[1].params['name']).toEqual('luceo')
       })
 
-      it('GET /()/hono', () => {
-        const res = match('GET', '/()/hono')
+      it('GET /()/luceo', () => {
+        const res = match('GET', '/()/luceo')
         expect(res.length).toBe(2)
         expect(res[0].handler).toEqual('middleware ()')
         expect(res[0].params).toEqual({})
         expect(res[1].handler).toEqual('get () name')
-        expect(res[1].params['name']).toEqual('hono')
+        expect(res[1].params['name']).toEqual('luceo')
       })
 
       it.each(lineTerminators)('line terminator %j', (char) => {
         router.add('ALL', `/a${char}b/*`, 'middleware')
         router.add('GET', `/a${char}b/:name`, 'get name')
-        expect(match('GET', `/a${char}b/hono`)).toEqual([
+        expect(match('GET', `/a${char}b/luceo`)).toEqual([
           { handler: 'middleware', params: {} },
-          { handler: 'get name', params: { name: 'hono' } },
+          { handler: 'get name', params: { name: 'luceo' } },
         ])
-        expect(match('GET', '/ab/hono')).toEqual([])
+        expect(match('GET', '/ab/luceo')).toEqual([])
       })
     })
 
@@ -1073,14 +1073,14 @@ export const runTest = ({
         router.add('GET', '/users/:username{[a-z]+}/posts', 'posts')
       })
 
-      it('GET /users/hono', () => {
-        const res = match('GET', '/users/hono')
+      it('GET /users/luceo', () => {
+        const res = match('GET', '/users/luceo')
         expect(res.length).toBe(1)
         expect(res[0].handler).toEqual('profile')
       })
 
-      it('GET /users/hono/posts', () => {
-        const res = match('GET', '/users/hono/posts')
+      it('GET /users/luceo/posts', () => {
+        const res = match('GET', '/users/luceo/posts')
         expect(res.length).toBe(1)
         expect(res[0].handler).toEqual('posts')
       })

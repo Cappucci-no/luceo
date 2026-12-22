@@ -51,7 +51,7 @@ type InferInputInner<
  *
  * @example
  * ```ts
- * // In @hono/zod-validator or similar:
+ * // In @luceo/zod-validator or similar:
  * type Input = InferInput<z.input<Schema>, 'query'>
  * // { orderBy: 'asc' | 'desc', page: string | string[] }
  * ```

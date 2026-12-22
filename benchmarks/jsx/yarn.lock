@@ -271,9 +271,9 @@ he@1.2.0:
   resolved "https://registry.yarnpkg.com/he/-/he-1.2.0.tgz#84ae65fa7eafb165fddb61566ae14baf05664f0f"
   integrity sha512-F/1DnUGPopORZi0ni+CvrCgHQ5FyEAHRLSApuYWMmrbSwoN2Mn/7k+Gl38gJnR7yyDZk6WLXwiGod1JOWNDKGw==
 
-hono@^3.10.4:
+luceo@^3.10.4:
   version "3.10.4"
-  resolved "https://registry.yarnpkg.com/hono/-/hono-3.10.4.tgz#b34fe995ebbd35d24dfab6306cbd2e64e7a7f9e2"
+  resolved "https://registry.yarnpkg.com/luceo/-/luceo-3.10.4.tgz#b34fe995ebbd35d24dfab6306cbd2e64e7a7f9e2"
   integrity sha512-2LJd+a3qyvSuyFlyJSRN1CeH5wg6/Rjua/5L5gdT1W+4U7EUZtnHph74klbyysGg69sfZNXsIrR7PJWSjf2Vww==
 
 iconv-lite@0.6.3, iconv-lite@^0.6.3:

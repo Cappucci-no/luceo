@@ -62,10 +62,10 @@ describe('Tagged Template Literals', () => {
 
   describe('HtmlEscapedString', () => {
     it('Should preserve callbacks', async () => {
-      const name = raw('Hono', [
+      const name = raw('Luceo', [
         ({ buffer }) => {
           if (buffer) {
-            buffer[0] = buffer[0].replace('Hono', 'Hono!')
+            buffer[0] = buffer[0].replace('Luceo', 'Luceo!')
           }
           return undefined
         },
@@ -73,9 +73,9 @@ describe('Tagged Template Literals', () => {
       const res = html`<p>I'm ${name}.</p>`
       expect(res).toBeInstanceOf(Promise)
 
-      expect((await res).toString()).toBe("<p>I'm Hono.</p>")
+      expect((await res).toString()).toBe("<p>I'm Luceo.</p>")
       expect(await resolveCallback(await res, HtmlEscapedCallbackPhase.Stringify, false, {})).toBe(
-        "<p>I'm Hono!.</p>"
+        "<p>I'm Luceo!.</p>"
       )
     })
   })

@@ -1,6 +1,6 @@
 /**
  * @module
- * Cache Middleware for Hono.
+ * Cache Middleware for Luceo.
  */
 
 import type { Context } from '../../context'
@@ -16,11 +16,11 @@ const defaultCacheableStatusCodes: ReadonlyArray<StatusCode> = [200]
 
 const defaultMaxQueryBodySize = 64 * 1024
 
-const cacheKeyPath = '/.hono/cache'
-const cacheKeyParameter = '__hono_cache_key'
-const cacheMethodKeyParameter = '__hono_cache_method'
-const queryDigestKeyParameter = '__hono_query_digest'
-const cacheVaryKeyParameter = '__hono_cache_vary'
+const cacheKeyPath = '/.luceo/cache'
+const cacheKeyParameter = '__luceo_cache_key'
+const cacheMethodKeyParameter = '__luceo_cache_method'
+const queryDigestKeyParameter = '__luceo_query_digest'
+const cacheVaryKeyParameter = '__luceo_cache_vary'
 
 type CacheKeyRequest =
   | { method: 'GET' }
@@ -147,13 +147,13 @@ const createQueryDigest = async (
 }
 
 /**
- * Cache Middleware for Hono.
+ * Cache Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/cache}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/cache}
  *
  * @param {Object} options - The options for the cache middleware.
  * @param {string | Function} options.cacheName - The name of the cache. Can be used to store multiple caches with different identifiers.
- * @param {boolean} [options.wait=false] - A boolean indicating if Hono should wait for the Promise of the `cache.put` function to resolve before continuing with the request. Required to be true for the Deno environment.
+ * @param {boolean} [options.wait=false] - A boolean indicating if Luceo should wait for the Promise of the `cache.put` function to resolve before continuing with the request. Required to be true for the Deno environment.
  * @param {string} [options.cacheControl] - A string of directives for the `Cache-Control` header.
  * @param {string | string[]} [options.vary] - Adds the configured request headers to the cache key variants and sets the `Vary` header in the response. If the original response header already contains a `Vary` header, the values are merged, removing any duplicates.
  * @param {Function} [options.keyGenerator] - Generates keys for every request in the `cacheName` store. This can be used to cache data based on request parameters or context parameters. QUERY keys additionally include a digest of the request content and its representation metadata.

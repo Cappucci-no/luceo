@@ -1,6 +1,6 @@
 /**
  * @module
- * Adapter Helper for Hono.
+ * Adapter Helper for Luceo.
  */
 
 import type { Context } from '../../context'

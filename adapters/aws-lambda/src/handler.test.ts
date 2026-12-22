@@ -1,6 +1,6 @@
-import { Hono } from 'hono'
-import { bodyLimit } from 'hono/body-limit'
-import { setCookie } from 'hono/cookie'
+import { Luceo } from 'luceo'
+import { bodyLimit } from 'luceo/body-limit'
+import { setCookie } from 'luceo/cookie'
 import type { APIGatewayProxyEventV2, LambdaEvent, LatticeProxyEventV2 } from './handler'
 import {
   getProcessor,
@@ -499,7 +499,7 @@ describe('EventProcessor.createRequest', () => {
 
 describe('handle', () => {
   it('Should route a V1 REST event by its path even when a base path mapping adds rawPath', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/my/path', (c) => c.text('Hello'))
     const handler = handle(app)
 
@@ -517,7 +517,7 @@ describe('handle', () => {
   })
 
   it('Should return 400 when request contains invalid header names (v2)', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/my/path', (c) => c.text('Hello'))
     const handler = handle(app)
 
@@ -545,7 +545,7 @@ describe('handle', () => {
   })
 
   it('ALB single-header: emits the first Set-Cookie intact, never comma-joined', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/multi-cookie', (c) => {
       setCookie(c, 'session', 'abc123', { expires: new Date('2026-06-09T00:00:00Z') })
       setCookie(c, 'csrf', 'xyz789', { expires: new Date('2026-06-10T00:00:00Z') })
@@ -570,7 +570,7 @@ describe('handle', () => {
   })
 
   it('Lattice v2: emits multiple Set-Cookie as an array', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/multi-cookie', (c) => {
       setCookie(c, 'session', 'abc123')
       setCookie(c, 'csrf', 'xyz789')
@@ -602,7 +602,7 @@ describe('handle', () => {
   })
 
   it('Should return 400 when request contains invalid header names (v1)', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/my/path', (c) => c.text('Hello'))
     const handler = handle(app)
 
@@ -622,7 +622,7 @@ describe('handle', () => {
   })
 
   it('Should enforce bodyLimit when the client understates Content-Length', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.post(
       '/upload',
       bodyLimit({ maxSize: 1024, onError: (c) => c.text('too large', 413) }),
@@ -656,7 +656,7 @@ describe('V2 request context authorizer', () => {
   const baseV2RequestContext = baseV2Event.requestContext as ApiGatewayRequestContextV2
 
   it('Should expose the context of a Lambda (REQUEST) authorizer', async () => {
-    const app = new Hono<{ Bindings: { event: APIGatewayProxyEventV2 } }>()
+    const app = new Luceo<{ Bindings: { event: APIGatewayProxyEventV2 } }>()
     app.get('/my/path', (c) => c.json(c.env.event.requestContext.authorizer.lambda))
     const handler = handle(app)
 
@@ -675,7 +675,7 @@ describe('V2 request context authorizer', () => {
   })
 
   it('Should expose the claims and scopes of a JWT authorizer', async () => {
-    const app = new Hono<{ Bindings: { event: APIGatewayProxyEventV2 } }>()
+    const app = new Luceo<{ Bindings: { event: APIGatewayProxyEventV2 } }>()
     app.get('/my/path', (c) => c.json(c.env.event.requestContext.authorizer.jwt))
     const handler = handle(app)
 
@@ -711,7 +711,7 @@ describe('V2 request context authorizer', () => {
 })
 
 describe('handle with a host that is not a host', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/public', (c) => c.text(`public ${c.req.url}`))
   app.get('/admin', (c) => c.text('admin'))
   const handler = handle(app)

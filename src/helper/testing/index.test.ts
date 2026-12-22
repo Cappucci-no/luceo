@@ -1,16 +1,16 @@
 import { testClient } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
-describe('hono testClient', () => {
+describe('luceo testClient', () => {
   it('Should return the correct search result', async () => {
-    const app = new Hono().get('/search', (c) => c.json({ hello: 'world' }))
+    const app = new Luceo().get('/search', (c) => c.json({ hello: 'world' }))
     const res = await testClient(app).search.$get()
     expect(await res.json()).toEqual({ hello: 'world' })
   })
 
   it('Should return the correct environment variables value', async () => {
     type Bindings = { hello: string }
-    const app = new Hono<{ Bindings: Bindings }>().get('/search', (c) => {
+    const app = new Luceo<{ Bindings: Bindings }>().get('/search', (c) => {
       return c.json({ hello: c.env.hello })
     })
     const res = await testClient(app, { hello: 'world' }).search.$get()
@@ -18,7 +18,7 @@ describe('hono testClient', () => {
   })
 
   it('Should use the passed in headers', async () => {
-    const app = new Hono().get('/search', (c) => {
+    const app = new Luceo().get('/search', (c) => {
       return c.json({ query: c.req.header('x-query') })
     })
     const res = await testClient(app, undefined, undefined, {
@@ -28,14 +28,14 @@ describe('hono testClient', () => {
   })
 
   it('Should return a correct URL with out throwing an error', async () => {
-    const app = new Hono().get('/abc', (c) => c.json(0))
+    const app = new Luceo().get('/abc', (c) => c.json(0))
     const url = testClient(app).abc.$url()
     expect(url.pathname).toBe('/abc')
   })
 
   it('Should not throw an error with $ws()', async () => {
     vi.stubGlobal('WebSocket', class {})
-    const app = new Hono().get('/ws', (c) => c.text('Fake response of a WebSocket'))
+    const app = new Luceo().get('/ws', (c) => c.text('Fake response of a WebSocket'))
     // @ts-expect-error $ws is not typed correctly
     expect(() => testClient(app).ws.$ws()).not.toThrowError()
   })

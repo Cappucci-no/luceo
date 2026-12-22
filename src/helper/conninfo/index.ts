@@ -1,6 +1,6 @@
 /**
  * @module
- * ConnInfo Helper for Hono.
+ * ConnInfo Helper for Luceo.
  */
 
 export type { AddressType, NetAddrInfo, ConnInfo, GetConnInfo } from './types'

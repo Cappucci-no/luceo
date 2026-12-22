@@ -1,7 +1,7 @@
 /** @jsxImportSource ../ */
 import { JSDOM } from 'jsdom'
 // run tests by old style jsx default
-// hono/jsx/jsx-runtime and hono/jsx/dom/jsx-runtime are tested in their respective settings
+// luceo/jsx/jsx-runtime and luceo/jsx/dom/jsx-runtime are tested in their respective settings
 import { render } from '.'
 import type { JSXNode } from '..'
 import { Style, createCssContext, css, rawCssString } from '../../helper/css'
@@ -43,7 +43,7 @@ describe('Style and css for jsx/dom', () => {
     }
     render(<App />, root)
     expect(root.innerHTML).toBe(
-      '<div><style id="hono-css"></style><div class="css-3142110215">red</div></div>'
+      '<div><style id="luceo-css"></style><div class="css-3142110215">red</div></div>'
     )
     await Promise.resolve()
     expect(root.querySelector('style')?.sheet?.cssRules[0].cssText).toBe(
@@ -60,7 +60,7 @@ describe('Style and css for jsx/dom', () => {
       )
     }
     render(<App />, root)
-    expect(root.innerHTML).toBe('<div><style id="hono-css" nonce="1234"></style></div>')
+    expect(root.innerHTML).toBe('<div><style id="luceo-css" nonce="1234"></style></div>')
   })
 
   it('<Style>{css`global`}</Style>', async () => {
@@ -82,7 +82,7 @@ describe('Style and css for jsx/dom', () => {
     }
     render(<App />, root)
     expect(root.innerHTML).toBe(
-      '<div><style id="hono-css">color:red</style><div class="css-3142110215">red</div></div>'
+      '<div><style id="luceo-css">color:red</style><div class="css-3142110215">red</div></div>'
     )
   })
 
@@ -117,7 +117,7 @@ describe('Style and css for jsx/dom', () => {
 
 describe('render', () => {
   renderTest(() => {
-    const cssContext = createCssContext({ id: 'hono-css' })
+    const cssContext = createCssContext({ id: 'luceo-css' })
 
     const dom = new JSDOM('<html><body><div id="root"></div></body></html>', {
       runScripts: 'dangerously',

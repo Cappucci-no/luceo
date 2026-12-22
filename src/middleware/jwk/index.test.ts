@@ -2,11 +2,11 @@ import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
 import { jwk } from '.'
 import { setSignedCookie } from '../../helper/cookie'
-import { Hono } from '../../hono'
 import { HTTPException } from '../../http-exception'
+import { Luceo } from '../../luceo'
 import { encodeBase64Url } from '../../utils/encode'
 import { Jwt } from '../../utils/jwt'
-import type { HonoJsonWebKey } from '../../utils/jwt/jws'
+import type { LuceoJsonWebKey } from '../../utils/jwt/jws'
 import { signing } from '../../utils/jwt/jws'
 import { verifyWithJwks } from '../../utils/jwt/jwt'
 import type { JWTPayload } from '../../utils/jwt/types'
@@ -50,7 +50,7 @@ describe('JWK', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('/backend-auth-or-anon/*', jwk({ keys: verify_keys, allow_anon: true, alg: ['RS256'] }))
 
@@ -117,7 +117,7 @@ describe('JWK', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('/auth-with-keys/*', jwk({ keys: verify_keys, alg: ['RS256'] }))
     app.use('/auth-with-keys-unicode/*', jwk({ keys: verify_keys, alg: ['RS256'] }))
@@ -301,7 +301,7 @@ describe('JWK', () => {
         encodeBase64Url(utf8Encoder.encode(JSON.stringify(part)).buffer).replace(/=/g, '')
       const encodeSignaturePart = (buf: ArrayBufferLike): string =>
         encodeBase64Url(buf).replace(/=/g, '')
-      const jwtSignWithoutHeader = async (payload: JWTPayload, privateKey: HonoJsonWebKey) => {
+      const jwtSignWithoutHeader = async (payload: JWTPayload, privateKey: LuceoJsonWebKey) => {
         const encodedPayload = encodeJwtPart(payload)
         const signaturePart = await signing(
           privateKey,
@@ -328,7 +328,7 @@ describe('JWK', () => {
         encodeBase64Url(utf8Encoder.encode(JSON.stringify(part)).buffer).replace(/=/g, '')
       const encodeSignaturePart = (buf: ArrayBufferLike): string =>
         encodeBase64Url(buf).replace(/=/g, '')
-      const jwtSignWithoutKid = async (payload: JWTPayload, privateKey: HonoJsonWebKey) => {
+      const jwtSignWithoutKid = async (payload: JWTPayload, privateKey: LuceoJsonWebKey) => {
         const encodedPayload = encodeJwtPart(payload)
         const encodedHeader = encodeJwtPart({ alg: privateKey.alg, typ: 'JWT' })
         const partialToken = `${encodedHeader}.${encodedPayload}`
@@ -490,7 +490,7 @@ describe('JWK', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use(
       '/auth-with-keys/*',
@@ -587,7 +587,7 @@ describe('JWK', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('/auth-with-keys/*', jwk({ keys: verify_keys, cookie: 'access_token', alg: ['RS256'] }))
     app.use(
@@ -734,7 +734,7 @@ describe('JWK', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
     const test_secret = 'Shhh'
 
     app.use(
@@ -826,7 +826,7 @@ describe('JWK', () => {
   })
 
   describe('Error handling with `cause`', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('/auth-with-keys/*', jwk({ keys: verify_keys, alg: ['RS256'] }))
     app.get('/auth-with-keys/*', (c) => c.text('Authorized'))
@@ -866,7 +866,7 @@ describe('JWK', () => {
       return Date.now() / 1000 - 100
     }
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('/auth-with-keys-default/*', jwk({ keys: verify_keys, alg: ['RS256'] }))
     app.use(
@@ -989,7 +989,7 @@ describe('JWK', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     // Only allow RS256
     app.use('/auth-whitelist-rs256/*', jwk({ keys: verify_keys, alg: ['RS256'] }))
@@ -1022,7 +1022,7 @@ describe('JWK', () => {
 
     it('Should reject token when algorithm is not in whitelist', async () => {
       // Create a token with ES256 algorithm manually
-      const kid = 'hono-test-kid-1' // Use existing kid but header will have different alg
+      const kid = 'luceo-test-kid-1' // Use existing kid but header will have different alg
       const payload = { message: 'hello world' }
 
       // Generate ES256 key pair for signing
@@ -1079,7 +1079,7 @@ describe('JWK', () => {
   })
   describe('WWW-Authenticate realm', () => {
     it('Should default to the request URL', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/auth/*', jwk({ keys: verify_keys, alg: ['RS256'] }))
       app.get('/auth/*', (c) => c.text('ok'))
 
@@ -1092,7 +1092,7 @@ describe('JWK', () => {
     })
 
     it('Should use the configured realm', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/auth/*', jwk({ keys: verify_keys, alg: ['RS256'], realm: 'my-api' }))
       app.get('/auth/*', (c) => c.text('ok'))
 
@@ -1105,7 +1105,7 @@ describe('JWK', () => {
     })
 
     it('Should use the configured realm for an invalid token', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/auth/*', jwk({ keys: verify_keys, alg: ['RS256'], realm: 'my-api' }))
       app.get('/auth/*', (c) => c.text('ok'))
 
@@ -1120,7 +1120,7 @@ describe('JWK', () => {
     })
 
     it('Should escape double quotes in the realm', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/auth/*', jwk({ keys: verify_keys, alg: ['RS256'], realm: 'my "quoted" api' }))
       app.get('/auth/*', (c) => c.text('ok'))
 

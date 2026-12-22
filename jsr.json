@@ -1,5 +1,5 @@
 {
-  "name": "@hono/hono",
+  "name": "@luceo/luceo",
   "version": "0.0.0",
   "compilerOptions": {
     "lib": ["dom", "dom.iterable", "deno.ns"]
@@ -9,7 +9,7 @@
     ".": "./src/index.ts",
     "./request": "./src/request.ts",
     "./types": "./src/types.ts",
-    "./hono-base": "./src/hono-base.ts",
+    "./luceo-base": "./src/luceo-base.ts",
     "./tiny": "./src/preset/tiny.ts",
     "./quick": "./src/preset/quick.ts",
     "./http-exception": "./src/http-exception.ts",

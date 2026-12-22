@@ -1,7 +1,7 @@
 {
-  "name": "@hono/service-worker",
+  "name": "@luceo/service-worker",
   "version": "1.0.1",
-  "description": "Service Worker adapter for Hono",
+  "description": "Service Worker adapter for Luceo",
   "type": "module",
   "types": "./dist/index.d.ts",
   "files": [
@@ -20,18 +20,18 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/honojs/hono.git",
+    "url": "git+https://github.com/Cappucci-no/luceo-ts.git",
     "directory": "adapters/service-worker"
   },
-  "homepage": "https://hono.dev",
+  "homepage": "https://github.com/Cappucci-no/luceo-ts",
   "author": "Yusuke Wada <yusuke@kamawada.com> (https://github.com/yusukebe)",
   "peerDependencies": {
-    "hono": ">=4.13.9 || ^5.0.0-0"
+    "luceo": ">=4.13.9 || ^5.0.0-0"
   },
   "engines": {
     "node": ">=16.9.0"
   },
   "devDependencies": {
-    "hono": "workspace:*"
+    "luceo": "workspace:*"
   }
 }

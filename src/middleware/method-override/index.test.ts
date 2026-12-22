@@ -1,10 +1,10 @@
 import type { Context } from '../../context'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 import { methodOverride } from './index'
 
 describe('Method Override Middleware', () => {
   describe('Form', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/posts/*', methodOverride({ app }))
     app.use('/posts-custom/*', methodOverride({ app, form: 'custom-input-name' }))
     app.on(['post', 'delete'], ['/posts', '/posts-custom'], async (c) => {
@@ -172,7 +172,7 @@ describe('Method Override Middleware', () => {
   })
 
   describe('Header', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/posts/*', methodOverride({ app, header: 'X-METHOD-OVERRIDE' }))
     app.on(['get', 'post', 'delete'], '/posts', async (c) => {
       return c.json({
@@ -211,7 +211,7 @@ describe('Method Override Middleware', () => {
   })
 
   describe('Query', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/posts/*', methodOverride({ app, query: '_method' }))
     app.on(['get', 'post', 'delete'], '/posts', async (c) => {
       return c.json({
@@ -232,7 +232,7 @@ describe('Method Override Middleware', () => {
     })
 
     it('Should override POST to DELETE when the request has a body', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/posts/*', methodOverride({ app, query: '_method' }))
       app.on(['post', 'delete'], '/posts', async (c) => {
         return c.json({
@@ -273,7 +273,7 @@ describe('Method Override Middleware', () => {
         contentLength: c.req.header('content-length') ?? null,
       })
     const createApp = (options: Record<string, string>) => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/posts', methodOverride({ app, ...options }))
       app.on(['get', 'post'], '/posts', handler)
       return app
@@ -330,7 +330,7 @@ describe('Method Override Middleware', () => {
 
   describe('Content-Length after removing the method field', () => {
     it('Should not keep the Content-Length of the original form body', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/posts', methodOverride({ app }))
       app.delete('/posts', async (c) => {
         const body = await c.req.text()
@@ -352,7 +352,7 @@ describe('Method Override Middleware', () => {
 
   describe('HEAD and OPTIONS requests', () => {
     const createApp = (options: { header: string } | { query: string } | object) => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/posts', methodOverride({ app, ...options }))
       app.on(['GET', 'OPTIONS', 'DELETE'], '/posts', (c) => {
         c.header('X-Handled-Method', c.req.method)

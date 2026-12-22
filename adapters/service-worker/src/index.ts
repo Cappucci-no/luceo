@@ -1,24 +1,24 @@
 /**
- * Service Worker Adapter for Hono.
+ * Service Worker Adapter for Luceo.
  * @module
  */
-import type { Hono } from 'hono'
-import type { Env, Schema } from 'hono/types'
+import type { Luceo } from 'luceo'
+import type { Env, Schema } from 'luceo/types'
 import { handle } from './handler'
 import type { HandleOptions } from './handler'
 
 /**
- * Registers a Hono app to handle fetch events in a service worker.
+ * Registers a Luceo app to handle fetch events in a service worker.
  * This sets up `addEventListener('fetch', handle(app, options))` for the provided app.
  *
- * @param app - The Hono application instance
+ * @param app - The Luceo application instance
  * @param options - Options for handling requests (fetch defaults to undefined)
  * @example
  * ```ts
- * import { Hono } from 'hono'
+ * import { Luceo } from 'luceo'
  * import { fire } from './index'
  *
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.get('/', (c) => c.text('Hi'))
  *
@@ -26,7 +26,7 @@ import type { HandleOptions } from './handler'
  * ```
  */
 const fire = <E extends Env, S extends Schema, BasePath extends string>(
-  app: Hono<E, S, BasePath>,
+  app: Luceo<E, S, BasePath>,
   options?: HandleOptions
 ): void => {
   // @ts-expect-error addEventListener is not typed well in ServiceWorker-like contexts, see: https://github.com/microsoft/TypeScript/issues/14877

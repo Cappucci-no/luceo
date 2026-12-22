@@ -6,9 +6,9 @@ There are some breaking changes.
 
 ### ESM only
 
-`hono` is now published as ESM only, and the CommonJS build is removed. On Node.js, version 22.12 or later is required. `require('hono')` still works there, because Node.js 22.12 can `require()` ES modules.
+`luceo` is now published as ESM only, and the CommonJS build is removed. On Node.js, version 22.12 or later is required. `require('luceo')` still works there, because Node.js 22.12 can `require()` ES modules.
 
-With TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`. `moduleResolution: "node"` (`node10`) can not resolve the subpaths such as `hono/cookie`.
+With TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`. `moduleResolution: "node"` (`node10`) can not resolve the subpaths such as `luceo/cookie`.
 
 ```diff
  {
@@ -20,7 +20,7 @@ With TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`. `m
  }
 ```
 
-If your TypeScript files are compiled to CommonJS, use `"module": "nodenext"`. `"module": "node16"` reports the error TS1479 for `import { Hono } from 'hono'`.
+If your TypeScript files are compiled to CommonJS, use `"module": "nodenext"`. `"module": "node16"` reports the error TS1479 for `import { Luceo } from 'luceo'`.
 
 ### Non-Error throws go to `onError`
 
@@ -28,7 +28,7 @@ A non-Error value thrown from a handler or middleware, such as a string or a pla
 
 ### `getColorEnabledAsync()` is removed
 
-`getColorEnabledAsync()` from `hono/utils/color` is removed. Use `getColorEnabled()` and pass the bindings on Cloudflare Workers. The `logger()` middleware does this by itself, so it needs no change.
+`getColorEnabledAsync()` from `luceo/utils/color` is removed. Use `getColorEnabled()` and pass the bindings on Cloudflare Workers. The `logger()` middleware does this by itself, so it needs no change.
 
 ```ts
 // From
@@ -38,9 +38,9 @@ const enabled = await getColorEnabledAsync()
 const enabled = getColorEnabled(c.env)
 ```
 
-### `checkOptionalParameter()` is removed from `hono/utils/url`
+### `checkOptionalParameter()` is removed from `luceo/utils/url`
 
-`checkOptionalParameter()` is an internal helper of the routers and is no longer exported from `hono/utils/url`.
+`checkOptionalParameter()` is an internal helper of the routers and is no longer exported from `luceo/utils/url`.
 
 ### `c.req.query()` may return `undefined` values
 
@@ -68,7 +68,7 @@ const body = await c.req.json<{ name: string }>()
 
 ### The request body is cached as one source
 
-`HonoRequest` keeps one source for the body, the text or the bytes, and builds the others from it. It no longer converts one cached value to another.
+`LuceoRequest` keeps one source for the body, the text or the bytes, and builds the others from it. It no longer converts one cached value to another.
 
 - `c.req.json()` returns the same object every time.
 - `cloneRawRequest()` drops the `Content-Length` header when the bytes are rebuilt from the text and the length changes, for example with a BOM. The runtime sets it again.
@@ -99,7 +99,7 @@ An optional parameter right after a wildcard, such as `/files/*/:name?`, is no l
 
 ### JSX attributes accept a signal
 
-The attributes of the intrinsic elements accept a signal of `hono/jsx/signal`. So the type of an attribute in `JSX.IntrinsicElements` is now `T | SignalLike<T>`. If you read an attribute from the props typed with `JSX.IntrinsicElements`, narrow it first.
+The attributes of the intrinsic elements accept a signal of `luceo/jsx/signal`. So the type of an attribute in `JSX.IntrinsicElements` is now `T | SignalLike<T>`. If you read an attribute from the props typed with `JSX.IntrinsicElements`, narrow it first.
 
 ```diff
  const Link = (props: JSX.IntrinsicElements['a']) => {
@@ -109,37 +109,37 @@ The attributes of the intrinsic elements accept a signal of `hono/jsx/signal`. S
  }
 ```
 
-### Runtime adapters moved to `@hono/*` packages
+### Runtime adapters moved to `@luceo/*` packages
 
-The runtime adapters under `hono/<runtime>` are no longer bundled with `hono`. Install the corresponding package and import from it.
+The runtime adapters under `luceo/<runtime>` are no longer bundled with `luceo`. Install the corresponding package and import from it.
 
 | Before                    | After                      |
 | ------------------------- | -------------------------- |
-| `hono/aws-lambda`         | `@hono/aws-lambda`         |
-| `hono/bun`                | `@hono/bun`                |
-| `hono/cloudflare-workers` | `@hono/cloudflare-workers` |
-| `hono/deno`               | `@hono/deno`               |
-| `hono/lambda-edge`        | `@hono/lambda-edge`        |
-| `hono/netlify`            | `@hono/netlify`            |
-| `hono/service-worker`     | `@hono/service-worker`     |
-| `hono/vercel`             | `@hono/vercel`             |
+| `luceo/aws-lambda`         | `@luceo/aws-lambda`         |
+| `luceo/bun`                | `@luceo/bun`                |
+| `luceo/cloudflare-workers` | `@luceo/cloudflare-workers` |
+| `luceo/deno`               | `@luceo/deno`               |
+| `luceo/lambda-edge`        | `@luceo/lambda-edge`        |
+| `luceo/netlify`            | `@luceo/netlify`            |
+| `luceo/service-worker`     | `@luceo/service-worker`     |
+| `luceo/vercel`             | `@luceo/vercel`             |
 
 ```ts
 // From
-import { serveStatic } from 'hono/bun'
+import { serveStatic } from 'luceo/bun'
 
 // To
-import { serveStatic } from '@hono/bun'
+import { serveStatic } from '@luceo/bun'
 ```
 
-`hono/cloudflare-pages` is removed without a replacement. Cloudflare recommends Workers with static assets; use `hono` on Workers instead.
+`luceo/cloudflare-pages` is removed without a replacement. Cloudflare recommends Workers with static assets; use `luceo` on Workers instead.
 
-`hono/adapter` (`env()`, `getRuntimeKey()`) stays in `hono`.
+`luceo/adapter` (`env()`, `getRuntimeKey()`) stays in `luceo`.
 
 ### Removal of deprecated features
 
-- Hono - `app.fire()` is obsolete. Use `fire()` in `@hono/service-worker` instead.
-- Hono - `app.mount()` is obsolete. Use `mount()` in `hono/mount` instead.
+- Luceo - `app.fire()` is obsolete. Use `fire()` in `@luceo/service-worker` instead.
+- Luceo - `app.mount()` is obsolete. Use `mount()` in `luceo/mount` instead.
 
   ```ts
   // From
@@ -149,10 +149,10 @@ import { serveStatic } from '@hono/bun'
   app.all('/itty-router/*', mount(ittyRouter.handle))
   ```
 
-- HonoRequest - `req.matchedRoutes` and `req.routePath` are obsolete. Use `matchedRoutes()` and `routePath()` in `hono/route` instead.
+- LuceoRequest - `req.matchedRoutes` and `req.routePath` are obsolete. Use `matchedRoutes()` and `routePath()` in `luceo/route` instead.
 - Bearer Auth Middleware - `noAuthenticationHeaderMessage`, `invalidAuthenticationHeaderMessage`, and `invalidTokenMessage` are obsolete. Use `noAuthenticationHeader.message`, `invalidAuthenticationHeader.message`, and `invalidToken.message` instead.
 - Serve Static Middleware - the `pathResolve` option is removed. It was no longer used.
-- SSG Helper - `SSG_DISABLED_RESPONSE` is obsolete. Use `X_HONO_DISABLE_SSG_HEADER_KEY` instead.
+- SSG Helper - `SSG_DISABLED_RESPONSE` is obsolete. Use `X_LUCEO_DISABLE_SSG_HEADER_KEY` instead.
 - SSG Helper - the `beforeRequestHook`, `afterResponseHook`, and `afterGenerateHook` options of `toSSG()` are obsolete. Pass them as a plugin via `plugins` instead. Note that `defaultPlugin()`, which skips non-200 responses, is applied only when `plugins` is omitted, so add it explicitly if you need it.
 
   ```ts
@@ -163,27 +163,27 @@ import { serveStatic } from '@hono/bun'
   toSSG(app, fs, { plugins: [{ beforeRequestHook }, defaultPlugin()] })
   ```
 
-- Utils - `timingSafeEqual()` in `hono/utils/buffer` only accepts strings. The `hashFunction` option of Basic Auth Middleware and Bearer Auth Middleware is typed as `(input: string) => string | null | Promise<string | null>` accordingly.
-- Utils - `getQueryStrings()` in `hono/utils/url` is obsolete. Use the `URL` API instead.
-- Utils - `UnOfficalStatusCode` in `hono/utils/http-status` is obsolete. Use `UnofficialStatusCode` instead.
+- Utils - `timingSafeEqual()` in `luceo/utils/buffer` only accepts strings. The `hashFunction` option of Basic Auth Middleware and Bearer Auth Middleware is typed as `(input: string) => string | null | Promise<string | null>` accordingly.
+- Utils - `getQueryStrings()` in `luceo/utils/url` is obsolete. Use the `URL` API instead.
+- Utils - `UnOfficalStatusCode` in `luceo/utils/http-status` is obsolete. Use `UnofficialStatusCode` instead.
 
 ## v4.3.11 to v4.4.0
 
 ### `deno.land/x` to JSR
 
-There is no breaking change, but we no longer publish the module from `deno.land/x`. If you want to use Hono on Deno, use JSR instead of it.
+There is no breaking change, but we no longer publish the module from `deno.land/x`. If you want to use Luceo on Deno, use JSR instead of it.
 
 If you migrate, replace the path `deno.land/x` with JSR's.
 
 ```ts
 // From
-import { Hono } from 'https://deno.land/x/hono/mod.ts'
+import { Luceo } from 'https://deno.land/x/luceo/mod.ts'
 
 // To
-import { Hono } from 'jsr:@hono/hono'
+import { Luceo } from 'jsr:@luceo/luceo'
 ```
 
-You can see more details on our website: https://hono.dev/getting-started/deno
+You can see more details on our website: https://github.com/Cappucci-no/luceo-ts/getting-started/deno
 
 ## v3.12.x to v4.0.0
 
@@ -192,16 +192,16 @@ There are some breaking changes.
 ### Removal of deprecated features
 
 - AWS Lambda Adapter - `LambdaFunctionUrlRequestContext` is obsolete. Use `ApiGatewayRequestContextV2` instead.
-- Next.js Adapter - `hono/nextjs` is obsolete. Use `hono/vercel` instead.
+- Next.js Adapter - `luceo/nextjs` is obsolete. Use `luceo/vercel` instead.
 - Context - `c.jsonT()` is obsolete. Use `c.json()` instead.
-- Context - `c.stream()` and `c.streamText()` are obsolete. Use `stream()` and `streamText()` in `hono/streaming` instead.
-- Context - `c.env()` is obsolete. Use `getRuntimeKey()` in `hono/adapter` instead.
-- Hono - `app.showRoutes()` is obsolete. Use `showRoutes()` in `hono/dev` instead.
-- Hono - `app.routerName` is obsolete. Use `getRouterName()` in `hono/dev` instead.
-- Hono - `app.head()` is no longer used. `app.get()` implicitly handles the HEAD method.
-- Hono - `app.handleEvent()` is obsolete. Use `app.fetch()` instead.
-- HonoRequest - `req.cookie()` is obsolete. Use `getCookie()` in `hono/cookie` instead.
-- HonoRequest - `headers()`, `body()`, `bodyUsed()`, `integrity()`, `keepalive()`, `referrer()`, and `signal()` are obsolete. Use the equivalent properties on `req.raw` such as `req.raw.headers`.
+- Context - `c.stream()` and `c.streamText()` are obsolete. Use `stream()` and `streamText()` in `luceo/streaming` instead.
+- Context - `c.env()` is obsolete. Use `getRuntimeKey()` in `luceo/adapter` instead.
+- Luceo - `app.showRoutes()` is obsolete. Use `showRoutes()` in `luceo/dev` instead.
+- Luceo - `app.routerName` is obsolete. Use `getRouterName()` in `luceo/dev` instead.
+- Luceo - `app.head()` is no longer used. `app.get()` implicitly handles the HEAD method.
+- Luceo - `app.handleEvent()` is obsolete. Use `app.fetch()` instead.
+- LuceoRequest - `req.cookie()` is obsolete. Use `getCookie()` in `luceo/cookie` instead.
+- LuceoRequest - `headers()`, `body()`, `bodyUsed()`, `integrity()`, `keepalive()`, `referrer()`, and `signal()` are obsolete. Use the equivalent properties on `req.raw` such as `req.raw.headers`.
 
 ### `serveStatic` in Cloudflare Workers Adapter requires `manifest`
 
@@ -218,19 +218,19 @@ app.use('/static/*', serveStatic({ root: './assets', manifest }))
 ### Others
 
 - The default value of the `docType` option in JSX Renderer Middleware is now `true`.
-- `FC` in `hono/jsx` does not pass `children`. Use `PropsWithChildren`.
-- Some Mime Types are removed https://github.com/honojs/hono/pull/2119.
-- Types for chaining routes with middleware matter: https://github.com/honojs/hono/pull/2046.
-- Types for the validator matter: https://github.com/honojs/hono/pull/2130.
+- `FC` in `luceo/jsx` does not pass `children`. Use `PropsWithChildren`.
+- Some Mime Types are removed https://github.com/Cappucci-no/luceo-ts/pull/2119.
+- Types for chaining routes with middleware matter: https://github.com/Cappucci-no/luceo-ts/pull/2046.
+- Types for the validator matter: https://github.com/Cappucci-no/luceo-ts/pull/2130.
 
 ## v2.7.8 to v3.0.0
 
 There are some breaking changes.
 In addition to the following, type mismatches may occur.
 
-### `c.req` is now `HonoRequest`
+### `c.req` is now `LuceoRequest`
 
-`c.req` becomes `HonoRequest`, not `Request`.
+`c.req` becomes `LuceoRequest`, not `Request`.
 Although APIs are almost the same, if you want to access `Request`, use `c.req.raw`.
 
 ```ts
@@ -247,8 +247,8 @@ You can't use `StaticRouter`.
 ### Validator has been changed
 
 Previous Validator Middleware is obsolete.
-You can still use `hono/validator`, but the API has been changed.
-See [the document](https://hono.dev).
+You can still use `luceo/validator`, but the API has been changed.
+See [the document](https://github.com/Cappucci-no/luceo-ts).
 
 ### `serveStatic` is provided from the Adapter
 
@@ -256,13 +256,13 @@ Serve Static Middleware is obsolete. Use Adapters instead.
 
 ```ts
 // For Cloudflare Workers
-import { serveStatic } from 'hono/cloudflare-workers'
+import { serveStatic } from 'luceo/cloudflare-workers'
 
 // For Bun
-// import { serveStatic } from 'hono/bun'
+// import { serveStatic } from 'luceo/bun'
 
 // For Deno
-// import { serveStatic } from 'npm:hono/deno'
+// import { serveStatic } from 'npm:luceo/deno'
 
 // ...
 
@@ -276,9 +276,9 @@ For Cloudflare Workers, the `serveStatic` is obsolete in Service Worker mode.
 Note: Service Worker mode is that using `app.fire()`.
 We recommend use "Module Worker" mode with `export default app`.
 
-### Use `type` to define the Generics for `new Hono`
+### Use `type` to define the Generics for `new Luceo`
 
-You must use `type` to define the Generics for `new Hono`. Do not use `interface`.
+You must use `type` to define the Generics for `new Luceo`. Do not use `interface`.
 
 ```ts
 // Should use `type`
@@ -286,7 +286,7 @@ type Bindings = {
   TOKEN: string
 }
 
-const app = new Hono<{ Bindings: Bindings }>()
+const app = new Luceo<{ Bindings: Bindings }>()
 ```
 
 ## v2.7.1 - v2.x.x
@@ -348,9 +348,9 @@ const text = await c.req.text() // for text body
 const arrayBuffer = await c.req.arrayBuffer() // for ArrayBuffer
 ```
 
-### The arguments of Generics for `new Hono` have been changed
+### The arguments of Generics for `new Luceo` have been changed
 
-Now, the constructor of "Hono" receives `Variables` and `Bindings`.
+Now, the constructor of "Luceo" receives `Variables` and `Bindings`.
 "Bindings" is for types of environment variables for Cloudflare Workers. "Variables" is for types of `c.set`/`c.get`
 
 ```ts
@@ -368,7 +368,7 @@ type Variables = {
   client: WebClient
 }
 
-const app = new Hono<{ Variables: Variables; Bindings: Bindings }>()
+const app = new Luceo<{ Variables: Variables; Bindings: Bindings }>()
 
 app.get('/foo', (c) => {
   const client = c.get('client') // client is WebClient
@@ -383,18 +383,18 @@ There are many BREAKING CHANGES. Please follow the instructions below.
 
 ### The way to import Middleware on Deno has been changed
 
-**DO NOT** import middleware from `hono/mod.ts`.
+**DO NOT** import middleware from `luceo/mod.ts`.
 
 ```ts
-import { Hono, poweredBy } from 'https://deno.land/x/hono/mod.ts' // <--- NG
+import { Luceo, poweredBy } from 'https://deno.land/x/luceo/mod.ts' // <--- NG
 ```
 
-`hono/mod.ts` does not export middleware.
-To import middleware, use `hono/middleware.ts`:
+`luceo/mod.ts` does not export middleware.
+To import middleware, use `luceo/middleware.ts`:
 
 ```ts
-import { Hono } from 'https://deno.land/x/hono/mod.ts'
-import { poweredBy, basicAuth } from 'https://deno.land/x/hono/middleware.ts'
+import { Luceo } from 'https://deno.land/x/luceo/mod.ts'
+import { poweredBy, basicAuth } from 'https://deno.land/x/luceo/middleware.ts'
 ```
 
 ### Cookie middleware is obsolete
@@ -402,7 +402,7 @@ import { poweredBy, basicAuth } from 'https://deno.land/x/hono/middleware.ts'
 **DO NOT** use `cookie` middleware.
 
 ```ts
-import { cookie } from 'hono/cookie' // <--- Obsolete!
+import { cookie } from 'luceo/cookie' // <--- Obsolete!
 ```
 
 You do not have to use Cookie middleware to parse or set cookies.
@@ -428,7 +428,7 @@ app.get('/', (c) => {
 **DO NOT** use `body-parse` middleware.
 
 ```ts
-import { bodyParse } from 'hono/body-parse' // <--- Obsolete!
+import { bodyParse } from 'luceo/body-parse' // <--- Obsolete!
 ```
 
 You do not have to use Body parse middleware to parse the request body. Use `c.req.parseBody()` method instead.
@@ -446,7 +446,7 @@ app.post('', (c) => {
 **DO NOT** use `graphql-server` middleware.
 
 ```ts
-import { graphqlServer } from 'hono/graphql-server' // <--- Obsolete!
+import { graphqlServer } from 'luceo/graphql-server' // <--- Obsolete!
 ```
 
 It might be distributed as third-party middleware.
@@ -456,7 +456,7 @@ It might be distributed as third-party middleware.
 **DO NOT** use `mustache` middleware.
 
 ```ts
-import { mustache } from 'hono/mustache' // <--- Obsolete!
+import { mustache } from 'luceo/mustache' // <--- Obsolete!
 ```
 
 It will no longer be implemented.

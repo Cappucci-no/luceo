@@ -1,16 +1,16 @@
 import { expectTypeOf } from 'vitest'
 import { bearerAuth } from '.'
-import { Hono } from '../../hono'
 import type { Context, MiddlewareHandler } from '../../index'
+import { Luceo } from '../../luceo'
 
 describe('Bearer Auth by Middleware', () => {
-  let app: Hono
+  let app: Luceo
   let handlerExecuted: boolean
   let token: string
   let tokens: string[]
 
   beforeEach(async () => {
-    app = new Hono()
+    app = new Luceo()
     handlerExecuted = false
     token = 'abcdefg12345-._~+/='
     tokens = ['abcdefg12345-._~+/=', 'alternative']
@@ -990,12 +990,12 @@ describe('Bearer Auth by Middleware', () => {
 })
 
 describe('Bearer Auth with prefix containing regex metacharacters', () => {
-  let app: Hono
+  let app: Luceo
   let handlerExecuted: boolean
   const token = 'testtoken123'
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
     handlerExecuted = false
   })
 
@@ -1073,7 +1073,7 @@ describe('Bearer Auth types', () => {
 
 describe('Bearer Auth realm', () => {
   it('Should escape double quotes and backslashes in the realm', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/auth/*', bearerAuth({ token: 'secret', realm: 'my "api"\\' }))
     app.get('/auth/*', (c) => c.text('ok'))
 

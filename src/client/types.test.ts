@@ -1,14 +1,14 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { expectTypeOf } from 'vitest'
 import { hc } from '.'
-import { Hono } from '..'
+import { Luceo } from '..'
 import { defineWebSocketHelper } from '../helper/websocket'
 import type { TypedURL } from './types'
 
 const upgradeWebSocket = defineWebSocketHelper(() => undefined)
 
 describe('WebSockets', () => {
-  const app = new Hono()
+  const app = new Luceo()
     .get(
       '/ws',
       upgradeWebSocket(() => ({}))
@@ -29,7 +29,7 @@ describe('WebSockets', () => {
 })
 
 describe('without the leading slash', () => {
-  const app = new Hono()
+  const app = new Luceo()
     .get('foo', (c) => c.json({}))
     .get('foo/bar', (c) => c.json({}))
     .get('foo/:id/baz', (c) => c.json({}))
@@ -59,7 +59,7 @@ describe('without the leading slash', () => {
     expectTypeOf(
       client.foo[':id'].baz.$url({
         param: { id: '123' },
-        query: { q: 'hono' },
+        query: { q: 'luceo' },
       })
     ).toEqualTypeOf<TypedURL<'http:', 'localhost', '', '/foo/123/baz', `?${string}`>>()
 
@@ -72,14 +72,14 @@ describe('without the leading slash', () => {
     expectTypeOf(
       client.foo[':id'].baz.$path({
         param: { id: '123' },
-        query: { q: 'hono' },
+        query: { q: 'luceo' },
       })
     ).toEqualTypeOf<`/foo/123/baz?${string}`>()
   })
 })
 
 describe('with the leading slash', () => {
-  const app = new Hono()
+  const app = new Luceo()
     .get('/foo', (c) => c.json({}))
     .get('/foo/bar', (c) => c.json({}))
     .get('/foo/:id/baz', (c) => c.json({}))
@@ -96,7 +96,7 @@ describe('with the leading slash', () => {
 })
 
 describe('app.all()', () => {
-  const app = new Hono()
+  const app = new Luceo()
     .all('/all-route', (c) => c.json({ msg: 'all methods' }))
     .get('/get-route', (c) => c.json({ msg: 'get only' }))
   const client = hc<typeof app>('http://localhost', { fetch: app.request })
@@ -130,7 +130,7 @@ describe('app.all()', () => {
 })
 
 describe('with base URL pathname', () => {
-  const app = new Hono()
+  const app = new Luceo()
     .get('foo', (c) => c.json({}))
     .get('foo/bar', (c) => c.json({}))
     .get('foo/:id/baz', (c) => c.json({}))
@@ -141,7 +141,7 @@ describe('with base URL pathname', () => {
     expectTypeOf(
       client.foo[':id'].baz.$path({
         param: { id: '123' },
-        query: { q: 'hono' },
+        query: { q: 'luceo' },
       })
     ).toEqualTypeOf<`/foo/123/baz?${string}`>()
   })

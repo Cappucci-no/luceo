@@ -1,6 +1,6 @@
 /**
  * @module
- * Request ID Middleware for Hono.
+ * Request ID Middleware for Luceo.
  */
 
 import type { Context } from '../../context'
@@ -17,7 +17,7 @@ export type RequestIdOptions = {
 }
 
 /**
- * Request ID Middleware for Hono.
+ * Request ID Middleware for Luceo.
  *
  * @param {RequestIdOptions} [options] - Options for Request ID middleware.
  * @param {number} [options.limitLength=255] - The maximum length of request id.
@@ -29,7 +29,7 @@ export type RequestIdOptions = {
  * @example
  * ```ts
  * type Variables = RequestIdVariables
- * const app = new Hono<{Variables: Variables}>()
+ * const app = new Luceo<{Variables: Variables}>()
  *
  * app.use(requestId())
  * app.get('/', (c) => {

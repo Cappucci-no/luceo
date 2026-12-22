@@ -1,6 +1,6 @@
 /**
  * @module
- * WebSocket Helper for Hono.
+ * WebSocket Helper for Luceo.
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -40,7 +40,8 @@ export interface UpgradeWebSocket<T = unknown, U = any, _WSEvents = WSEvents<T>>
     string,
     {
       outputFormat: 'ws'
-    }
+    },
+    Response
   >
   (
     c: Context,

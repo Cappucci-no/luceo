@@ -5,7 +5,7 @@ import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
 import { expectTypeOf, vi } from 'vitest'
 import { defineWebSocketHelper } from '../helper/websocket'
-import { Hono } from '../hono'
+import { Luceo } from '../luceo'
 import { parse } from '../utils/cookie'
 import type { Equal, Expect, JSONValue, SimplifyDeepArray } from '../utils/types'
 import { validator } from '../validator'
@@ -31,7 +31,7 @@ class SafeBigInt {
 const upgradeWebSocket = defineWebSocketHelper(() => undefined)
 
 describe('Basic - JSON', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const route = app
     .post(
@@ -57,7 +57,7 @@ describe('Basic - JSON', () => {
           success: true,
           message: 'dummy',
           requestContentType: 'dummy',
-          requestHono: 'dummy',
+          requestLuceo: 'dummy',
           requestMessage: 'dummy',
           requestBody: {
             id: 123,
@@ -77,14 +77,14 @@ describe('Basic - JSON', () => {
   const server = setupServer(
     http.post('http://localhost/posts', async ({ request }) => {
       const requestContentType = request.headers.get('content-type')
-      const requestHono = request.headers.get('x-hono')
+      const requestLuceo = request.headers.get('x-luceo')
       const requestMessage = request.headers.get('x-message')
       const requestBody = await request.json()
       const payload = {
         message: 'Hello!',
         success: true,
         requestContentType,
-        requestHono,
+        requestLuceo,
         requestMessage,
         requestBody,
       }
@@ -127,10 +127,10 @@ describe('Basic - JSON', () => {
 
   const payload = {
     id: 123,
-    title: 'Hello! Hono!',
+    title: 'Hello! Luceo!',
   }
 
-  const client = hc<AppType>('http://localhost', { headers: { 'x-hono': 'hono' } })
+  const client = hc<AppType>('http://localhost', { headers: { 'x-luceo': 'luceo' } })
 
   it('Should get 200 response', async () => {
     const res = await client.posts.$post(
@@ -151,7 +151,7 @@ describe('Basic - JSON', () => {
     expect(data.success).toBe(true)
     expect(data.message).toBe('Hello!')
     expect(data.requestContentType).toBe('application/json')
-    expect(data.requestHono).toBe('hono')
+    expect(data.requestLuceo).toBe('luceo')
     expect(data.requestMessage).toBe('foobar')
     expect(data.requestBody).toEqual(payload)
   })
@@ -198,7 +198,7 @@ describe('Basic - JSON', () => {
   })
 
   it('Should have correct types - primitives', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const route = app
       .get('/api/string', (c) => c.json('a-string'))
       .get('/api/number', (c) => c.json(37))
@@ -231,7 +231,7 @@ describe('Basic - JSON', () => {
 })
 
 describe('Basic - query, queries, form, path params, header and cookie', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const route = app
     .get(
@@ -386,15 +386,15 @@ describe('Basic - query, queries, form, path params, header and cookie', () => {
 })
 
 describe('Basic - $url()', () => {
-  const api = new Hono().get('/', (c) => c.text('API')).get('/posts/:id', (c) => c.text('Post'))
-  const content = new Hono().get(
+  const api = new Luceo().get('/', (c) => c.text('API')).get('/posts/:id', (c) => c.text('Post'))
+  const content = new Luceo().get(
     '/search',
     validator('query', () => {
       return { page: '1', limit: '10' }
     }),
     (c) => c.text('Search')
   )
-  const app = new Hono()
+  const app = new Luceo()
     .get('/', (c) => c.text('Index'))
     .route('/api', api)
     .route('/content', content)
@@ -524,7 +524,7 @@ describe('Form - Undefined Values', () => {
 })
 
 describe('Form arrays containing undefined', () => {
-  const app = new Hono().post(
+  const app = new Luceo().post(
     '/',
     validator('form', () => ({}) as { tag: (string | undefined)[] | undefined }),
     async (c) => {
@@ -556,7 +556,7 @@ describe('Form arrays containing undefined', () => {
 })
 
 describe('Optional header and cookie values', () => {
-  const app = new Hono().get(
+  const app = new Luceo().get(
     '/',
     validator('header', () => {
       return {} as {
@@ -602,7 +602,7 @@ describe('Optional header and cookie values', () => {
   })
 
   it('Should not send a Cookie header if all cookie values are undefined', async () => {
-    const app = new Hono().get(
+    const app = new Luceo().get(
       '/',
       validator('cookie', () => {
         return {} as {
@@ -625,7 +625,7 @@ describe('Optional header and cookie values', () => {
 })
 
 describe('Infer the response/request type', () => {
-  const app = new Hono()
+  const app = new Luceo()
   const route = app.get(
     '/',
     validator('query', () => {
@@ -767,8 +767,8 @@ describe('Merge path with `app.route()`', () => {
   }
 
   it('Should have correct types', async () => {
-    const api = new Hono<Env>().get('/search', (c) => c.json({ ok: true }))
-    const app = new Hono<Env>().route('/api', api)
+    const api = new Luceo<Env>().get('/search', (c) => c.json({ ok: true }))
+    const app = new Luceo<Env>().route('/api', api)
     type AppType = typeof app
     const client = hc<AppType>('http://localhost')
     const res = await client.api.search.$get()
@@ -778,7 +778,7 @@ describe('Merge path with `app.route()`', () => {
   })
 
   it('Should have correct types - basePath() then get()', async () => {
-    const base = new Hono<Env>().basePath('/api')
+    const base = new Luceo<Env>().basePath('/api')
     const app = base.get('/search', (c) => c.json({ ok: true }))
     type AppType = typeof app
     const client = hc<AppType>('http://localhost')
@@ -789,8 +789,8 @@ describe('Merge path with `app.route()`', () => {
   })
 
   it('Should have correct types - basePath(), route(), get()', async () => {
-    const book = new Hono().get('/', (c) => c.json({ ok: true }))
-    const app = new Hono().basePath('/v1').route('/book', book)
+    const book = new Luceo().get('/', (c) => c.json({ ok: true }))
+    const app = new Luceo().basePath('/v1').route('/book', book)
     type AppType = typeof app
     const client = hc<AppType>('http://localhost')
     const res = await client.v1.book.$get()
@@ -805,7 +805,7 @@ describe('Merge path with `app.route()`', () => {
       okUndefined?: boolean
     }
     const result: Result = { ok: true }
-    const base = new Hono<Env>().basePath('/api')
+    const base = new Luceo<Env>().basePath('/api')
     const app = base.get('/search', (c) => c.json(result))
     type AppType = typeof app
     const client = hc<AppType>('http://localhost')
@@ -839,7 +839,7 @@ describe('Merge path with `app.route()`', () => {
     type Results = Result[]
 
     const results: Results = [{ ok: true }]
-    const base = new Hono<Env>().basePath('/api')
+    const base = new Luceo<Env>().basePath('/api')
     const app = base.get('/searchArray', (c) => c.json(results))
     type AppType = typeof app
     const client = hc<AppType>('http://localhost')
@@ -864,7 +864,7 @@ describe('Merge path with `app.route()`', () => {
   })
 
   it('Should allow a Date object and return it as a string', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const route = app.get('/api/foo', (c) => c.json({ datetime: new Date() }))
     type AppType = typeof route
     const client = hc<AppType>('http://localhost')
@@ -874,10 +874,10 @@ describe('Merge path with `app.route()`', () => {
   })
 
   describe('Multiple endpoints', () => {
-    const api = new Hono()
+    const api = new Luceo()
       .get('/foo', (c) => c.json({ foo: '' }))
       .post('/bar', (c) => c.json({ bar: 0 }))
-    const app = new Hono().route('/api', api)
+    const app = new Luceo().route('/api', api)
     type AppType = typeof app
     const client = hc<typeof app>('http://localhost')
 
@@ -903,13 +903,13 @@ describe('Merge path with `app.route()`', () => {
   })
 
   describe('With a blank path', () => {
-    const app = new Hono().basePath('/api/v1')
+    const app = new Luceo().basePath('/api/v1')
     const routes = app.route(
       '/me',
-      new Hono().route(
+      new Luceo().route(
         '',
-        new Hono().get('', async (c) => {
-          return c.json({ name: 'hono' })
+        new Luceo().get('', async (c) => {
+          return c.json({ name: 'luceo' })
         })
       )
     )
@@ -928,13 +928,13 @@ describe('Merge path with `app.route()`', () => {
   })
 
   describe('With endpoint pathname', () => {
-    const app = new Hono().basePath('/api/v1')
+    const app = new Luceo().basePath('/api/v1')
     const routes = app.route(
       '/me',
-      new Hono().route(
+      new Luceo().route(
         '',
-        new Hono().get('', async (c) => {
-          return c.json({ name: 'hono' })
+        new Luceo().get('', async (c) => {
+          return c.json({ name: 'luceo' })
         })
       )
     )
@@ -957,8 +957,8 @@ describe('Use custom fetch method', () => {
   it('Should call the custom fetch method when provided', async () => {
     const fetchMock = vi.fn()
 
-    const api = new Hono().get('/search', (c) => c.json({ ok: true }))
-    const app = new Hono().route('/api', api)
+    const api = new Luceo().get('/search', (c) => c.json({ ok: true }))
+    const app = new Luceo().route('/api', api)
     type AppType = typeof app
     const client = hc<AppType>('http://localhost', { fetch: fetchMock })
     await client.api.search.$get()
@@ -970,8 +970,8 @@ describe('Use custom fetch method', () => {
     const returnValue = new Response(null, { status: 200 })
     fetchMock.mockReturnValueOnce(returnValue)
 
-    const api = new Hono().get('/search', (c) => c.json({ ok: true }))
-    const app = new Hono().route('/api', api)
+    const api = new Luceo().get('/search', (c) => c.json({ ok: true }))
+    const app = new Luceo().route('/api', api)
     type AppType = typeof app
     const client = hc<AppType>('http://localhost', { fetch: fetchMock })
     const res = await client.api.search.$get()
@@ -982,7 +982,7 @@ describe('Use custom fetch method', () => {
 
 describe('Use custom fetch (app.request) method', () => {
   it('Should return Response from app request method', async () => {
-    const app = new Hono().get('/search', (c) => c.json({ ok: true }))
+    const app = new Luceo().get('/search', (c) => c.json({ ok: true }))
     type AppType = typeof app
     const client = hc<AppType>('', { fetch: app.request })
     const res = await client.search.$get()
@@ -990,7 +990,7 @@ describe('Use custom fetch (app.request) method', () => {
   })
 
   it.each([false, 0, '', null])('Should send falsy JSON value: %j', async (json) => {
-    const app = new Hono().post(
+    const app = new Luceo().post(
       '/json',
       validator('json', (value) => value as boolean | number | string | null),
       (c) => c.json(c.req.valid('json'))
@@ -1006,7 +1006,7 @@ describe('Use custom fetch (app.request) method', () => {
 
 describe('Optional parameters in JSON response', () => {
   it('Should return the correct type', async () => {
-    const app = new Hono().get('/', (c) => {
+    const app = new Luceo().get('/', (c) => {
       return c.json({ message: 'foo' } as { message?: string })
     })
     type AppType = typeof app
@@ -1021,7 +1021,7 @@ describe('Optional parameters in JSON response', () => {
 
 describe('ClientResponse<T>.json() returns a Union type correctly', () => {
   const condition = () => true
-  const app = new Hono().get('/', async (c) => {
+  const app = new Luceo().get('/', async (c) => {
     const ok = condition()
     if (ok) {
       return c.json({ data: 'foo' })
@@ -1039,7 +1039,7 @@ describe('ClientResponse<T>.json() returns a Union type correctly', () => {
 
 describe('Response with different status codes', () => {
   const condition = () => true
-  const app = new Hono().get('/', async (c) => {
+  const app = new Luceo().get('/', async (c) => {
     const ok = condition()
     if (ok) {
       return c.json({ data: 'foo' }, 200)
@@ -1093,7 +1093,7 @@ describe('Response with different status codes', () => {
 
 describe('Infer the response type with different status codes', () => {
   const condition = () => true
-  const app = new Hono().get('/', async (c) => {
+  const app = new Luceo().get('/', async (c) => {
     const ok = condition()
     if (ok) {
       return c.json({ data: 'foo' }, 200)
@@ -1133,7 +1133,7 @@ describe('Infer the response type with different status codes', () => {
 })
 
 describe('Infer the response types from middlewares', () => {
-  const app = new Hono()
+  const app = new Luceo()
     .get(
       '/',
       validator('query', (input, c) => {
@@ -1242,7 +1242,7 @@ const pathname = <T extends URL | string>(value: T): string =>
   value instanceof URL ? value.pathname : value
 
 describe.each(['$path', '$url'] as const)('%s() with a param option', (cmd) => {
-  const app = new Hono()
+  const app = new Luceo()
     .get('/posts/:id/comments', (c) => c.json({ ok: true }))
     .get('/something/:firstId/:secondId/:version?', (c) => c.json({ ok: true }))
     .get('/docs/:page', (c) => c.json({ ok: true }))
@@ -1315,7 +1315,7 @@ describe.each(['$path', '$url'] as const)('%s() with a param option', (cmd) => {
 })
 
 describe('$url() / $path() with a query option', () => {
-  const app = new Hono()
+  const app = new Luceo()
     .get(
       '/posts',
       validator('query', () => {
@@ -1377,12 +1377,12 @@ describe('Client can be awaited', () => {
 })
 
 describe('Dynamic headers', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const route = app.post('/posts', (c) => {
     return c.json({
       requestDynamic: 'dummy',
-      requestHono: 'dummy',
+      requestLuceo: 'dummy',
     })
   })
 
@@ -1391,10 +1391,10 @@ describe('Dynamic headers', () => {
   const server = setupServer(
     http.post('http://localhost/posts', async ({ request }) => {
       const requestDynamic = request.headers.get('x-dynamic')
-      const requestHono = request.headers.get('x-hono')
+      const requestLuceo = request.headers.get('x-luceo')
       const payload = {
         requestDynamic,
-        requestHono,
+        requestLuceo,
       }
       return HttpResponse.json(payload)
     })
@@ -1407,7 +1407,7 @@ describe('Dynamic headers', () => {
   let dynamic = ''
 
   const client = hc<AppType>('http://localhost', {
-    headers: () => ({ 'x-hono': 'hono', 'x-dynamic': dynamic }),
+    headers: () => ({ 'x-luceo': 'luceo', 'x-dynamic': dynamic }),
   })
 
   it('Should have "x-dynamic": "one"', async () => {
@@ -1432,20 +1432,20 @@ describe('Dynamic headers', () => {
 
   it('Should merge function headers with per-request object headers', async () => {
     const clientWithFn = hc<AppType>('http://localhost', {
-      headers: async () => ({ 'x-hono': 'hono' }),
+      headers: async () => ({ 'x-luceo': 'luceo' }),
     })
 
     const res = await clientWithFn.posts.$post({}, { headers: { 'x-dynamic': 'request' } })
 
     expect(res.ok).toBe(true)
     const data = await res.json()
-    expect(data.requestHono).toEqual('hono')
+    expect(data.requestLuceo).toEqual('luceo')
     expect(data.requestDynamic).toEqual('request')
   })
 
   it('Should merge function headers with per-request function headers', async () => {
     const clientWithFn = hc<AppType>('http://localhost', {
-      headers: () => ({ 'x-hono': 'hono' }),
+      headers: () => ({ 'x-luceo': 'luceo' }),
     })
 
     const res = await clientWithFn.posts.$post(
@@ -1455,13 +1455,13 @@ describe('Dynamic headers', () => {
 
     expect(res.ok).toBe(true)
     const data = await res.json()
-    expect(data.requestHono).toEqual('hono')
+    expect(data.requestLuceo).toEqual('luceo')
     expect(data.requestDynamic).toEqual('request')
   })
 
   it('Should merge object headers with per-request function headers', async () => {
     const clientWithObject = hc<AppType>('http://localhost', {
-      headers: { 'x-hono': 'hono' },
+      headers: { 'x-luceo': 'luceo' },
     })
 
     const res = await clientWithObject.posts.$post(
@@ -1471,25 +1471,25 @@ describe('Dynamic headers', () => {
 
     expect(res.ok).toBe(true)
     const data = await res.json()
-    expect(data.requestHono).toEqual('hono')
+    expect(data.requestLuceo).toEqual('luceo')
     expect(data.requestDynamic).toEqual('request')
   })
 
   it('Should prioritize per-request headers when the keys conflict', async () => {
     const clientWithFn = hc<AppType>('http://localhost', {
-      headers: async () => ({ 'x-hono': 'client' }),
+      headers: async () => ({ 'x-luceo': 'client' }),
     })
 
-    const res = await clientWithFn.posts.$post({}, { headers: { 'x-hono': 'request' } })
+    const res = await clientWithFn.posts.$post({}, { headers: { 'x-luceo': 'request' } })
 
     expect(res.ok).toBe(true)
     const data = await res.json()
-    expect(data.requestHono).toEqual('request')
+    expect(data.requestLuceo).toEqual('request')
   })
 })
 
 describe('RequestInit work as expected', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const route = app
     .get('/credentials', (c) => {
@@ -1526,7 +1526,7 @@ describe('RequestInit work as expected', () => {
   afterAll(() => server.close())
 
   const client = hc<AppType>('http://localhost', {
-    headers: { 'x-hono': 'fire' },
+    headers: { 'x-luceo': 'fire' },
     init: {
       credentials: 'include',
     },
@@ -1548,12 +1548,12 @@ describe('RequestInit work as expected', () => {
 
   it('Should overwrite headers', async () => {
     const res = await client.headers.$get(undefined, {
-      init: { headers: new Headers({ 'x-hono': 'awesome' }) },
+      init: { headers: new Headers({ 'x-luceo': 'awesome' }) },
     })
 
     expect(res.ok).toBe(true)
     const data = await res.json()
-    expect(data).toEqual({ 'x-hono': 'awesome' })
+    expect(data).toEqual({ 'x-luceo': 'awesome' })
   })
 
   it('Should keep a valid AbortSignal when both the client and the request set one', async () => {
@@ -1599,7 +1599,7 @@ describe('RequestInit work as expected', () => {
 })
 
 describe('WebSocket URL Protocol Translation', () => {
-  const app = new Hono()
+  const app = new Luceo()
   const route = app.get(
     '/',
     upgradeWebSocket((c) => ({
@@ -1653,7 +1653,7 @@ describe('WebSocket URL Protocol Translation', () => {
   })
 
   it('Preserves an index path parameter value', async () => {
-    const dynamicRoute = new Hono().get(
+    const dynamicRoute = new Luceo().get(
       '/:id',
       upgradeWebSocket(() => ({}))
     )
@@ -1666,7 +1666,7 @@ describe('WebSocket URL Protocol Translation', () => {
 })
 
 describe('WebSocket URL Protocol Translation with Query Parameters', () => {
-  const app = new Hono()
+  const app = new Luceo()
   const route = app.get(
     '/',
     upgradeWebSocket((c) => ({
@@ -1765,7 +1765,7 @@ describe('Client can be console.log in react native', () => {
 })
 
 describe('Text response', () => {
-  const text = 'My name is Hono'
+  const text = 'My name is Luceo'
   const obj = { ok: true }
   const server = setupServer(
     http.get('http://localhost/about/me', async () => {
@@ -1780,7 +1780,7 @@ describe('Text response', () => {
   afterEach(() => server.resetHandlers())
   afterAll(() => server.close())
 
-  const app = new Hono().get('/about/me', (c) => c.text(text)).get('/api', (c) => c.json(obj))
+  const app = new Luceo().get('/about/me', (c) => c.text(text)).get('/api', (c) => c.json(obj))
   const client = hc<typeof app>('http://localhost/')
 
   it('Should be never with res.json() - /about/me', async () => {
@@ -1793,7 +1793,7 @@ describe('Text response', () => {
   it('Should be "Hello, World!" with res.text() - /about/me', async () => {
     const res = await client.about.me.$get()
     const data = await res.text()
-    expectTypeOf(data).toEqualTypeOf<'My name is Hono'>()
+    expectTypeOf(data).toEqualTypeOf<'My name is Luceo'>()
     expect(data).toBe(text)
   })
 
@@ -1820,7 +1820,7 @@ describe('Redirect response - only types', () => {
   afterAll(() => server.close())
 
   const condition = () => true
-  const app = new Hono().get('/', async (c) => {
+  const app = new Luceo().get('/', async (c) => {
     const ok = condition()
     const temporary = condition()
     if (ok) {
@@ -1863,7 +1863,7 @@ describe('Redirect response - only types', () => {
 })
 
 describe('WebSocket Provider Integration', () => {
-  const app = new Hono()
+  const app = new Luceo()
   const route = app.get(
     '/',
     upgradeWebSocket((c) => ({
@@ -1914,7 +1914,7 @@ describe('WebSocket Provider Integration', () => {
 describe('Query arrays containing undefined', () => {
   // A validator whose query field is an optional union gives the client an input
   // type of `(string | undefined)[] | undefined`, so this compiles with no cast.
-  const app = new Hono().get(
+  const app = new Luceo().get(
     '/search',
     validator('query', () => ({}) as { tag: (string | undefined)[] | undefined }),
     (c) => c.json({ ok: true })
@@ -1937,7 +1937,7 @@ describe('Query arrays containing undefined', () => {
 })
 
 describe('Empty serialized query', () => {
-  const app = new Hono().get(
+  const app = new Luceo().get(
     '/search',
     validator('query', () => ({}) as { q?: string }),
     (c) => c.json({ ok: true })
@@ -1997,7 +1997,7 @@ describe('Empty serialized query', () => {
 })
 
 describe('Custom buildSearchParams', () => {
-  const app = new Hono()
+  const app = new Luceo()
   const route = app.get(
     '/search',
     validator('query', () => {
@@ -2128,7 +2128,7 @@ describe('ApplyGlobalResponse Type Helper', () => {
 
   it('Should add global error response types to all routes', () => {
     // Use explicit status codes for proper type narrowing
-    const app = new Hono().get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
+    const app = new Luceo().get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
 
     // Apply global error responses with new object syntax
     type AppWithGlobalErrors = ApplyGlobalResponse<
@@ -2150,7 +2150,7 @@ describe('ApplyGlobalResponse Type Helper', () => {
   })
 
   it('Should support multiple global error status codes', async () => {
-    const app = new Hono()
+    const app = new Luceo()
       .get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
       .get('/api/unauthorized', (c) =>
         c.json({ error: 'Unauthorized', message: 'Please login' }, 401)
@@ -2187,9 +2187,9 @@ describe('ApplyGlobalResponse Type Helper', () => {
   })
 
   it('Should work with onError handler pattern', () => {
-    // Simulating typical Hono app with onError handler
+    // Simulating typical Luceo app with onError handler
     // Use explicit status code for proper type narrowing
-    const app = new Hono().get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
+    const app = new Luceo().get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
 
     // In real app: app.onError((err, c) => c.json({ error: err.message }, 500))
     type AppWithOnError = ApplyGlobalResponse<
@@ -2210,8 +2210,8 @@ describe('ApplyGlobalResponse Type Helper', () => {
   })
 
   it('Should keep route() paths when global responses are applied', () => {
-    const users = new Hono().get('/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
-    const app = new Hono().route('/api', users)
+    const users = new Luceo().get('/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
+    const app = new Luceo().route('/api', users)
 
     type AppWithGlobalErrors = ApplyGlobalResponse<
       typeof app,
@@ -2232,7 +2232,7 @@ describe('ApplyGlobalResponse Type Helper', () => {
 
 describe('PickResponseByStatusCode Type Helper', () => {
   it('Should keep only specified status code responses', () => {
-    const app = new Hono().get('/api/users', (c) => {
+    const app = new Luceo().get('/api/users', (c) => {
       try {
         return c.json({ users: ['alice', 'bob'] }, 200)
       } catch {
@@ -2255,7 +2255,7 @@ describe('PickResponseByStatusCode Type Helper', () => {
   })
 
   it('Should work with ApplyGlobalResponse', () => {
-    const app = new Hono().get('/api/users', (c) => {
+    const app = new Luceo().get('/api/users', (c) => {
       try {
         return c.json({ users: ['alice', 'bob'] }, 200)
       } catch {
@@ -2282,14 +2282,14 @@ describe('PickResponseByStatusCode Type Helper', () => {
   })
 
   it('Should work with route() paths', () => {
-    const users = new Hono().get('/users', (c) => {
+    const users = new Luceo().get('/users', (c) => {
       try {
         return c.json({ users: ['alice', 'bob'] }, 200)
       } catch {
         return c.json({ error: 'error' }, 500)
       }
     })
-    const app = new Hono().route('/api', users)
+    const app = new Luceo().route('/api', users)
 
     type AppSuccessOnly = PickResponseByStatusCode<typeof app, 200>
 
@@ -2302,7 +2302,7 @@ describe('PickResponseByStatusCode Type Helper', () => {
   })
 
   it('Should pick multiple status codes', () => {
-    const app = new Hono().get('/api/users', (c) => {
+    const app = new Luceo().get('/api/users', (c) => {
       try {
         return c.json({ users: ['alice', 'bob'] }, 200)
       } catch {

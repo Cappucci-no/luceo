@@ -1,11 +1,11 @@
 import { getRouterName, inspectRoutes, showRoutes } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 import { RegExpRouter } from '../../router/reg-exp-router'
 import type { Handler, MiddlewareHandler } from '../../types'
 
 const namedMiddleware: MiddlewareHandler = (_, next) => next()
 const namedHandler: Handler = (c) => c.text('hi')
-const app = new Hono()
+const app = new Luceo()
   .use('*', (_c, next) => next())
   .get(
     '/',
@@ -38,12 +38,12 @@ describe('inspectRoutes()', () => {
   })
 
   it('should return [handler] also for sub app', async () => {
-    const subApp = new Hono()
+    const subApp = new Luceo()
 
     subApp.get('/', (c) => c.json(0))
     subApp.onError((_, c) => c.json(0))
 
-    const mainApp = new Hono()
+    const mainApp = new Luceo()
     mainApp.route('/', subApp)
     expect(inspectRoutes(mainApp)).toEqual([
       {
@@ -173,7 +173,7 @@ describe('showRoutes() in NO_COLOR', () => {
 
 describe('getRouterName()', () => {
   it('Should return the correct router name', async () => {
-    const app = new Hono({
+    const app = new Luceo({
       router: new RegExpRouter(),
     })
     expect(getRouterName(app)).toBe('RegExpRouter')

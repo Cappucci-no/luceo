@@ -1,4 +1,4 @@
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 import type { RedirectStatusCode, StatusCode } from '../../utils/http-status'
 import * as plugins from './plugins'
 import { toSSG } from './ssg'
@@ -7,11 +7,11 @@ import type { FileSystemModule } from './ssg'
 const { defaultPlugin, redirectPlugin } = plugins
 
 describe('Built-in SSG plugins', () => {
-  let app: Hono
+  let app: Luceo
   let fsMock: FileSystemModule
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
     app.get('/', (c) => c.html('<h1>Home</h1>'))
     app.get('/about', (c) => c.html('<h1>About</h1>'))
     app.get('/blog', (c) => c.html('<h1>Blog</h1>'))
@@ -63,7 +63,7 @@ describe('Built-in SSG plugins', () => {
           },
           mkdir: vi.fn(() => Promise.resolve()),
         }
-        const redirectApp = new Hono()
+        const redirectApp = new Luceo()
         redirectApp.get('/old', (c) => c.redirect('/new', statusCode)) // Default is 302
         redirectApp.get('/new', (c) => c.html('New Page'))
 
@@ -95,7 +95,7 @@ describe('Built-in SSG plugins', () => {
           },
           mkdir: vi.fn(() => Promise.resolve()),
         }
-        const redirectApp = new Hono()
+        const redirectApp = new Luceo()
         redirectApp.get('/bad', () => new Response(null, { status: statusCode }))
 
         await toSSG(redirectApp, fsMockLocal, { dir: './static', plugins: [redirectPlugin()] })
@@ -115,7 +115,7 @@ describe('Built-in SSG plugins', () => {
           },
           mkdir: vi.fn(() => Promise.resolve()),
         }
-        const redirectApp = new Hono()
+        const redirectApp = new Luceo()
 
         redirectApp.get(
           '/response',
@@ -142,7 +142,7 @@ describe('Built-in SSG plugins', () => {
           },
           mkdir: vi.fn(() => Promise.resolve()),
         }
-        const redirectApp = new Hono()
+        const redirectApp = new Luceo()
 
         redirectApp.get(
           '/response',
@@ -167,7 +167,7 @@ describe('Built-in SSG plugins', () => {
       }
 
       const maliciousLocation = '/new"> <script>alert(1)</script>'
-      const redirectApp = new Hono()
+      const redirectApp = new Luceo()
       redirectApp.get(
         '/evil',
         () => new Response(null, { status: 301, headers: { Location: maliciousLocation } })
@@ -192,7 +192,7 @@ describe('Built-in SSG plugins', () => {
         mkdir: vi.fn(() => Promise.resolve()),
       }
 
-      const redirectApp = new Hono()
+      const redirectApp = new Luceo()
       redirectApp.get('/old', (c) => c.redirect('/new'))
       redirectApp.get('/new', (c) => c.html('New Page'))
 
@@ -213,7 +213,7 @@ describe('Built-in SSG plugins', () => {
         mkdir: vi.fn(() => Promise.resolve()),
       }
 
-      const redirectApp = new Hono()
+      const redirectApp = new Luceo()
       redirectApp.get('/old', (c) => c.redirect('/new'))
       redirectApp.get('/new', (c) => c.html('New Page'))
 

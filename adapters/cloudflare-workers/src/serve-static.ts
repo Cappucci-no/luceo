@@ -1,6 +1,6 @@
-import { serveStatic as baseServeStatic } from 'hono/serve-static'
-import type { ServeStaticOptions as BaseServeStaticOptions } from 'hono/serve-static'
-import type { Env, MiddlewareHandler } from 'hono/types'
+import { serveStatic as baseServeStatic } from 'luceo/serve-static'
+import type { ServeStaticOptions as BaseServeStaticOptions } from 'luceo/serve-static'
+import type { Env, MiddlewareHandler } from 'luceo/types'
 import { getContentFromKVAsset } from './utils'
 
 export type ServeStaticOptions<E extends Env = Env> = BaseServeStaticOptions<E> & {
@@ -16,7 +16,7 @@ export type ServeStaticOptions<E extends Env = Env> = BaseServeStaticOptions<E> 
  * @see https://developers.cloudflare.com/workers/static-assets/
  * Cloudflare Static Assets is currently in open beta. If this doesn't work for you,
  * please consider using Cloudflare Pages. You can start to create the Cloudflare Pages
- * application with the `npm create hono@latest` command.
+ * application with the `npm create luceo@latest` command.
  */
 export const serveStatic = <E extends Env = Env>(
   options: ServeStaticOptions<E> = {}

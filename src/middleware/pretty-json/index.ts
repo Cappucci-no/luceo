@@ -1,6 +1,6 @@
 /**
  * @module
- * Pretty JSON Middleware for Hono.
+ * Pretty JSON Middleware for Luceo.
  */
 
 import type { MiddlewareHandler } from '../../types'
@@ -28,20 +28,20 @@ interface PrettyOptions {
 const jsonContentTypeRegex = /^application\/(?:[a-z0-9._-]+\+)?json(?=$|[;\s])/i
 
 /**
- * Pretty JSON Middleware for Hono.
+ * Pretty JSON Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/pretty-json}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/pretty-json}
  *
  * @param options - The options for the pretty JSON middleware.
  * @returns {MiddlewareHandler} The middleware handler function.
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(prettyJSON()) // With options: prettyJSON({ space: 4 })
  * app.get('/', (c) => {
- *   return c.json({ message: 'Hono!' })
+ *   return c.json({ message: 'Luceo!' })
  * })
  * ```
  */

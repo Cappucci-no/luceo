@@ -1,27 +1,27 @@
-# @hono/netlify
+# @luceo/netlify
 
-Netlify adapter for [Hono](https://hono.dev).
+Netlify adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
 
 ```sh
-npm i @hono/netlify
+npm i @luceo/netlify
 ```
 
 Netlify Edge Functions run on Deno, so the package is also on JSR:
 
 ```ts
-import { handle } from 'jsr:@hono/netlify'
+import { handle } from 'jsr:@luceo/netlify'
 ```
 
-## Migrating from `hono/netlify`
+## Migrating from `luceo/netlify`
 
 The exports are the same. Change the import path:
 
 ```diff
-- import { handle } from 'hono/netlify'
-+ import { handle } from '@hono/netlify'
+- import { handle } from 'luceo/netlify'
++ import { handle } from '@luceo/netlify'
 ```
 
-`hono/netlify` is deprecated and will be removed in Hono v5.
+`luceo/netlify` is deprecated and will be removed in Luceo v5.
 
 ## License
 

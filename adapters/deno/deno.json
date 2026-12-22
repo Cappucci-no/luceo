@@ -1,15 +1,15 @@
 {
-  "name": "@hono/deno",
+  "name": "@luceo/deno",
   "version": "0.0.0",
   "license": "MIT",
   "exports": "./src/index.ts",
   "imports": {
-    "hono": "jsr:@hono/hono@^4.13.9",
-    "hono/types": "jsr:@hono/hono@^4.13.9/types",
-    "hono/conninfo": "jsr:@hono/hono@^4.13.9/conninfo",
-    "hono/serve-static": "jsr:@hono/hono@^4.13.9/serve-static",
-    "hono/ssg": "jsr:@hono/hono@^4.13.9/ssg",
-    "hono/ws": "jsr:@hono/hono@^4.13.9/ws"
+    "luceo": "jsr:@luceo/luceo@^4.13.9",
+    "luceo/types": "jsr:@luceo/luceo@^4.13.9/types",
+    "luceo/conninfo": "jsr:@luceo/luceo@^4.13.9/conninfo",
+    "luceo/serve-static": "jsr:@luceo/luceo@^4.13.9/serve-static",
+    "luceo/ssg": "jsr:@luceo/luceo@^4.13.9/ssg",
+    "luceo/ws": "jsr:@luceo/luceo@^4.13.9/ws"
   },
   "publish": {
     "include": [

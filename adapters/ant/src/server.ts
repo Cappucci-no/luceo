@@ -2,7 +2,7 @@
  * Getting Ant Server Object for Ant adapters
  * @module
  */
-import type { Context } from 'hono'
+import type { Context } from 'luceo'
 
 /**
  * Get Ant Server Object from Context.

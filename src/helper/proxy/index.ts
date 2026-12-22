@@ -1,6 +1,6 @@
 /**
  * @module
- * Proxy Helper for Hono.
+ * Proxy Helper for Luceo.
  */
 
 import { HTTPException } from '../../http-exception'

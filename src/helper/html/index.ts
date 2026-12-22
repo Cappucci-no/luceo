@@ -1,6 +1,6 @@
 /**
  * @module
- * html Helper for Hono.
+ * html Helper for Luceo.
  */
 
 import { SIGNAL } from '../../jsx/constants'

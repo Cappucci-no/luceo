@@ -1,8 +1,8 @@
 import { describe, expectTypeOf } from 'vitest'
 import { jwt } from '.'
 import type { JwtVariables } from '.'
-import { Hono } from '../../hono'
 import { HTTPException } from '../../http-exception'
+import { Luceo } from '../../luceo'
 import { encodeBase64Url } from '../../utils/encode'
 import { AlgorithmTypes } from '../../utils/jwt/jwa'
 import { signing } from '../../utils/jwt/jws'
@@ -16,7 +16,7 @@ describe('JWT', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'HS256' }))
     app.use('/auth-unicode/*', jwt({ secret: 'a-secret', alg: 'HS256' }))
@@ -163,7 +163,7 @@ describe('JWT', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use(
       '/auth/*',
@@ -356,7 +356,7 @@ describe('JWT', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'HS256', cookie: 'access_token' }))
     app.use('/auth-unicode/*', jwt({ secret: 'a-secret', alg: 'HS256', cookie: 'access_token' }))
@@ -445,7 +445,7 @@ describe('JWT', () => {
   })
 
   describe('Error handling with `cause`', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'HS256' }))
     app.get('/auth/*', (c) => c.text('Authorized'))
@@ -477,7 +477,7 @@ describe('JWT', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use(
       '/auth/*',
@@ -530,7 +530,7 @@ describe('JWT', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use(
       '/auth/*',
@@ -582,7 +582,7 @@ describe('JWT', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use(
       '/auth/*',
@@ -634,7 +634,7 @@ describe('JWT', () => {
       handlerExecuted = false
     })
 
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use(
       '/auth/*',
@@ -687,7 +687,7 @@ describe('JWT', () => {
     })
 
     it('Should reject tokens with mismatched algorithm', async () => {
-      const app = new Hono()
+      const app = new Luceo()
 
       // Configure middleware to expect RS256
       app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'RS256' }))
@@ -729,7 +729,7 @@ describe('JWT', () => {
         isAdmin: boolean
       }
 
-      const app = new Hono<{ Variables: JwtVariables<User> }>()
+      const app = new Luceo<{ Variables: JwtVariables<User> }>()
 
       app.get('/', (c) => {
         const payload = c.var.jwtPayload
@@ -739,7 +739,7 @@ describe('JWT', () => {
     })
 
     it('Should infer unknown when JwtVariables is used without type parameter in Variables', () => {
-      const app = new Hono<{ Variables: JwtVariables }>()
+      const app = new Luceo<{ Variables: JwtVariables }>()
 
       app.get('/', (c) => {
         const payload = c.var.jwtPayload
@@ -750,7 +750,7 @@ describe('JWT', () => {
   })
   describe('WWW-Authenticate realm', () => {
     it('Should default to the request URL', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'HS256' }))
       app.get('/auth/*', (c) => c.text('ok'))
 
@@ -763,7 +763,7 @@ describe('JWT', () => {
     })
 
     it('Should use the configured realm', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'HS256', realm: 'my-api' }))
       app.get('/auth/*', (c) => c.text('ok'))
 
@@ -776,7 +776,7 @@ describe('JWT', () => {
     })
 
     it('Should use the configured realm for an invalid token', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'HS256', realm: 'my-api' }))
       app.get('/auth/*', (c) => c.text('ok'))
 
@@ -791,7 +791,7 @@ describe('JWT', () => {
     })
 
     it('Should escape double quotes in the realm', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'HS256', realm: 'my "quoted" api' }))
       app.get('/auth/*', (c) => c.text('ok'))
 
@@ -804,7 +804,7 @@ describe('JWT', () => {
     })
 
     it('Should escape backslashes in the realm', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'HS256', realm: 'my\\api\\' }))
       app.get('/auth/*', (c) => c.text('ok'))
 
@@ -829,15 +829,15 @@ describe('JWT', () => {
       )
       return `${signingInput}.${encodeBase64Url(signature).replace(/=/g, '')}`
     }
-    const status = async (app: Hono, token: string) =>
+    const status = async (app: Luceo, token: string) =>
       (await app.request('/', { headers: { Authorization: `Bearer ${token}` } })).status
 
     it('rejects an access token by default and accepts it when its typ is expected', async () => {
       const token = await makeToken('at+jwt')
-      const byDefault = new Hono()
+      const byDefault = new Luceo()
       byDefault.use(jwt({ secret, alg: 'HS256' }))
       byDefault.get('/', (c) => c.text('ok'))
-      const expected = new Hono()
+      const expected = new Luceo()
       expected.use(jwt({ secret, alg: 'HS256', verification: { typ: 'at+jwt' } }))
       expected.get('/', (c) => c.text('ok'))
 

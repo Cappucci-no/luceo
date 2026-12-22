@@ -1,6 +1,6 @@
 /**
  * @module
- * Secure Headers Middleware for Hono.
+ * Secure Headers Middleware for Luceo.
  */
 
 import type { Context } from '../../context'
@@ -147,9 +147,9 @@ export const NONCE: ContentSecurityPolicyOptionHandler = (ctx) => {
 }
 
 /**
- * Secure Headers Middleware for Hono.
+ * Secure Headers Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/secure-headers}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/secure-headers}
  *
  * @param {Partial<SecureHeadersOptions>} [customOptions] - The options for the secure headers middleware.
  * @param {ContentSecurityPolicyOptions} [customOptions.contentSecurityPolicy] - Settings for the Content-Security-Policy header.
@@ -175,7 +175,7 @@ export const NONCE: ContentSecurityPolicyOptionHandler = (ctx) => {
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  * app.use(secureHeaders())
  * ```
  */

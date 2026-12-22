@@ -1,6 +1,6 @@
 /**
  * @module
- * Server-Timing Middleware for Hono.
+ * Server-Timing Middleware for Luceo.
  */
 
 import type { Context } from '../../context'
@@ -35,9 +35,9 @@ const getTime = (): number => {
 }
 
 /**
- * Server-Timing Middleware for Hono.
+ * Server-Timing Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/timing}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/timing}
  *
  * @param {TimingOptions} [config] - The options for the timing middleware.
  * @param {boolean} [config.total=true] - Show the total response time.
@@ -49,7 +49,7 @@ const getTime = (): number => {
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * // add the middleware to your router
  * app.use(timing());

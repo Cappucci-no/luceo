@@ -4,8 +4,8 @@ import * as path from 'node:path'
 const count = 200
 
 const generateRoutes = (count: number) => {
-  let routes = `import { Hono } from '../../../src'
-export const app = new Hono()`
+  let routes = `import { Luceo } from '../../../src'
+export const app = new Luceo()`
   for (let i = 1; i <= count; i++) {
     routes += `
   .get('/route${i}/:id', (c) => {

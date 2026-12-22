@@ -4,7 +4,7 @@ on:
   push:
     tags:
       - 'v*'
-      - '@hono/*'
+      - '@luceo/*'
 
 permissions:
   contents: read
@@ -69,7 +69,7 @@ jobs:
 
   adapter:
     name: publish-adapter-to-npm
-    if: startsWith(github.ref_name, '@hono/')
+    if: startsWith(github.ref_name, '@luceo/')
     runs-on: ubuntu-latest
 
     permissions:
@@ -96,10 +96,10 @@ jobs:
       - name: Resolve package from tag
         id: pkg
         run: |
-          # tag: @hono/<name>@<version>
+          # tag: @luceo/<name>@<version>
           pkg="${GITHUB_REF_NAME%@*}"
           echo "name=$pkg" >> "$GITHUB_OUTPUT"
-          echo "dir=adapters/${pkg#@hono/}" >> "$GITHUB_OUTPUT"
+          echo "dir=adapters/${pkg#@luceo/}" >> "$GITHUB_OUTPUT"
       - run: pnpm --filter "${{ steps.pkg.outputs.name }}" run build
       - name: Pack
         run: pnpm --filter "${{ steps.pkg.outputs.name }}" pack --pack-destination "$RUNNER_TEMP"
@@ -114,7 +114,7 @@ jobs:
         if: hashFiles(format('{0}/deno.json', steps.pkg.outputs.dir)) != ''
         working-directory: ${{ steps.pkg.outputs.dir }}
         # deno.json keeps version 0.0.0 in the repo; write the version from the tag before publishing,
-        # like publish-on-tag does for hono's jsr.json
+        # like publish-on-tag does for luceo's jsr.json
         run: |
           jq --arg version "${GITHUB_REF_NAME##*@}" '.version = $version' deno.json > deno.json.tmp
           mv deno.json.tmp deno.json

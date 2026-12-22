@@ -1,6 +1,6 @@
 /**
  * @module
- * CSRF Protection Middleware for Hono.
+ * CSRF Protection Middleware for Luceo.
  */
 
 import type { Context } from '../../context'
@@ -30,12 +30,12 @@ const isCsrfContentTypeRe =
   /^\b(application\/x-www-form-urlencoded|multipart\/form-data|text\/(?:plain|ping))\b/i
 
 /**
- * CSRF Protection Middleware for Hono.
+ * CSRF Protection Middleware for Luceo.
  *
  * Protects against Cross-Site Request Forgery attacks by validating request origins
  * and sec-fetch-site headers. The request is allowed if either validation passes.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/csrf}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/csrf}
  *
  * @param {CSRFOptions} [options] - The options for the CSRF protection middleware.
  * @param {string|string[]|(origin: string, context: Context) => boolean} [options.origin] -
@@ -54,7 +54,7 @@ const isCsrfContentTypeRe =
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * // Default: both origin and sec-fetch-site validation
  * app.use('*', csrf())

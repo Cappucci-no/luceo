@@ -13,7 +13,7 @@ import type { Context, FC, PropsWithChildren } from '.'
 /** @jsxImportSource ./ */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { html, raw } from '../helper/html'
-import { Hono } from '../hono'
+import { Luceo } from '../luceo'
 import { DOM_MEMO } from './constants'
 import { captureRenderContext } from './context'
 import { Suspense, renderToReadableStream } from './streaming'
@@ -24,10 +24,10 @@ interface SiteData {
 }
 
 describe('JSX middleware', () => {
-  let app: Hono
+  let app: Luceo
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
   })
 
   it('Should render HTML strings', async () => {
@@ -573,13 +573,13 @@ describe('render to string', () => {
 
       const Top = (
         <Layout title='Home page'>
-          <h1>Hono</h1>
-          <p>Hono is great</p>
+          <h1>Luceo</h1>
+          <p>Luceo is great</p>
         </Layout>
       )
 
       expect(Top.toString()).toBe(
-        '<html><head><title>Home page</title></head><body><h1>Hono</h1><p>Hono is great</p></body></html>'
+        '<html><head><title>Home page</title></head><body><h1>Luceo</h1><p>Luceo is great</p></body></html>'
       )
     })
 
@@ -815,13 +815,13 @@ describe('render to string', () => {
     it('Simple head elements should be rendered as is', () => {
       const template = (
         <head>
-          <title>Hono!</title>
+          <title>Luceo!</title>
           <meta name='description' content='A description' />
           <script src='script.js'></script>
         </head>
       )
       expect(template.toString()).toBe(
-        '<head><title>Hono!</title><meta name="description" content="A description"/><script src="script.js"></script></head>'
+        '<head><title>Luceo!</title><meta name="description" content="A description"/><script src="script.js"></script></head>'
       )
     })
   })
@@ -1373,7 +1373,7 @@ describe('Context', () => {
 
       expect(chunks).toEqual([
         '<template id="H:0"></template><span>red</span><!--/$-->',
-        `<template data-hono-target="H:0"><span>dark</span><span>black</span></template><script>
+        `<template data-luceo-target="H:0"><span>dark</span><span>black</span></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:0')
@@ -1562,7 +1562,7 @@ d.replaceWith(c.content)
     })
 
     it('should isolate async component context between concurrent requests', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const SessionContext = createContext({ username: 'guest', role: 'guest' })
       const waits = new Map<string, Promise<void>>()
       const entered = new Map<string, () => void>()
@@ -1790,7 +1790,7 @@ describe('ErrorBoundary', () => {
 
 describe('version', () => {
   it('should be defined with semantic versioning format', () => {
-    expect(version).toMatch(/^\d+\.\d+\.\d+-hono-jsx$/)
+    expect(version).toMatch(/^\d+\.\d+\.\d+-luceo-jsx$/)
   })
 })
 

@@ -1,6 +1,6 @@
 import { Writable } from 'node:stream'
-import { Hono } from 'hono'
-import { streamText } from 'hono/streaming'
+import { Luceo } from 'luceo'
+import { streamText } from 'luceo/streaming'
 import { streamHandle } from '../src/handler'
 import type { LambdaContext } from '../src/types'
 
@@ -37,7 +37,7 @@ describe('streamHandle backpressure', () => {
     let writtenBytes = 0
     let maxChunksAhead = 0
 
-    const app = new Hono()
+    const app = new Luceo()
     app.get(
       '/',
       () =>
@@ -75,7 +75,7 @@ describe('streamHandle backpressure', () => {
   })
 
   it('should report a body that errors mid-stream without rejecting', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get(
       '/',
       () =>
@@ -108,7 +108,7 @@ describe('streamHandle backpressure', () => {
 
   it('should cancel the body when the destination fails', async () => {
     let aborted = false
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', (c) =>
       streamText(c, async (stream) => {
         stream.onAbort(() => {

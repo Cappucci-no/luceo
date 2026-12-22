@@ -40,7 +40,7 @@ describe('getColorEnabled() - Environment bindings and runtime fallbacks', () =>
   )
 
   it('enables colors when bindings do not contain NO_COLOR', () => {
-    expect(getColorEnabled({ NAME: 'Hono' })).toBe(true)
+    expect(getColorEnabled({ NAME: 'Luceo' })).toBe(true)
   })
 
   it.each([true, false])('honors Deno.noColor = %s before process.env', (noColor) => {

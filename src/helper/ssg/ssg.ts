@@ -1,10 +1,12 @@
 import { replaceUrlParam } from '../../client/utils'
-import type { Hono } from '../../hono'
+import type { Luceo } from '../../luceo'
+import type { AnyReply } from '../../reply'
+import { isReply } from '../../reply'
 import type { Env, Schema } from '../../types'
 import { createPool } from '../../utils/concurrent'
 import { getExtension } from '../../utils/mime'
 import type { AddedSSGDataRequest, SSGParams } from './middleware'
-import { SSG_CONTEXT, X_HONO_DISABLE_SSG_HEADER_KEY } from './middleware'
+import { SSG_CONTEXT, X_LUCEO_DISABLE_SSG_HEADER_KEY } from './middleware'
 import { defaultPlugin } from './plugins'
 import {
   dirname,
@@ -19,7 +21,7 @@ const DEFAULT_CONCURRENCY = 2 // default concurrency for ssg
 // 'default_content_type' is designed according to Bun's performance optimization,
 //  which omits Content-Type by default for text responses.
 //  This is based on benchmarks showing performance gains without Content-Type.
-//  In Hono, using `c.text()` without a Content-Type implicitly assumes 'text/plain; charset=UTF-8'.
+//  In Luceo, using `c.text()` without a Content-Type implicitly assumes 'text/plain; charset=UTF-8'.
 //  This approach maintains performance consistency across different environments.
 //  For details, see GitHub issues: oven-sh/bun#8530 and https://github.com/honojs/hono/issues/2284.
 const DEFAULT_CONTENT_TYPE = 'text/plain'
@@ -123,7 +125,9 @@ const determineExtension = (
 }
 
 export type BeforeRequestHook = (req: Request) => Request | false | Promise<Request | false>
-export type AfterResponseHook = (res: Response) => Response | false | Promise<Response | false>
+export type AfterResponseHook = (
+  res: Response
+) => Response | AnyReply | false | Promise<Response | AnyReply | false>
 export type AfterGenerateHook = (
   result: ToSSGResult,
   fsModule: FileSystemModule,
@@ -166,6 +170,8 @@ export const combineAfterResponseHooks = (
       }
       if (result instanceof Response) {
         currentRes = result
+      } else if (isReply(result)) {
+        currentRes = result.toResponse()
       }
     }
     return currentRes
@@ -210,7 +216,7 @@ export const fetchRoutesContent = function* <
   S extends Schema = {},
   BasePath extends string = '/',
 >(
-  app: Hono<E, S, BasePath>,
+  app: Luceo<E, S, BasePath>,
   beforeRequestHook?: BeforeRequestHook,
   afterResponseHook?: AfterResponseHook,
   concurrency?: number
@@ -270,7 +276,7 @@ export const fetchRoutesContent = function* <
                       [SSG_CONTEXT]: true,
                     })
                   )
-                  if (response.headers.get(X_HONO_DISABLE_SSG_HEADER_KEY)) {
+                  if (response.headers.get(X_LUCEO_DISABLE_SSG_HEADER_KEY)) {
                     resolveReq(undefined)
                     return
                   }
@@ -280,7 +286,7 @@ export const fetchRoutesContent = function* <
                       resolveReq(undefined)
                       return
                     }
-                    response = maybeResponse
+                    response = isReply(maybeResponse) ? maybeResponse.toResponse() : maybeResponse
                   }
                   const mimeType =
                     response.headers.get('Content-Type')?.split(';')[0] || DEFAULT_CONTENT_TYPE
@@ -353,7 +359,7 @@ export const saveContentToFile = async (
 export interface ToSSGInterface {
   (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    app: Hono<any, any, any>,
+    app: Luceo<any, any, any>,
     fsModule: FileSystemModule,
     options?: ToSSGOptions
   ): Promise<ToSSGResult>
@@ -369,7 +375,7 @@ export interface ToSSGAdaptorInterface<
   S extends Schema = {},
   BasePath extends string = '/',
 > {
-  (app: Hono<E, S, BasePath>, options?: ToSSGOptions): Promise<ToSSGResult>
+  (app: Luceo<E, S, BasePath>, options?: ToSSGOptions): Promise<ToSSGResult>
 }
 
 /**

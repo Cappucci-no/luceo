@@ -6,7 +6,7 @@
     "bench:node": "esbuild --bundle src/benchmark.ts | node",
     "bench:bun": "bun run src/benchmark.ts",
     "bench:react-jsx:node": "esbuild --bundle src/react-jsx/benchmark.ts | node",
-    "compare-bundle-size": "esbuild --minify --minify-syntax --tree-shaking=true --bundle src/{hono,react,preact,nano}.ts --outdir=dist"
+    "compare-bundle-size": "esbuild --minify --minify-syntax --tree-shaking=true --bundle src/{luceo,react,preact,nano}.ts --outdir=dist"
   },
   "license": "MIT",
   "devDependencies": {
@@ -18,7 +18,7 @@
     "@types/react": "^18.2.40",
     "@types/react-dom": "^18.2.17",
     "benchmark": "^2.1.4",
-    "hono": "^3.10.4",
+    "luceo": "^3.10.4",
     "nano-jsx": "^0.1.0",
     "preact": "^10.19.2",
     "preact-render-to-string": "^6.3.1",

@@ -47,7 +47,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-2458908649{background-color:blue}</style><h1 class="css-2458908649">Hello!</h1>'
+        '<style id="luceo-css">.css-2458908649{background-color:blue}</style><h1 class="css-2458908649">Hello!</h1>'
       )
     })
 
@@ -71,7 +71,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-1580801783{background-color:blue;animation:css-9294673 1s ease-in-out}@keyframes css-9294673{from{opacity:0}to{opacity:1}}</style><h1 class="css-1580801783">Hello!</h1>'
+        '<style id="luceo-css">.css-1580801783{background-color:blue;animation:css-9294673 1s ease-in-out}@keyframes css-9294673{from{opacity:0}to{opacity:1}}</style><h1 class="css-1580801783">Hello!</h1>'
       )
     })
 
@@ -90,7 +90,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-2458908649{background-color:blue}</style><h1 class="css-2458908649">Hello!</h1><h1 class="css-2458908649">Hello2!</h1>'
+        '<style id="luceo-css">.css-2458908649{background-color:blue}</style><h1 class="css-2458908649">Hello!</h1><h1 class="css-2458908649">Hello2!</h1>'
       )
     })
 
@@ -106,7 +106,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-4027435072{background-color:blue;content:\'I\\\'m a variable!\'}</style><h1 class="css-4027435072">Hello!</h1>'
+        '<style id="luceo-css">.css-4027435072{background-color:blue;content:\'I\\\'m a variable!\'}</style><h1 class="css-4027435072">Hello!</h1>'
       )
     })
 
@@ -122,7 +122,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-372954897{background-color:blue;content:\'<\\/style>\'}</style><h1 class="css-372954897">Hello!</h1>'
+        '<style id="luceo-css">.css-372954897{background-color:blue;content:\'<\\/style>\'}</style><h1 class="css-372954897">Hello!</h1>'
       )
     })
 
@@ -138,7 +138,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-372954897{background-color:blue;content:\'<\\/style>\'}</style><h1 class="css-372954897">Hello!</h1>'
+        '<style id="luceo-css">.css-372954897{background-color:blue;content:\'<\\/style>\'}</style><h1 class="css-372954897">Hello!</h1>'
       )
     })
 
@@ -198,7 +198,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-372954897{background-color:blue;content:\'<\\/style>\'}</style><h1 class="css-372954897">Hello!</h1>'
+        '<style id="luceo-css">.css-372954897{background-color:blue;content:\'<\\/style>\'}</style><h1 class="css-372954897">Hello!</h1>'
       )
     })
 
@@ -214,7 +214,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-372954897{background-color:blue;content:\'<\\/style>\'}</style><h1 class="css-372954897">Hello!</h1>'
+        '<style id="luceo-css">.css-372954897{background-color:blue;content:\'<\\/style>\'}</style><h1 class="css-372954897">Hello!</h1>'
       )
     })
 
@@ -230,7 +230,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-1321888780{background-color:blue;background:url(\'http://www.example.com/path/to/file.jpg\')}</style><h1 class="css-1321888780">Hello!</h1>'
+        '<style id="luceo-css">.css-1321888780{background-color:blue;background:url(\'http://www.example.com/path/to/file.jpg\')}</style><h1 class="css-1321888780">Hello!</h1>'
       )
     })
 
@@ -246,7 +246,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-2238574885{background-color:blue;content:\'say "Hello!"\'}</style><h1 class="css-2238574885">Hello!</h1>'
+        '<style id="luceo-css">.css-2238574885{background-color:blue;content:\'say "Hello!"\'}</style><h1 class="css-2238574885">Hello!</h1>'
       )
     })
 
@@ -262,7 +262,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-1847536026{background-color:blue;font-size:1rem}</style><h1 class="css-1847536026">Hello!</h1>'
+        '<style id="luceo-css">.css-1847536026{background-color:blue;font-size:1rem}</style><h1 class="css-1847536026">Hello!</h1>'
       )
     })
 
@@ -290,7 +290,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-2558359670{background-color:blue;animation:css-9294673 1s ease-in-out;color:red}@keyframes css-9294673{from{opacity:0}to{opacity:1}}</style><h1 class="css-2558359670">Hello!</h1>'
+        '<style id="luceo-css">.css-2558359670{background-color:blue;animation:css-9294673 1s ease-in-out;color:red}@keyframes css-9294673{from{opacity:0}to{opacity:1}}</style><h1 class="css-2558359670">Hello!</h1>'
       )
     })
 
@@ -316,14 +316,14 @@ export const renderTest = (
           </>
         )
         expect(await toString(template)).toBe(
-          '<style id="hono-css">.css-4220297002{.css-1032195302{h1{color:red}}}.css-1032195302{font-weight:bold}</style><div class="css-4220297002"><h1 class="css-1032195302">Hello!</h1></div>'
+          '<style id="luceo-css">.css-4220297002{.css-1032195302{h1{color:red}}}.css-1032195302{font-weight:bold}</style><div class="css-4220297002"><h1 class="css-1032195302">Hello!</h1></div>'
         )
       }
     )
 
-    it('Should be inserted to global if style string starts with :-hono-root', async () => {
+    it('Should be inserted to global if style string starts with :-luceo-root', async () => {
       const globalClass = css`
-        :-hono-global {
+        :-luceo-global {
           html {
             color: red;
           }
@@ -341,18 +341,18 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">html{color:red}body{display:flex}</style><div class=""><h1>Hello!</h1></div>'
+        '<style id="luceo-css">html{color:red}body{display:flex}</style><div class=""><h1>Hello!</h1></div>'
       )
     })
 
     it.runIf(support.nest)(
-      'Should be inserted to global if style string starts with :-hono-root and extends class name',
+      'Should be inserted to global if style string starts with :-luceo-root and extends class name',
       async () => {
         const headerClass = css`
           display: flex;
         `
         const specialHeaderClass = css`
-          :-hono-global {
+          :-luceo-global {
             ${headerClass} {
               h1 {
                 color: red;
@@ -369,7 +369,7 @@ export const renderTest = (
           </>
         )
         expect(await toString(template)).toBe(
-          '<style id="hono-css">.css-3980466870{h1{color:red}}.css-3980466870{display:flex}</style><div class="css-3980466870"><h1>Hello!</h1></div>'
+          '<style id="luceo-css">.css-3980466870{h1{color:red}}.css-3980466870{display:flex}</style><div class="css-3980466870"><h1>Hello!</h1></div>'
         )
       }
     )
@@ -394,18 +394,18 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">html{color:red}body{display:flex}.css-1740067317{font-size:1rem}</style><div><h1 class="css-1740067317">Hello!</h1></div>'
+        '<style id="luceo-css">html{color:red}body{display:flex}.css-1740067317{font-size:1rem}</style><div><h1 class="css-1740067317">Hello!</h1></div>'
       )
     })
 
-    it('Should be ignored :-hono-root inside Style component', async () => {
+    it('Should be ignored :-luceo-root inside Style component', async () => {
       const headerClass = css`
         font-size: 1rem;
       `
       const template = (
         <>
           <Style>{css`
-            :-hono-global {
+            :-luceo-global {
               html {
                 color: red;
               }
@@ -420,7 +420,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">html{color:red}body{display:flex}.css-1740067317{font-size:1rem}</style><div><h1 class="css-1740067317">Hello!</h1></div>'
+        '<style id="luceo-css">html{color:red}body{display:flex}.css-1740067317{font-size:1rem}</style><div><h1 class="css-1740067317">Hello!</h1></div>'
       )
     })
 
@@ -434,7 +434,7 @@ export const renderTest = (
           </>
         )
         expect(await toString(template)).toBe(
-          '<style id="hono-css">.css-1644952339{view-transition-name:css-1644952339}</style><h1 class="css-1644952339">Hello!</h1>'
+          '<style id="luceo-css">.css-1644952339{view-transition-name:css-1644952339}</style><h1 class="css-1644952339">Hello!</h1>'
         )
       })
 
@@ -466,7 +466,7 @@ export const renderTest = (
           </>
         )
         expect(await toString(template)).toBe(
-          '<style id="hono-css">.css-1245070278{view-transition-name:css-399742870;background-color:blue}@keyframes css-9294673{from{opacity:0}to{opacity:1}}::view-transition-old(css-399742870){animation-name:css-9294673}::view-transition-new(css-399742870){animation-name:css-9294673}</style><h1 class="css-1245070278">Hello!</h1>'
+          '<style id="luceo-css">.css-1245070278{view-transition-name:css-399742870;background-color:blue}@keyframes css-9294673{from{opacity:0}to{opacity:1}}::view-transition-old(css-399742870){animation-name:css-9294673}::view-transition-new(css-399742870){animation-name:css-9294673}</style><h1 class="css-1245070278">Hello!</h1>'
         )
       })
 
@@ -498,7 +498,7 @@ export const renderTest = (
           </>
         )
         expect(await toString(template)).toBe(
-          '<style id="hono-css">.css-1245070278{view-transition-name:css-399742870;background-color:blue}@keyframes css-9294673{from{opacity:0}to{opacity:1}}::view-transition-old(css-399742870){animation-name:css-9294673}::view-transition-new(css-399742870){animation-name:css-9294673}</style><h1 class="css-1245070278">Hello!</h1>'
+          '<style id="luceo-css">.css-1245070278{view-transition-name:css-399742870;background-color:blue}@keyframes css-9294673{from{opacity:0}to{opacity:1}}::view-transition-old(css-399742870){animation-name:css-9294673}::view-transition-new(css-399742870){animation-name:css-9294673}</style><h1 class="css-1245070278">Hello!</h1>'
         )
       })
     })
@@ -521,7 +521,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-1539881271{background-color:blue;:nth-child(1){color:red}:nth-child(2){color:red}}</style><h1 class="css-1539881271">Hello!</h1>'
+        '<style id="luceo-css">.css-1539881271{background-color:blue;:nth-child(1){color:red}:nth-child(2){color:red}}</style><h1 class="css-1539881271">Hello!</h1>'
       )
     })
 
@@ -542,7 +542,7 @@ export const renderTest = (
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-3170754153{display:flex}.css-896513246{display:flex}</style><h1 class="css-3170754153">Hello!</h1><h1 class="css-896513246">Hello!</h1>'
+        '<style id="luceo-css">.css-3170754153{display:flex}.css-896513246{display:flex}</style><h1 class="css-3170754153">Hello!</h1><h1 class="css-896513246">Hello!</h1>'
       )
     })
 
@@ -559,7 +559,7 @@ export const renderTest = (
           </>
         )
         expect(await toString(template)).toBe(
-          '<style id="hono-css">.css-2458908649{background-color:blue}</style><h1 class="css-2458908649">Hello!</h1>'
+          '<style id="luceo-css">.css-2458908649{background-color:blue}</style><h1 class="css-2458908649">Hello!</h1>'
         )
       })
 
@@ -575,7 +575,7 @@ export const renderTest = (
           </>
         )
         expect(await toString(template)).toBe(
-          '<style id="hono-css">.css-478287868{padding:0}</style><h1 class="css-478287868">Hello!</h1>'
+          '<style id="luceo-css">.css-478287868{padding:0}</style><h1 class="css-478287868">Hello!</h1>'
         )
       })
 
@@ -590,7 +590,7 @@ export const renderTest = (
           </>
         )
         expect(await toString(template)).toBe(
-          '<style id="hono-css" nonce="1234">.css-2458908649{background-color:blue}</style><h1 class="css-2458908649">Hello!</h1>'
+          '<style id="luceo-css" nonce="1234">.css-2458908649{background-color:blue}</style><h1 class="css-2458908649">Hello!</h1>'
         )
       })
     })

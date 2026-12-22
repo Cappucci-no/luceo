@@ -1,6 +1,6 @@
 /**
  * @module
- * JSX Renderer Middleware for Hono.
+ * JSX Renderer Middleware for Luceo.
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -78,9 +78,9 @@ const createRenderer =
   }
 
 /**
- * JSX Renderer Middleware for hono.
+ * JSX Renderer Middleware for luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/jsx-renderer}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/jsx-renderer}
  *
  * @param {ComponentWithChildren} [component] - The component to render, which can accept children and props.
  * @param {RendererOptions} [options] - The options for the JSX renderer middleware.
@@ -90,7 +90,7 @@ const createRenderer =
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.get(
  *   '/page/*',
@@ -127,7 +127,7 @@ export const jsxRenderer = <E extends Env = Env>(
   }
 
 /**
- * useRequestContext for Hono.
+ * useRequestContext for Luceo.
  *
  * @template E - The environment type.
  * @template P - The parameter type.

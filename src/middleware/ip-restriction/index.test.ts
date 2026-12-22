@@ -2,7 +2,7 @@ import { ipRestriction } from '.'
 import type { IPRestrictionRule } from '.'
 import { Context } from '../../context'
 import type { AddressType, GetConnInfo } from '../../helper/conninfo'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 describe('ipRestriction middleware', () => {
   it('Should restrict', async () => {
@@ -13,7 +13,7 @@ describe('ipRestriction middleware', () => {
         },
       }
     }
-    const app = new Hono<{
+    const app = new Luceo<{
       Bindings: {
         ip: string
       }
@@ -64,7 +64,7 @@ describe('ipRestriction middleware', () => {
   test.each(['999.999.999.999', '2001:db8::1%eth0', '1234:::5678'])(
     'Should reject invalid remote address: %s',
     async (ip) => {
-      const app = new Hono<{
+      const app = new Luceo<{
         Bindings: {
           ip: string
         }
@@ -89,7 +89,7 @@ describe('ipRestriction middleware', () => {
   )
 
   it('Should not call onError for invalid remote addresses', async () => {
-    const app = new Hono<{
+    const app = new Luceo<{
       Bindings: {
         ip: string
       }

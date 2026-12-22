@@ -3,17 +3,17 @@
  * The preset that uses `PatternRouter`.
  */
 
-import { HonoBase } from '../hono-base'
-import type { HonoOptions } from '../hono-base'
+import { LuceoBase } from '../luceo-base'
+import type { LuceoOptions } from '../luceo-base'
 import { PatternRouter } from '../router/pattern-router'
 import type { BlankEnv, BlankSchema, Env, Schema } from '../types'
 
-export class Hono<
+export class Luceo<
   E extends Env = BlankEnv,
   S extends Schema = BlankSchema,
   BasePath extends string = '/',
-> extends HonoBase<E, S, BasePath> {
-  constructor(options: HonoOptions<E> = {}) {
+> extends LuceoBase<E, S, BasePath> {
+  constructor(options: LuceoOptions<E> = {}) {
     super(options)
     this.router = new PatternRouter()
   }

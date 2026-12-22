@@ -1,13 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { Hono } from 'hono'
-import type { WSMessageReceive } from 'hono/ws'
+import { Luceo } from 'luceo'
+import type { WSMessageReceive } from 'luceo/ws'
 import { createBunWebSocket, serveStatic, toSSG } from '../src/index'
 import type { BunWebSocketData } from '../src/index'
 
 describe('serveStatic', () => {
-  const app = new Hono()
+  const app = new Luceo()
   const onNotFound = mock(() => {})
   app.all('/favicon.ico', serveStatic({ path: './test/favicon.ico' }))
   app.all('/favicon-notfound.ico', serveStatic({ path: './test/favicon-notfound.ico', onNotFound }))
@@ -98,7 +98,7 @@ describe('toSSG', () => {
   })
 
   it('Should generate static files for the routes', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', (c) => c.text('Hello, World!'))
     app.get('/about', (c) => c.text('About Page'))
     app.get('/about/some', (c) => c.text('About Page 2tier'))
@@ -114,7 +114,7 @@ describe('toSSG', () => {
 })
 
 describe('createBunWebSocket', () => {
-  const app = new Hono()
+  const app = new Luceo()
   const { websocket, upgradeWebSocket } = createBunWebSocket()
 
   it('Should deliver messages to the handler', async () => {

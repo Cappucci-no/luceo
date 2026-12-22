@@ -1,5 +1,5 @@
-import type { Context } from 'hono'
-import type { AddressType, GetConnInfo } from 'hono/conninfo'
+import type { Context } from 'luceo'
+import type { AddressType, GetConnInfo } from 'luceo/conninfo'
 import { getAntServer } from './server'
 
 const getAddressType = (address: string): AddressType => {

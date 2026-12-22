@@ -1,5 +1,5 @@
 import { RETAINED_304_HEADERS, etag } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 const createPatternedBody = (length: number) => {
   const body = new Uint8Array(length)
@@ -11,25 +11,25 @@ const createPatternedBody = (length: number) => {
 
 describe('Etag Middleware', () => {
   it('Should return etag header', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/abc', (c) => {
-      return c.text('Hono is hot')
+      return c.text('Luceo is hot')
     })
     app.get('/etag/def', (c) => {
-      return c.json({ message: 'Hono is hot' })
+      return c.json({ message: 'Luceo is hot' })
     })
     let res = await app.request('http://localhost/etag/abc')
     expect(res.headers.get('ETag')).not.toBeFalsy()
-    expect(res.headers.get('ETag')).toBe('"d104fafdb380655dab607c9bddc4d4982037afa1"')
+    expect(res.headers.get('ETag')).toBe('"ab9bf78779ff0c4e7bdaccbc7deb193599311306"')
 
     res = await app.request('http://localhost/etag/def')
     expect(res.headers.get('ETag')).not.toBeFalsy()
-    expect(res.headers.get('ETag')).toBe('"67340414f1a52c4669a6cec71f0ae04532b29249"')
+    expect(res.headers.get('ETag')).toBe('"595bc7e36f8db28a7d4f7ba10bd4f2d1cdd23f9c"')
   })
 
   it('Should return etag header with another algorithm', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '/etag/*',
       etag({
@@ -43,26 +43,26 @@ describe('Etag Middleware', () => {
       })
     )
     app.get('/etag/abc', (c) => {
-      return c.text('Hono is hot')
+      return c.text('Luceo is hot')
     })
     app.get('/etag/def', (c) => {
-      return c.json({ message: 'Hono is hot' })
+      return c.json({ message: 'Luceo is hot' })
     })
     let res = await app.request('http://localhost/etag/abc')
     expect(res.headers.get('ETag')).not.toBeFalsy()
     expect(res.headers.get('ETag')).toBe(
-      '"ed00834279b4fd5dcdc7ab6a5c9774de8afb2de30da2c8e0f17d0952839b5370"'
+      '"5a5c111d2e211e04ab102714edde9e4c6ea9bd09f9d17b1ee831248c7522ba22"'
     )
 
     res = await app.request('http://localhost/etag/def')
     expect(res.headers.get('ETag')).not.toBeFalsy()
     expect(res.headers.get('ETag')).toBe(
-      '"83b61a767db6e22afea68dd645b4d4597a06276c8ce7f895ad865cf4ab154ec4"'
+      '"aac2045439c01f3d2f6226f9b077700822319cb2d17f3b032b7c0ae59d8ab28d"'
     )
   })
 
   it('Should return etag header - binary', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag', async (c) => {
       return c.body(new Uint8Array(1))
@@ -75,7 +75,7 @@ describe('Etag Middleware', () => {
   })
 
   it('Should not be the same etag - arrayBuffer', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/ab1', (c) => {
       return c.body(new ArrayBuffer(1))
@@ -91,7 +91,7 @@ describe('Etag Middleware', () => {
   })
 
   it('Should not be the same etag - Uint8Array', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/ui1', (c) => {
       return c.body(new Uint8Array([1, 2, 3]))
@@ -107,7 +107,7 @@ describe('Etag Middleware', () => {
   })
 
   it('Should not be the same etag - ReadableStream', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/rs1', (c) => {
       return c.body(
@@ -139,7 +139,7 @@ describe('Etag Middleware', () => {
   })
 
   it('Should return the same etag regardless of ReadableStream chunk boundaries', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     const body = createPatternedBody(1_000_000)
     app.get('/etag/rs1', (c) => {
@@ -173,7 +173,7 @@ describe('Etag Middleware', () => {
   })
 
   it('Should preserve the SHA-1 digest for bodies up to 256 KiB', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag', (c) => c.body(createPatternedBody(256 * 1024)))
 
@@ -182,7 +182,7 @@ describe('Etag Middleware', () => {
   })
 
   it('Should not return etag header when the stream is empty', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/abc', (c) => {
       const stream = new ReadableStream({
@@ -198,7 +198,7 @@ describe('Etag Middleware', () => {
   })
 
   it('Should not return etag header when body is null', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/abc', () => new Response(null, { status: 500 }))
     const res = await app.request('http://localhost/etag/abc')
@@ -207,22 +207,22 @@ describe('Etag Middleware', () => {
   })
 
   it('Should return etag header - weak', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag({ weak: true }))
     app.get('/etag/abc', (c) => {
-      return c.text('Hono is hot')
+      return c.text('Luceo is hot')
     })
 
     const res = await app.request('http://localhost/etag/abc')
     expect(res.headers.get('ETag')).not.toBeFalsy()
-    expect(res.headers.get('ETag')).toBe('W/"d104fafdb380655dab607c9bddc4d4982037afa1"')
+    expect(res.headers.get('ETag')).toBe('W/"ab9bf78779ff0c4e7bdaccbc7deb193599311306"')
   })
 
   it('Should handle conditional GETs', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/ghi', (c) =>
-      c.text('Hono is great', 200, {
+      c.text('Luceo is great', 200, {
         'cache-control': 'public, max-age=120',
         date: 'Mon, Feb 27 2023 12:08:36 GMT',
         expires: 'Mon, Feb 27 2023 12:10:36 GMT',
@@ -286,9 +286,9 @@ describe('Etag Middleware', () => {
   })
 
   it('Should handle conditional QUERY requests', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
-    app.on('QUERY', '/etag/query', (c) => c.text('Hono is great'))
+    app.on('QUERY', '/etag/query', (c) => c.text('Luceo is great'))
 
     // unconditional QUERY
     let res = await app.request('http://localhost/etag/query', {
@@ -333,7 +333,7 @@ describe('Etag Middleware', () => {
   })
 
   it('Should not return 304 on unsafe methods or error responses', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.put('/etag/put', (c) => c.text('created', 201, { ETag: '"etag-123"' }))
     app.get('/etag/not-found', (c) => c.text('not found', 404, { ETag: '"etag-123"' }))
@@ -374,18 +374,18 @@ describe('Etag Middleware', () => {
   })
 
   it('Should not return duplicate etag header values', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.use('/etag/*', etag())
-    app.get('/etag/abc', (c) => c.text('Hono is hot'))
+    app.get('/etag/abc', (c) => c.text('Luceo is hot'))
 
     const res = await app.request('http://localhost/etag/abc')
     expect(res.headers.get('ETag')).not.toBeFalsy()
-    expect(res.headers.get('ETag')).toBe('"d104fafdb380655dab607c9bddc4d4982037afa1"')
+    expect(res.headers.get('ETag')).toBe('"ab9bf78779ff0c4e7bdaccbc7deb193599311306"')
   })
 
   it('Should not override ETag headers from upstream', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/predefined', (c) =>
       c.text('This response has an ETag', 200, { ETag: '"f-0194-d"' })
@@ -398,7 +398,7 @@ describe('Etag Middleware', () => {
   it('Should retain the default and the specified headers', async () => {
     const cacheControl = 'public, max-age=120'
     const message = 'Hello!'
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '/etag/*',
       etag({
@@ -406,7 +406,7 @@ describe('Etag Middleware', () => {
       })
     )
     app.get('/etag', (c) => {
-      return c.text('Hono is hot', 200, {
+      return c.text('Luceo is hot', 200, {
         'cache-control': cacheControl,
         'x-message-retain': message,
         'X-Message-Retain-Upper': message,
@@ -415,12 +415,12 @@ describe('Etag Middleware', () => {
     })
     const res = await app.request('/etag', {
       headers: {
-        'If-None-Match': '"d104fafdb380655dab607c9bddc4d4982037afa1"',
+        'If-None-Match': '"ab9bf78779ff0c4e7bdaccbc7deb193599311306"',
       },
     })
     expect(res.status).toBe(304)
     expect(res.headers.get('ETag')).not.toBeFalsy()
-    expect(res.headers.get('ETag')).toBe('"d104fafdb380655dab607c9bddc4d4982037afa1"')
+    expect(res.headers.get('ETag')).toBe('"ab9bf78779ff0c4e7bdaccbc7deb193599311306"')
     expect(res.headers.get('Cache-Control')).toBe(cacheControl)
     expect(res.headers.get('x-message-retain')).toBe(message)
     expect(res.headers.get('X-Message-Retain-Upper')).toBe(message)
@@ -428,10 +428,10 @@ describe('Etag Middleware', () => {
   })
 
   it('Should return 304 when weak ETag in If-None-Match matches the generated ETag', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/abc', (c) => {
-      return c.text('Hono is hot')
+      return c.text('Luceo is hot')
     })
     let res = await app.request('http://localhost/etag/abc')
     const headerEtag = res.headers.get('ETag')!
@@ -440,7 +440,7 @@ describe('Etag Middleware', () => {
 
     res = await app.request('http://localhost/etag/abc', {
       headers: {
-        'If-None-Match': 'W/"d104fafdb380655dab607c9bddc4d4982037afa1"',
+        'If-None-Match': 'W/"ab9bf78779ff0c4e7bdaccbc7deb193599311306"',
       },
     })
 
@@ -463,9 +463,9 @@ describe('Etag Middleware', () => {
     })
 
     it('Should not generate etag', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('/etag/*', etag())
-      app.get('/etag/no-digest', (c) => c.text('Hono is hot'))
+      app.get('/etag/no-digest', (c) => c.text('Luceo is hot'))
       const res = await app.request('/etag/no-digest')
       expect(res.status).toBe(200)
       expect(res.headers.get('ETag')).toBeNull()
@@ -474,7 +474,7 @@ describe('Etag Middleware', () => {
 
   it('Should cancel the discarded body on 304', async () => {
     let cancelled = false
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/stream', (c) => {
       const stream = new ReadableStream<Uint8Array>({
@@ -496,7 +496,7 @@ describe('Etag Middleware', () => {
   })
 
   it('Should remove all non-retained headers on 304 without skipping any', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/multi-headers', (c) => {
       c.header('X-Custom-1', 'val1')
@@ -504,7 +504,7 @@ describe('Etag Middleware', () => {
       c.header('X-Custom-3', 'val3')
       c.header('X-Custom-4', 'val4')
       c.header('Cache-Control', 'max-age=3600')
-      return c.text('Hono is hot')
+      return c.text('Luceo is hot')
     })
     const res1 = await app.request('http://localhost/etag/multi-headers')
     const etagHeader = res1.headers.get('ETag')!
@@ -532,7 +532,7 @@ describe('ETag values containing commas', () => {
     ['W/"revision,1"', '"other", "revision,1" , "last"'],
     ['"revision,1"', '"other,2", W/"revision,1"'],
   ])('matches %s against %s', async (tag, ifNoneMatch) => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(etag())
     app.get('/', (c) => c.text('cached content', 200, { ETag: tag }))
     const res = await app.request('/', { headers: { 'If-None-Match': ifNoneMatch } })
@@ -542,7 +542,7 @@ describe('ETag values containing commas', () => {
   })
 
   it('does not match a portion of a quoted tag', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(etag())
     app.get('/', (c) => c.text('cached content', 200, { ETag: '"revision"' }))
     const res = await app.request('/', {

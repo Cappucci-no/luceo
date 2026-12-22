@@ -1,4 +1,4 @@
-import { Context, Hono } from 'hono'
+import { Context, Luceo } from 'luceo'
 import type { AntUpgradeWebSocketOptions } from '../src/websocket'
 import { createWSContext, upgradeWebSocket } from '../src/websocket'
 
@@ -46,9 +46,9 @@ describe('createWSContext()', () => {
 })
 
 describe('upgradeWebSocket()', () => {
-  let app: Hono
+  let app: Luceo
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
   })
 
   it('Should return the upgrade response from the server', async () => {

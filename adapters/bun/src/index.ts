@@ -1,6 +1,6 @@
 /**
  * @module
- * Bun Adapter for Hono.
+ * Bun Adapter for Luceo.
  */
 
 export { serveStatic } from './serve-static'

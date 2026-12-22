@@ -1,12 +1,14 @@
 /**
  * @module
- * This module is the base module for the Hono object.
+ * This module is the base module for the Luceo object.
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { compose, toError } from './compose'
 import { Context } from './context'
 import type { ExecutionContext } from './context'
+import { isReply } from './reply'
+import type { AnyReply } from './reply'
 import type { Router } from './router'
 import { METHODS, METHOD_NAME_ALL, METHOD_NAME_ALL_LOWERCASE } from './router'
 import type {
@@ -43,15 +45,15 @@ const errorHandler: ErrorHandler = (err, c) => {
 
 type GetPath<E extends Env> = (request: Request, options?: { env?: E['Bindings'] }) => string
 
-export type HonoOptions<E extends Env> = {
+export type LuceoOptions<E extends Env> = {
   /**
    * `router` option specifies which router to use.
    *
-   * @see {@link https://hono.dev/docs/api/hono#router-option}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#router-option}
    *
    * @example
    * ```ts
-   * const app = new Hono({ router: new RegExpRouter() })
+   * const app = new Luceo({ router: new RegExpRouter() })
    * ```
    */
   router?: Router<[H, RouterRoute]>
@@ -60,7 +62,7 @@ export type HonoOptions<E extends Env> = {
       /**
        * `strict` option specifies whether to distinguish whether the last path is a directory or not.
        *
-       * @see {@link https://hono.dev/docs/api/hono#strict-mode}
+       * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#strict-mode}
        *
        * @default true
        */
@@ -68,11 +70,11 @@ export type HonoOptions<E extends Env> = {
       /**
        * `getPath` can handle the host header value.
        *
-       * @see {@link https://hono.dev/docs/api/routing#routing-with-host-header-value}
+       * @see {@link https://github.com/honojs/hono/tree/main/docs/api/routing#routing-with-host-header-value}
        *
        * @example
        * ```ts
-       * const app = new Hono({
+       * const app = new Luceo({
        *  getPath: (req) =>
        *   '/' + req.headers.get('host') + req.url.replace(/^https?:\/\/[^/]+(\/[^?]*)/, '$1'),
        * })
@@ -92,7 +94,7 @@ export type HonoOptions<E extends Env> = {
        * `strict` option specifies whether to distinguish whether the last path is a directory or not.
        * When `strict` is `false`, `getPath` is not used.
        *
-       * @see {@link https://hono.dev/docs/api/hono#strict-mode}
+       * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#strict-mode}
        *
        * @default true
        */
@@ -101,7 +103,7 @@ export type HonoOptions<E extends Env> = {
     }
 )
 
-class Hono<
+class Luceo<
   E extends Env = Env,
   S extends Schema = {},
   BasePath extends string = '/',
@@ -130,7 +132,7 @@ class Hono<
 
   routes: RouterRoute[] = []
 
-  constructor(options: HonoOptions<E> = {}) {
+  constructor(options: LuceoOptions<E> = {}) {
     // Implementation of app.get(...handlers[]) or app.get(path, ...handlers[])
     const allMethods = [...METHODS, METHOD_NAME_ALL_LOWERCASE]
     allMethods.forEach((method) => {
@@ -181,8 +183,8 @@ class Hono<
     this.getPath = (strict ?? true) ? (options.getPath ?? getPath) : getPathNoStrict
   }
 
-  #clone(): Hono<E, S, BasePath, CurrentPath> {
-    const clone = new Hono<E, S, BasePath, CurrentPath>({
+  #clone(): Luceo<E, S, BasePath, CurrentPath> {
+    const clone = new Luceo<E, S, BasePath, CurrentPath>({
       router: this.router,
       getPath: this.getPath,
     })
@@ -197,18 +199,18 @@ class Hono<
   private errorHandler: ErrorHandler = errorHandler
 
   /**
-   * `.route()` allows grouping other Hono instance in routes.
+   * `.route()` allows grouping other Luceo instance in routes.
    *
-   * @see {@link https://hono.dev/docs/api/routing#grouping}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/routing#grouping}
    *
    * @param {string} path - base Path
-   * @param {Hono} app - other Hono instance
-   * @returns {Hono} routed Hono instance
+   * @param {Luceo} app - other Luceo instance
+   * @returns {Luceo} routed Luceo instance
    *
    * @example
    * ```ts
-   * const app = new Hono()
-   * const app2 = new Hono()
+   * const app = new Luceo()
+   * const app2 = new Luceo()
    *
    * app2.get("/user", (c) => c.text("user"))
    * app.route("/api", app2) // GET /api/user
@@ -222,8 +224,8 @@ class Hono<
     SubCurrentPath extends string,
   >(
     path: SubPath,
-    app: Hono<SubEnv, SubSchema, SubBasePath, SubCurrentPath>
-  ): Hono<E, MergeSchemaPath<SubSchema, MergePath<BasePath, SubPath>> | S, BasePath, CurrentPath> {
+    app: Luceo<SubEnv, SubSchema, SubBasePath, SubCurrentPath>
+  ): Luceo<E, MergeSchemaPath<SubSchema, MergePath<BasePath, SubPath>> | S, BasePath, CurrentPath> {
     const subApp = this.basePath(path)
     app.routes.map((r) => {
       let handler
@@ -252,19 +254,19 @@ class Hono<
   /**
    * `.basePath()` allows base paths to be specified.
    *
-   * @see {@link https://hono.dev/docs/api/routing#base-path}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/routing#base-path}
    *
    * @param {string} path - base Path
-   * @returns {Hono} changed Hono instance
+   * @returns {Luceo} changed Luceo instance
    *
    * @example
    * ```ts
-   * const api = new Hono().basePath('/api')
+   * const api = new Luceo().basePath('/api')
    * ```
    */
   basePath<SubPath extends string>(
     path: SubPath
-  ): Hono<E, S, MergePath<BasePath, SubPath>, MergePath<BasePath, SubPath>> {
+  ): Luceo<E, S, MergePath<BasePath, SubPath>, MergePath<BasePath, SubPath>> {
     const subApp = this.#clone()
     subApp._basePath = mergePath(this._basePath, path)
     return subApp
@@ -275,10 +277,10 @@ class Hono<
    * Non-Error values thrown by handlers are wrapped in an Error with the original value as its cause.
    * If the thrown value is a string, it is also used as the error message.
    *
-   * @see {@link https://hono.dev/docs/api/hono#error-handling}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#error-handling}
    *
    * @param {ErrorHandler} handler - request Handler for error
-   * @returns {Hono} changed Hono instance
+   * @returns {Luceo} changed Luceo instance
    *
    * @example
    * ```ts
@@ -288,7 +290,7 @@ class Hono<
    * })
    * ```
    */
-  onError = (handler: ErrorHandler<E>): Hono<E, S, BasePath, CurrentPath> => {
+  onError = (handler: ErrorHandler<E>): Luceo<E, S, BasePath, CurrentPath> => {
     this.errorHandler = handler
     return this
   }
@@ -296,10 +298,10 @@ class Hono<
   /**
    * `.notFound()` allows you to customize a Not Found Response.
    *
-   * @see {@link https://hono.dev/docs/api/hono#not-found}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#not-found}
    *
    * @param {NotFoundHandler} handler - request handler for not-found
-   * @returns {Hono} changed Hono instance
+   * @returns {Luceo} changed Luceo instance
    *
    * @example
    * ```ts
@@ -308,7 +310,7 @@ class Hono<
    * })
    * ```
    */
-  notFound = (handler: NotFoundHandler<E>): Hono<E, S, BasePath, CurrentPath> => {
+  notFound = (handler: NotFoundHandler<E>): Luceo<E, S, BasePath, CurrentPath> => {
     this.#notFoundHandler = handler
     return this
   }
@@ -332,10 +334,27 @@ class Hono<
     this.routes.push(r)
   }
 
+  #toResponse(value: Response | AnyReply): Response {
+    if (isReply(value)) {
+      return value.toResponse()
+    }
+    return value as Response
+  }
+
+  #notFound(c: Context<E>): Response | Promise<Response> {
+    const response = this.#notFoundHandler(c) as Response | AnyReply
+    return response instanceof Promise
+      ? response.then((value) => this.#toResponse(value))
+      : this.#toResponse(response)
+  }
+
   #handleError(err: unknown, c: Context<E>): Response | Promise<Response> {
     const error = toError(err)
     c.error = error
-    return this.errorHandler(error, c)
+    const response = this.errorHandler(error, c) as Response | AnyReply
+    return response instanceof Promise
+      ? response.then((value) => this.#toResponse(value))
+      : this.#toResponse(response)
   }
 
   #dispatch(
@@ -371,7 +390,7 @@ class Hono<
       let res: ReturnType<H>
       try {
         res = matchResult[0][0][0][0](c, async () => {
-          c.res = await this.#notFoundHandler(c)
+          c.res = await this.#notFound(c)
         })
       } catch (err) {
         return this.#handleError(err, c)
@@ -379,12 +398,19 @@ class Hono<
 
       return res instanceof Promise
         ? res
-            .then(
-              (resolved: Response | undefined) =>
-                resolved || (c.finalized ? c.res : this.#notFoundHandler(c))
+            .then(async (resolved: Response | AnyReply | undefined) =>
+              resolved ? this.#toResponse(resolved) : c.finalized ? c.res : await this.#notFound(c)
             )
             .catch((err: unknown) => this.#handleError(err, c))
-        : (res ?? this.#notFoundHandler(c))
+        : res
+          ? (() => {
+              try {
+                return this.#toResponse(res as Response | AnyReply)
+              } catch (err) {
+                return this.#handleError(err, c)
+              }
+            })()
+          : this.#notFound(c)
     }
 
     const composed = compose(matchResult[0], this.errorHandler, this.#notFoundHandler)
@@ -408,7 +434,7 @@ class Hono<
   /**
    * `.fetch()` will be entry point of your app.
    *
-   * @see {@link https://hono.dev/docs/api/hono#fetch}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#fetch}
    *
    * @param {Request} request - request Object of request
    * @param {Env} env - env Object
@@ -434,7 +460,7 @@ class Hono<
    *   expect(res.status).toBe(200)
    * })
    * ```
-   * @see https://hono.dev/docs/api/hono#request
+   * @see https://github.com/honojs/hono/tree/main/docs/api/luceo#request
    */
   request = (
     input: Request | string | URL,
@@ -457,4 +483,4 @@ class Hono<
   }
 }
 
-export { Hono as HonoBase }
+export { Luceo as LuceoBase }

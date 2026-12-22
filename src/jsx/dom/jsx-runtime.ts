@@ -1,6 +1,6 @@
 /**
  * @module
- * This module provides the `hono/jsx/dom` runtime.
+ * This module provides the `luceo/jsx/dom` runtime.
  */
 
 export { jsxDEV as jsx, Fragment } from './jsx-dev-runtime'

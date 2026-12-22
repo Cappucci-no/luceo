@@ -1,6 +1,6 @@
 /**
  * @module
- * Mount Helper for Hono.
+ * Mount Helper for Luceo.
  */
 
 import type { Context, ExecutionContext } from '../../context'
@@ -34,9 +34,9 @@ const defaultGetOptions = (c: Context): unknown[] => {
 }
 
 /**
- * `mount()` allows you to mount applications built with other frameworks into your Hono application.
+ * `mount()` allows you to mount applications built with other frameworks into your Luceo application.
  *
- * @see {@link https://hono.dev/docs/api/hono#mount}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#mount}
  *
  * @param {Function} applicationHandler - other Request Handler
  * @param {MountOptions} [options] - options of `mount()`
@@ -47,20 +47,20 @@ const defaultGetOptions = (c: Context): unknown[] => {
  * @example
  * ```ts
  * import { Router as IttyRouter } from 'itty-router'
- * import { Hono } from 'hono'
- * import { mount } from 'hono/mount'
+ * import { Luceo } from 'luceo'
+ * import { mount } from 'luceo/mount'
  * // Create itty-router application
  * const ittyRouter = IttyRouter()
  * // GET /itty-router/hello
  * ittyRouter.get('/hello', () => new Response('Hello from itty-router'))
  *
- * const app = new Hono()
+ * const app = new Luceo()
  * app.all('/itty-router/*', mount(ittyRouter.handle))
  * ```
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  * // Send the request to another application without modification.
  * app.all('/app/*', mount(anotherApp, {
  *   replaceRequest: (req) => req,

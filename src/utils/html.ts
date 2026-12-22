@@ -31,7 +31,7 @@ export type HtmlEscapedString = string & HtmlEscaped
  *   Promise.resolve('ultra fast'),
  *   'a ',
  *   Promise.resolve('is '),
- *   'Hono',
+ *   'Luceo',
  * ]
  */
 export type StringBuffer = (string | Promise<string>)[]

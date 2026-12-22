@@ -1,7 +1,7 @@
-import { Hono } from 'hono'
-import { bodyLimit } from 'hono/body-limit'
-import { setCookie } from 'hono/cookie'
-import { decodeBase64, encodeBase64 } from 'hono/utils/encode'
+import { Luceo } from 'luceo'
+import { bodyLimit } from 'luceo/body-limit'
+import { setCookie } from 'luceo/cookie'
+import { decodeBase64, encodeBase64 } from 'luceo/utils/encode'
 import { describe } from 'vitest'
 import type { Callback, CloudFrontEdgeEvent, CloudFrontRequest } from './handler'
 import { createBody, handle, isContentTypeBinary } from './handler'
@@ -78,7 +78,7 @@ describe('handle', () => {
               host: [
                 {
                   key: 'Host',
-                  value: 'hono.dev',
+                  value: 'github.com/honojs/hono',
                 },
               ],
               accept: [
@@ -98,7 +98,7 @@ describe('handle', () => {
   }
 
   it('Should support alternate domain names', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', (c) => {
       return c.text(c.req.url)
     })
@@ -106,11 +106,11 @@ describe('handle', () => {
 
     const res = await handler(cloudFrontEdgeEvent)
 
-    expect(res.body).toBe('https://hono.dev/test-path')
+    expect(res.body).toBe('https://github.com/honojs/hono/test-path')
   })
 
   it('Should keep a leading UTF-8 BOM in a text body', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', (c) =>
       c.body('\uFEFFname\r\nexample\r\n', 200, { 'content-type': 'text/csv; charset=utf-8' })
     )
@@ -122,7 +122,7 @@ describe('handle', () => {
   })
 
   it('Should omit body in a 204 result', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', (c) => c.body(null, 204, { 'content-type': 'text/plain' }))
     const handler = handle(app)
 
@@ -136,7 +136,7 @@ describe('handle', () => {
   })
 
   it('Should keep an empty body in other bodyless results', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', (c) => c.body(null, 200))
     const handler = handle(app)
 
@@ -146,7 +146,7 @@ describe('handle', () => {
   })
 
   it('Should preserve all values of a multi-value request header', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', (c) => c.text(c.req.header('x-forwarded-for') ?? ''))
     const handler = handle(app)
 
@@ -158,7 +158,7 @@ describe('handle', () => {
             request: {
               ...cloudFrontEdgeEvent.Records[0].cf.request,
               headers: {
-                host: [{ key: 'Host', value: 'hono.dev' }],
+                host: [{ key: 'Host', value: 'github.com/honojs/hono' }],
                 'x-forwarded-for': [
                   { key: 'X-Forwarded-For', value: '10.0.0.1' },
                   { key: 'X-Forwarded-For', value: '192.168.1.1' },
@@ -176,7 +176,7 @@ describe('handle', () => {
   })
 
   it('Should expose async handler arity compatible with NODEJS_24_X', () => {
-    const app = new Hono()
+    const app = new Luceo()
     const handler = handle(app)
 
     expect(handler.length).toBeLessThanOrEqual(2)
@@ -184,7 +184,7 @@ describe('handle', () => {
 
   it('Should preserve positional callback compatibility', async () => {
     type Env = { Bindings: { callback: Callback } }
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
     const callback = vi.fn()
 
     app.get('/test-path', (c) => {
@@ -209,7 +209,7 @@ describe('handle', () => {
   })
 
   it('Should support multiple cookies', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', (c) => {
       setCookie(c, 'cookie1', 'value1')
       setCookie(c, 'cookie2', 'value2')
@@ -240,7 +240,7 @@ describe('handle', () => {
   })
 
   it('Should enforce bodyLimit when the client understates Content-Length', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.post(
       '/upload',
       bodyLimit({ maxSize: 1024, onError: (c) => c.text('too large', 413) }),
@@ -258,7 +258,7 @@ describe('handle', () => {
               method: 'POST',
               uri: '/upload',
               headers: {
-                host: [{ key: 'Host', value: 'hono.dev' }],
+                host: [{ key: 'Host', value: 'github.com/honojs/hono' }],
                 'content-type': [{ key: 'Content-Type', value: 'text/plain' }],
                 'content-length': [{ key: 'Content-Length', value: '1' }],
               },
@@ -280,7 +280,7 @@ describe('handle', () => {
 
   it('Should resolve with the request passed to the callback for origin forwarding', async () => {
     type Env = { Bindings: { callback: Callback; request: CloudFrontRequest } }
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
     const callback = vi.fn()
 
     app.get('*', async (c, next) => {
@@ -297,7 +297,7 @@ describe('handle', () => {
 
   it('Should resolve with the result passed to the callback over the app response', async () => {
     type Env = { Bindings: { callback: Callback } }
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
     const customResult = {
       status: '302',
       headers: {
@@ -318,7 +318,7 @@ describe('handle', () => {
 
   it('Should only honor the first callback invocation', async () => {
     type Env = { Bindings: { callback: Callback; request: CloudFrontRequest } }
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
 
     app.get('/test-path', (c) => {
       c.env.callback(null, c.env.request)
@@ -334,7 +334,7 @@ describe('handle', () => {
 
   it('Should reject when the callback is called with an error', async () => {
     type Env = { Bindings: { callback: Callback } }
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
     const error = new Error('edge failure')
 
     app.get('/test-path', (c) => {
@@ -348,7 +348,7 @@ describe('handle', () => {
   })
 
   it('Should resolve with the app response when the callback is not used', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', (c) => c.text('normal'))
     const handler = handle(app)
 
@@ -362,7 +362,7 @@ describe('handle', () => {
       new Blob([payload]).stream().pipeThrough(new CompressionStream('gzip'))
     ).arrayBuffer()
 
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', () => {
       return new Response(gzipped, {
         headers: {
@@ -385,7 +385,7 @@ describe('handle', () => {
   })
 
   it('Should base64 encode a response with an unknown content-encoding', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', (c) => {
       return c.text('zstd bytes', {
         headers: {
@@ -404,7 +404,7 @@ describe('handle', () => {
   })
 
   it('Should not base64 encode a response with the identity content-encoding', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', (c) => {
       return c.text('plain', {
         headers: {
@@ -426,7 +426,7 @@ describe('handle with a malformed event', () => {
     'Unable to map the CloudFront event to a Request: expected `Records[0].cf.request` in the Lambda@Edge event.'
 
   it('Should reject with a descriptive error when Records holds no CloudFront record', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const handler = handle(app)
 
     // The payload the AWS Lambda console prefills is an array of dummy ids.
@@ -437,7 +437,7 @@ describe('handle with a malformed event', () => {
   })
 
   it('Should reject with a descriptive error when Records is empty or absent', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const handler = handle(app)
 
     for (const event of [{ Records: [] }, {}] as unknown as CloudFrontEdgeEvent[]) {
@@ -446,7 +446,7 @@ describe('handle with a malformed event', () => {
   })
 
   it('Should reject with a descriptive error when cf carries no request', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const handler = handle(app)
 
     const event = {
@@ -457,7 +457,7 @@ describe('handle with a malformed event', () => {
   })
 
   it('Should fall back to the distribution domain name when the request has no headers', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/test-path', (c) => c.text(c.req.url))
     const handler = handle(app)
 
@@ -492,7 +492,7 @@ describe('handle with a malformed event', () => {
 })
 
 describe('handle with a host that is not a host', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/public', (c) => c.text(`public ${c.req.url}`))
   app.get('/admin', (c) => c.text('admin'))
   const handler = handle(app)

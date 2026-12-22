@@ -1,5 +1,5 @@
 import { bodyLimit } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 const buildRequestInit = (init: RequestInit = {}): RequestInit & { duplex: 'half' } => {
   const headers: Record<string, string> = {
@@ -18,14 +18,14 @@ const buildRequestInit = (init: RequestInit = {}): RequestInit & { duplex: 'half
 }
 
 describe('Body Limit Middleware', () => {
-  let app: Hono
+  let app: Luceo
 
-  const exampleText = 'hono is so hot' // 14byte
-  const exampleText2 = 'hono is so hot and cute' // 23byte
+  const exampleText = 'luceo is so hot' // 15 bytes
+  const exampleText2 = 'luceo is so hot and cute' // 24 bytes
 
   beforeEach(() => {
-    app = new Hono()
-    app.use('*', bodyLimit({ maxSize: 14 }))
+    app = new Luceo()
+    app.use('*', bodyLimit({ maxSize: 15 }))
     app.get('/', (c) => c.text('index'))
     app.post('/body-limit-15byte', async (c) => {
       return c.text(await c.req.raw.text())
@@ -82,7 +82,7 @@ describe('Body Limit Middleware', () => {
       })
 
       it('should pass a body sent in many tiny chunks', async () => {
-        const app = new Hono()
+        const app = new Luceo()
         app.use('*', bodyLimit({ maxSize: 10000 }))
         app.post('/', async (c) => c.text(String((await c.req.text()).length)))
         const stream = new ReadableStream({
@@ -122,7 +122,7 @@ describe('Body Limit Middleware', () => {
 
   describe('custom error handler', () => {
     beforeEach(() => {
-      app = new Hono()
+      app = new Luceo()
       app.post(
         '/text-limit-15byte-custom',
         bodyLimit({
@@ -151,7 +151,7 @@ describe('Body Limit Middleware', () => {
 
   describe('Transfer-Encoding and Content-Length headers', () => {
     beforeEach(() => {
-      app = new Hono()
+      app = new Luceo()
       app.use('*', bodyLimit({ maxSize: 10 }))
       app.post('/test', async (c) => {
         return c.text(await c.req.text())
@@ -235,7 +235,7 @@ describe('Body Limit Middleware', () => {
 
     beforeEach(() => {
       handler.mockReset()
-      app = new Hono()
+      app = new Luceo()
       app.use('*', bodyLimit({ maxSize: 8 }))
       app.post('/no-read', (c) => {
         handler()

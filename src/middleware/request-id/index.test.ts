@@ -1,11 +1,11 @@
 import { requestId } from '.'
 import type { Context } from '../../context'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 const regexUUIDv4 = /([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})/
 
 describe('Request ID Middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.use('*', requestId())
   app.get('/requestId', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
 
@@ -20,13 +20,13 @@ describe('Request ID Middleware', () => {
   it('Should return custom request id', async () => {
     const res = await app.request('http://localhost/requestId', {
       headers: {
-        'X-Request-Id': 'hono-is-hot',
+        'X-Request-Id': 'luceo-is-hot',
       },
     })
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
-    expect(res.headers.get('X-Request-Id')).toBe('hono-is-hot')
-    expect(await res.text()).toBe('hono-is-hot')
+    expect(res.headers.get('X-Request-Id')).toBe('luceo-is-hot')
+    expect(await res.text()).toBe('luceo-is-hot')
   })
 
   it('Should return custom request id with all valid characters', async () => {
@@ -57,17 +57,17 @@ describe('Request ID Middleware', () => {
 
 describe('Request ID Middleware with custom generator', () => {
   function generateWord() {
-    return 'HonoIsWebFramework'
+    return 'LuceoIsWebFramework'
   }
   function generateDoubleRequestId(c: Context) {
-    const honoId = c.req.header('Hono-Request-Id')
+    const luceoId = c.req.header('Luceo-Request-Id')
     const ohnoId = c.req.header('Ohno-Request-Id')
-    if (honoId && ohnoId) {
-      return honoId + ohnoId
+    if (luceoId && ohnoId) {
+      return luceoId + ohnoId
     }
     return crypto.randomUUID()
   }
-  const app = new Hono()
+  const app = new Luceo()
   app.use('/word', requestId({ generator: generateWord }))
   app.use('/doubleRequestId', requestId({ generator: generateDoubleRequestId }))
   app.get('/word', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
@@ -76,14 +76,14 @@ describe('Request ID Middleware with custom generator', () => {
     const res = await app.request('http://localhost/word')
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
-    expect(res.headers.get('X-Request-Id')).toBe('HonoIsWebFramework')
-    expect(await res.text()).toBe('HonoIsWebFramework')
+    expect(res.headers.get('X-Request-Id')).toBe('LuceoIsWebFramework')
+    expect(await res.text()).toBe('LuceoIsWebFramework')
   })
 
   it('Should return complex request id', async () => {
     const res = await app.request('http://localhost/doubleRequestId', {
       headers: {
-        'Hono-Request-Id': 'Hello',
+        'Luceo-Request-Id': 'Hello',
         'Ohno-Request-Id': 'World',
       },
     })
@@ -98,7 +98,7 @@ describe('Request ID Middleware with limit length', () => {
   const charactersOf255 = 'h'.repeat(255)
   const charactersOf256 = 'h'.repeat(256)
 
-  const app = new Hono()
+  const app = new Luceo()
   app.use('/requestId', requestId())
   app.use('/limit256', requestId({ limitLength: 256 }))
   app.get('/requestId', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
@@ -140,8 +140,8 @@ describe('Request ID Middleware with limit length', () => {
 })
 
 describe('Request ID Middleware with custom header', () => {
-  const app = new Hono()
-  app.use('/requestId', requestId({ headerName: 'Hono-Request-Id' }))
+  const app = new Luceo()
+  app.use('/requestId', requestId({ headerName: 'Luceo-Request-Id' }))
   app.get('/emptyId', requestId({ headerName: '' }))
   app.get('/requestId', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
   app.get('/emptyId', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
@@ -149,13 +149,13 @@ describe('Request ID Middleware with custom header', () => {
   it('Should return custom request id', async () => {
     const res = await app.request('http://localhost/requestId', {
       headers: {
-        'Hono-Request-Id': 'hono-is-hot',
+        'Luceo-Request-Id': 'luceo-is-hot',
       },
     })
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
-    expect(res.headers.get('Hono-Request-Id')).toBe('hono-is-hot')
-    expect(await res.text()).toBe('hono-is-hot')
+    expect(res.headers.get('Luceo-Request-Id')).toBe('luceo-is-hot')
+    expect(await res.text()).toBe('luceo-is-hot')
   })
 
   it('Should not return request id', async () => {

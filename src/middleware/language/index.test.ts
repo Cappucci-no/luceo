@@ -1,10 +1,10 @@
 import { languageDetector } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 import { DEFAULT_OPTIONS, detectors, normalizeLanguage } from './language'
 
 describe('languageDetector', () => {
   const createTestApp = (options = {}) => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('/*', languageDetector(options))
 
@@ -292,7 +292,7 @@ describe('languageDetector', () => {
     })
 
     it('should detect language from original URL when getPath modifies the path', async () => {
-      const app = new Hono({
+      const app = new Luceo({
         getPath: (req) => {
           const url = new URL(req.url)
           let pathname = url.pathname

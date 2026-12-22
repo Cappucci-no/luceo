@@ -1,6 +1,6 @@
 /**
  * @module
- * AWS Lambda Adapter for Hono.
+ * AWS Lambda Adapter for Luceo.
  */
 
 export { handle, streamHandle, defaultIsContentTypeBinary } from './handler'

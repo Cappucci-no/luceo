@@ -12,13 +12,13 @@ const packageRoot = fileURLToPath(new URL('..', import.meta.url))
 const compileFixture = (name: string) => {
   // The fixture must live outside this package: inside it, tsc can always reach
   // `dist/*` with a relative path, so it never sees the package as a consumer does.
-  const project = mkdtempSync(join(tmpdir(), `hono-${name}-`))
+  const project = mkdtempSync(join(tmpdir(), `luceo-${name}-`))
   try {
     cpSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url)), project, {
       recursive: true,
     })
     mkdirSync(join(project, 'node_modules'))
-    symlinkSync(packageRoot, join(project, 'node_modules', 'hono'), 'dir')
+    symlinkSync(packageRoot, join(project, 'node_modules', 'luceo'), 'dir')
     writeFileSync(join(project, 'package.json'), '{ "type": "module" }\n')
 
     return spawnSync(
@@ -32,11 +32,11 @@ const compileFixture = (name: string) => {
 }
 
 describe('published declarations', () => {
-  it('let consumers emit declarations for types inferred from hono', { timeout: 30_000 }, () => {
+  it('let consumers emit declarations for types inferred from luceo', { timeout: 30_000 }, () => {
     const result = compileFixture('declaration-emit')
     // Without `export {}` in the bundled `.d.ts`, tsc fails with TS2883 here:
     // internal aliases such as the return type of `c.json()` look exported from
-    // `hono/dist/...`, which is not reachable through the package exports.
+    // `luceo/dist/...`, which is not reachable through the package exports.
     expect(result.stdout + result.stderr).toBe('')
     expect(result.status).toBe(0)
   })
@@ -49,14 +49,14 @@ describe('published declarations', () => {
     expect(result.status).toBe(0)
   })
 
-  it('apply the module augmentation of hono/jwk without hono/jwt', { timeout: 30_000 }, () => {
+  it('apply the module augmentation of luceo/jwk without luceo/jwt', { timeout: 30_000 }, () => {
     const result = compileFixture('jwk-augmentation')
     expect(result.stdout + result.stderr).toBe('')
     expect(result.status).toBe(0)
   })
 
   it(
-    'apply the module augmentation of middleware with hono/tiny and hono/quick',
+    'apply the module augmentation of middleware with luceo/tiny and luceo/quick',
     { timeout: 30_000 },
     () => {
       const result = compileFixture('preset-augmentation')

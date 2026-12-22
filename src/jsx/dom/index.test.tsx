@@ -15,7 +15,7 @@ import DefaultExport, {
 } from '.'
 import type { Child, FC } from '..'
 // run tests by old style jsx default
-// hono/jsx/jsx-runtime and hono/jsx/dom/jsx-runtime are tested in their respective settings
+// luceo/jsx/jsx-runtime and luceo/jsx/dom/jsx-runtime are tested in their respective settings
 import { createElement, jsx } from '..'
 import type { RefObject } from '../hooks'
 import {
@@ -1176,13 +1176,13 @@ describe('DOM', () => {
         setCount = _setCount
         return (
           <>
-            <span>hono</span>
+            <span>luceo</span>
             <input value={count} />
           </>
         )
       }
       render(<App />, root)
-      expect(root.innerHTML).toBe('<span>hono</span><input value="0">')
+      expect(root.innerHTML).toBe('<span>luceo</span><input value="0">')
       setCount(1)
 
       const textContentSpy = vi.fn()
@@ -1190,7 +1190,7 @@ describe('DOM', () => {
         set: textContentSpy,
       })
       await Promise.resolve()
-      expect(root.innerHTML).toBe('<span>hono</span><input value="1">')
+      expect(root.innerHTML).toBe('<span>luceo</span><input value="1">')
       expect(textContentSpy).not.toHaveBeenCalled()
     })
   })
@@ -3793,7 +3793,7 @@ describe('jsx', () => {
 
 describe('version', () => {
   it('should be defined with semantic versioning format', () => {
-    expect(version).toMatch(/^\d+\.\d+\.\d+-hono-jsx$/)
+    expect(version).toMatch(/^\d+\.\d+\.\d+-luceo-jsx$/)
   })
 })
 

@@ -1,9 +1,11 @@
 /**
  * @module
- * Serve Static Middleware for Hono.
+ * Serve Static Middleware for Luceo.
  */
 
 import type { Context, Data } from '../../context'
+import type { AnyReply } from '../../reply'
+import { isReply } from '../../reply'
 import type { Env, MiddlewareHandler } from '../../types'
 import { parseAccept } from '../../utils/accept'
 import { COMPRESSIBLE_CONTENT_TYPE_REGEX } from '../../utils/compress'
@@ -37,7 +39,7 @@ const DEFAULT_DOCUMENT = 'index.html'
  */
 export const serveStatic = <E extends Env = Env>(
   options: ServeStaticOptions<E> & {
-    getContent: (path: string, c: Context<E>) => Promise<Data | Response | null>
+    getContent: (path: string, c: Context<E>) => Promise<Data | Response | AnyReply | null>
     /**
      *
      * `join` option according to the runtime. Example `import { join } from 'node:path`. If not specified, it will fall back to the default join function.`
@@ -99,6 +101,9 @@ export const serveStatic = <E extends Env = Env>(
 
     if (content instanceof Response) {
       return c.newResponse(content.body, content)
+    }
+    if (isReply(content)) {
+      return content.toResponse()
     }
 
     if (content != null) {

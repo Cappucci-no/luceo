@@ -1,11 +1,11 @@
 import type { HTTPExceptionFunction } from '.'
 import { timeout } from '.'
 import type { Context } from '../../context'
-import { Hono } from '../../hono'
 import { HTTPException } from '../../http-exception'
+import { Luceo } from '../../luceo'
 
 describe('Timeout API', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   app.use('/slow-endpoint', timeout(1000))
   app.use(

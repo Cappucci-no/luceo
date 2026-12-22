@@ -1,7 +1,7 @@
 // provide utility functions for css helper both on server and client
-export const PSEUDO_GLOBAL_SELECTOR = ':-hono-global'
+export const PSEUDO_GLOBAL_SELECTOR = ':-luceo-global'
 export const isPseudoGlobalSelectorRe = new RegExp(`^${PSEUDO_GLOBAL_SELECTOR}{(.*)}$`)
-export const DEFAULT_STYLE_ID = 'hono-css'
+export const DEFAULT_STYLE_ID = 'luceo-css'
 
 export const SELECTOR: unique symbol = Symbol()
 export const CLASS_NAME: unique symbol = Symbol()

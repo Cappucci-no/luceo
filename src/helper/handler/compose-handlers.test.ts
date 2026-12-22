@@ -2,7 +2,7 @@ import { expectTypeOf } from 'vitest'
 import { hc } from '../../client'
 import type { InferResponseType } from '../../client'
 import { Context } from '../../context'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 import { validator } from '../../validator'
 import { composeHandlers } from './compose-handlers'
 import { defineMiddleware } from './define-middleware'
@@ -32,7 +32,7 @@ describe('composeHandlers', () => {
       order.push('handler')
       return c.json({ user: c.var.user, count: c.var.count })
     })
-    const app = new Hono().get('/', handler)
+    const app = new Luceo().get('/', handler)
     const res = await app.request('/')
     expect(await res.json()).toEqual({ user: 'u1', count: 1 })
     expect(res.headers.get('X-After')).toBe('yes')
@@ -40,8 +40,8 @@ describe('composeHandlers', () => {
   })
 
   it('Should be registered one by one', () => {
-    const handler = (c: { text: (s: string) => Response }) => c.text('hi')
-    const app = new Hono().get('/', composeHandlers(auth, count, handler))
+    const handler = (c: Context) => c.text('hi').toResponse()
+    const app = new Luceo().get('/', composeHandlers(auth, count, handler))
     expect(app.routes.map((r) => r.handler)).toEqual([auth, count, handler])
   })
 
@@ -51,7 +51,7 @@ describe('composeHandlers', () => {
   })
 
   it('Should run the code after next() when the handler throws', async () => {
-    const app = new Hono().get(
+    const app = new Luceo().get(
       '/',
       composeHandlers(auth, () => {
         throw new Error('boom')
@@ -66,7 +66,7 @@ describe('composeHandlers', () => {
 
   it('Should compose only middleware', async () => {
     const both = composeHandlers(auth, count)
-    const app = new Hono().use(both).get('/', (c) => c.text('hi'))
+    const app = new Luceo().use(both).get('/', (c) => c.text('hi'))
     const res = await app.request('/')
     expect(await res.text()).toBe('hi')
     expect(order).toEqual(['auth:before', 'count', 'auth:after:200'])
@@ -74,7 +74,7 @@ describe('composeHandlers', () => {
 
   it('Should work when it is called without an app', async () => {
     const handler = composeHandlers(auth, (c) => c.text(c.var.user))
-    const app = new Hono().get('/', (c, next) => handler(c as never, next))
+    const app = new Luceo().get('/', (c, next) => handler(c as never, next))
     const res = await app.request('/')
     expect(await res.text()).toBe('u1')
     expect(res.headers.get('X-After')).toBe('yes')
@@ -82,7 +82,7 @@ describe('composeHandlers', () => {
 
   it('Should call the next handler when only middleware are called without an app', async () => {
     const both = composeHandlers(auth, count)
-    const app = new Hono()
+    const app = new Luceo()
       .use((c, next) => both(c as never, next))
       .get('/', (c) => {
         order.push('handler')
@@ -101,7 +101,7 @@ describe('composeHandlers', () => {
     })
 
     it('Should run the code after next() when the handler throws', async () => {
-      const app = new Hono().get('/', (c, next) => boom(c as never, next))
+      const app = new Luceo().get('/', (c, next) => boom(c as never, next))
       app.onError((e, c) => c.text(`root: ${e.message}`, 500))
       const res = await app.request('/')
       expect(res.status).toBe(500)
@@ -117,9 +117,9 @@ describe('composeHandlers', () => {
     })
 
     it('Should use the error handler of the sub app', async () => {
-      const sub = new Hono().get('/', (c, next) => boom(c as never, next))
+      const sub = new Luceo().get('/', (c, next) => boom(c as never, next))
       sub.onError((e, c) => c.text(`sub: ${e.message}`, 500))
-      const app = new Hono()
+      const app = new Luceo()
       app.onError((e, c) => c.text(`root: ${e.message}`, 500))
       app.route('/sub', sub)
       app.get('/', (c, next) => boom(c as never, next))
@@ -133,23 +133,23 @@ describe('composeHandlers', () => {
     })
 
     it('Should use the error handler of the nested sub app', async () => {
-      const inner = new Hono().get('/', (c, next) => boom(c as never, next))
+      const inner = new Luceo().get('/', (c, next) => boom(c as never, next))
       inner.onError((e, c) => c.text(`inner: ${e.message}`, 500))
-      const sub = new Hono()
+      const sub = new Luceo()
       sub.onError((e, c) => c.text(`sub: ${e.message}`, 500))
       sub.route('/inner', inner)
-      const app = new Hono().route('/sub', sub)
+      const app = new Luceo().route('/sub', sub)
 
       const res = await app.request('/sub/inner')
       expect(await res.text()).toBe('inner: boom')
     })
 
     it('Should use the error handler of the sub app whose middleware is around it', async () => {
-      const sub = new Hono().use(async (_c, next) => {
+      const sub = new Luceo().use(async (_c, next) => {
         await next()
       })
       sub.onError((e, c) => c.text(`sub: ${e.message}`, 500))
-      const app = new Hono()
+      const app = new Luceo()
       app.onError((e, c) => c.text(`root: ${e.message}`, 500))
       app.route('/', sub)
       app.get('/', (c, next) => boom(c as never, next))
@@ -159,14 +159,14 @@ describe('composeHandlers', () => {
     })
 
     it('Should not use the error handler of the sub app that it has left', async () => {
-      const inner = new Hono().get('/', (c) => c.text('inner'))
+      const inner = new Luceo().get('/', (c) => c.text('inner'))
       inner.onError((e, c) => c.text(`inner: ${e.message}`, 500))
-      const sub = new Hono().use(async (c, next) => {
+      const sub = new Luceo().use(async (c, next) => {
         await next()
         return boom(c as never, next)
       })
       sub.onError((e, c) => c.text(`sub: ${e.message}`, 500))
-      const app = new Hono()
+      const app = new Luceo()
       app.onError((e, c) => c.text(`root: ${e.message}`, 500))
       app.route('/', sub)
       app.route('/', inner)
@@ -181,7 +181,7 @@ describe('composeHandlers', () => {
     const handler = composeHandlers(auth, query, (c) =>
       c.json({ page: c.req.valid('query').page, user: c.var.user })
     )
-    const app = new Hono().get('/posts', handler)
+    const app = new Luceo().get('/posts', handler)
     const client = hc<typeof app>('http://localhost')
     expectTypeOf<Parameters<typeof client.posts.$get>[0]>().toEqualTypeOf<{
       query: { page: string | string[] }

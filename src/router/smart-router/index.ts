@@ -1,6 +1,6 @@
 /**
  * @module
- * SmartRouter for Hono.
+ * SmartRouter for Luceo.
  */
 
 export { SmartRouter } from './router'

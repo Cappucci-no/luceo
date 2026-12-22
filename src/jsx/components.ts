@@ -146,7 +146,7 @@ export const ErrorBoundary: FC<
         return fallbackCallbacks?.length ? raw('', fallbackCallbacks) : ''
       }
       return raw(
-        `<template data-hono-target="E:${index}">${fallbackResString}</template><script${
+        `<template data-luceo-target="E:${index}">${fallbackResString}</template><script${
           nonce ? ` nonce="${nonce}"` : ''
         }>
 ((d,c,n) => {
@@ -177,7 +177,7 @@ d.replaceWith(c.content)
             const content = htmlArray.join('')
             let html = buffer
               ? ''
-              : `<template data-hono-target="E:${index}">${content}</template><script${
+              : `<template data-luceo-target="E:${index}">${content}</template><script${
                   nonce ? ` nonce="${nonce}"` : ''
                 }>
 ((d,c) => {

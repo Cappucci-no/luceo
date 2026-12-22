@@ -1,5 +1,5 @@
-import { Hono } from 'hono'
-import { basicAuth } from 'hono/basic-auth'
+import { Luceo } from 'luceo'
+import { basicAuth } from 'luceo/basic-auth'
 import type {
   Callback,
   CloudFrontConfig,
@@ -15,8 +15,8 @@ type Bindings = {
   response: CloudFrontResponse
 }
 
-describe('Lambda@Edge Adapter for Hono', () => {
-  const app = new Hono<{ Bindings: Bindings }>()
+describe('Lambda@Edge Adapter for Luceo', () => {
+  const app = new Luceo<{ Bindings: Bindings }>()
 
   app.get('/', (c) => {
     return c.text('Hello Lambda!')
@@ -57,8 +57,8 @@ describe('Lambda@Edge Adapter for Hono', () => {
     return c.text(`${body.size} bytes`)
   })
 
-  const username = 'hono-user-a'
-  const password = 'hono-password-a'
+  const username = 'luceo-user-a'
+  const password = 'luceo-password-a'
   app.use('/auth/*', basicAuth({ username, password }))
   app.get('/auth/abc', (c) => c.text('Good Night Lambda!'))
 

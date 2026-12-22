@@ -1,5 +1,5 @@
 import { env, getRuntimeKey } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 describe('getRuntimeKey', () => {
   it('Should return the current runtime key', () => {
@@ -18,7 +18,7 @@ describe('env', () => {
     }
 
     it('Should not throw type errors with env has generics', () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/var', (c) => {
         const { MY_VAR } = env<{ MY_VAR: string }>(c)
         expectTypeOf<string>(MY_VAR)
@@ -28,8 +28,8 @@ describe('env', () => {
       })
     })
 
-    it('Should not throw type errors with Hono has generics', () => {
-      const app = new Hono<Env>()
+    it('Should not throw type errors with Luceo has generics', () => {
+      const app = new Luceo<Env>()
 
       app.get('/var', (c) => {
         const { MY_VAR } = env(c)
@@ -40,8 +40,8 @@ describe('env', () => {
       })
     })
 
-    it('Should not throw type errors with env and Hono have generics', () => {
-      const app = new Hono<Env>()
+    it('Should not throw type errors with env and Luceo have generics', () => {
+      const app = new Luceo<Env>()
 
       app.get('/var', (c) => {
         const { MY_VAR } = env<{ MY_VAR: string }>(c)

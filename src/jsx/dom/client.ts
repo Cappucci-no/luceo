@@ -1,6 +1,6 @@
 /**
  * @module
- * This module provides APIs for `hono/jsx/dom/client`, which is compatible with `react-dom/client`.
+ * This module provides APIs for `luceo/jsx/dom/client`, which is compatible with `react-dom/client`.
  */
 
 import type { Child } from '../base'
@@ -67,7 +67,7 @@ export const createRoot = (
 
 /**
  * Create a root object and hydrate app to the target element.
- * In hono/jsx/dom, hydrate is equivalent to render.
+ * In luceo/jsx/dom, hydrate is equivalent to render.
  * @param element Render target
  * @param reactNode A JSXNode to render
  * @param options Options for createRoot (not supported yet)

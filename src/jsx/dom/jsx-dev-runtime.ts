@@ -1,6 +1,6 @@
 /**
  * @module
- * This module provides the `hono/jsx/dom` dev runtime.
+ * This module provides the `luceo/jsx/dom` dev runtime.
  */
 
 import type { JSXNode, Props } from '../base'

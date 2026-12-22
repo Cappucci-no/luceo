@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 const compiler = createRequire(import.meta.url).resolve('typescript/bin/tsc')
 const project = fileURLToPath(new URL('./fixtures/jsx-types/tsconfig.json', import.meta.url))
 
-describe.each(['hono/jsx', 'hono/jsx/dom'])('published %s declarations', (jsxImportSource) => {
+describe.each(['luceo/jsx', 'luceo/jsx/dom'])('published %s declarations', (jsxImportSource) => {
   it.each(['react-jsx', 'react-jsxdev'])('preserves JSX attribute checking with %s', (jsx) => {
     // Resolve the package exports to dist, as a consumer would after a build.
     const result = spawnSync(

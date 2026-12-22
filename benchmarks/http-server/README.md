@@ -1,4 +1,4 @@
-# Hono HTTP Benchmark
+# Luceo HTTP Benchmark
 
 HTTP performance benchmarking tool that compares main vs current versions.
 

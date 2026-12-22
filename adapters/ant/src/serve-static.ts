@@ -1,8 +1,8 @@
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { serveStatic as baseServeStatic } from 'hono/serve-static'
-import type { ServeStaticOptions } from 'hono/serve-static'
-import type { Env, MiddlewareHandler } from 'hono/types'
+import { serveStatic as baseServeStatic } from 'luceo/serve-static'
+import type { ServeStaticOptions } from 'luceo/serve-static'
+import type { Env, MiddlewareHandler } from 'luceo/types'
 
 export const serveStatic = <E extends Env = Env>(
   options: ServeStaticOptions<E> = {}

@@ -1,6 +1,6 @@
 /**
  * @module
- * JWT Auth Middleware for Hono.
+ * JWT Auth Middleware for Luceo.
  */
 
 import type { Context } from '../../context'
@@ -20,9 +20,9 @@ export type JwtVariables<T = any> = {
 }
 
 /**
- * JWT Auth Middleware for Hono.
+ * JWT Auth Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/jwt}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/jwt}
  *
  * @param {object} options - The options for the JWT middleware.
  * @param {SignatureKey} options.secret - A value of your secret key.
@@ -35,7 +35,7 @@ export type JwtVariables<T = any> = {
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(
  *   '/auth/*',

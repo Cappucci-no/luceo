@@ -1,3 +1,3 @@
-import { buildPage } from './page-hono'
+import { buildPage } from './page-luceo'
 
 export const render = () => buildPage()().toString()

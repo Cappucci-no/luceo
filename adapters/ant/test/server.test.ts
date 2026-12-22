@@ -1,4 +1,4 @@
-import { Context } from 'hono'
+import { Context } from 'luceo'
 import { getAntServer } from '../src/server'
 
 describe('getAntServer', () => {

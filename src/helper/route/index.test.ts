@@ -1,6 +1,6 @@
 import { matchedRoutes, routePath, baseRoutePath, basePath } from '.'
 import { Context } from '../../context'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 const defaultContextOptions = {
   executionCtx: {
@@ -192,10 +192,10 @@ describe('basePath', () => {
   })
 
   it('should return the fully expanded basePath for nested route() apps', async () => {
-    const app = new Hono()
-    const sub1 = new Hono()
-    const sub2 = new Hono()
-    const sub3 = new Hono()
+    const app = new Luceo()
+    const sub1 = new Luceo()
+    const sub2 = new Luceo()
+    const sub3 = new Luceo()
 
     sub3.get('/assets/*', (c) => c.json({ baseRoutePath: baseRoutePath(c), basePath: basePath(c) }))
     sub2.route('/:app/sub3/assets', sub3)
@@ -239,8 +239,8 @@ describe('basePath', () => {
   })
 
   it('should return basePath with custom regex pattern mounted with app.route()', async () => {
-    const app = new Hono()
-    const subApp = new Hono()
+    const app = new Luceo()
+    const subApp = new Luceo()
 
     subApp.get('/posts/:id', (c) => c.text(basePath(c)))
     app.route('/api/:version{v[0-9]+}', subApp)

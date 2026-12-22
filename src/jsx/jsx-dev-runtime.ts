@@ -1,6 +1,6 @@
 /**
  * @module
- * This module provides Hono's JSX dev runtime.
+ * This module provides Luceo's JSX dev runtime.
  */
 
 import type { HtmlEscapedString } from '../utils/html'

@@ -1,7 +1,7 @@
 import { run, group, bench } from 'mitata'
 import { getQueryStrings } from '../../../src/utils/url'
 import fastQuerystring from './fast-querystring.mts'
-import hono from './hono.mts'
+import luceo from './luceo.mts'
 import qs from './qs.mts'
 ;[
   {
@@ -25,7 +25,7 @@ import qs from './qs.mts'
     key: undefined,
   },
   {
-    url: 'http://example.com/?search=Hono+is+a+small,+simple,+and+ultrafast+web+framework+for+the+Edge.&page=1',
+    url: 'http://example.com/?search=Luceo+is+a+small,+simple,+and+ultrafast+web+framework+for+the+Edge.&page=1',
     key: undefined,
   },
   {
@@ -36,7 +36,7 @@ import qs from './qs.mts'
   const { url, key } = data
 
   group(JSON.stringify(data), () => {
-    bench('hono', () => hono(url, key))
+    bench('luceo', () => luceo(url, key))
     bench('fastQuerystring', () => fastQuerystring(url, key))
     bench('qs', () => qs(url, key))
     bench('URLSearchParams', () => {

@@ -1,12 +1,12 @@
-import type { Context } from 'hono'
-import { Hono } from 'hono'
-import type { Next } from 'hono/types'
+import type { Context } from 'luceo'
+import { Luceo } from 'luceo'
+import type { Next } from 'luceo/types'
 import { serveStatic } from './serve-static'
 
 // Mock
 const store: Record<string, string> = {
   'assets/static/plain.abcdef.txt': 'This is plain.txt',
-  'assets/static/hono.abcdef.html': '<h1>Hono!</h1>',
+  'assets/static/luceo.abcdef.html': '<h1>Luceo!</h1>',
   'assets/static/top/index.abcdef.html': '<h1>Top</h1>',
   'static-no-root/plain.abcdef.txt': 'That is plain.txt',
   'assets/static/options/foo.abcdef.txt': 'With options',
@@ -18,7 +18,7 @@ const store: Record<string, string> = {
 }
 const manifest = JSON.stringify({
   'assets/static/plain.txt': 'assets/static/plain.abcdef.txt',
-  'assets/static/hono.html': 'assets/static/hono.abcdef.html',
+  'assets/static/luceo.html': 'assets/static/luceo.abcdef.html',
   'assets/static/top/index.html': 'assets/static/top/index.abcdef.html',
   'static-no-root/plain.txt': 'static-no-root/plain.abcdef.txt',
   'assets/.static/plain.txt': 'assets/.static/plain.abcdef.txt',
@@ -35,7 +35,7 @@ Object.assign(global, {
 })
 
 describe('ServeStatic Middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
   const onNotFound = vi.fn(() => {})
   app.use('/static/*', serveStatic({ root: './assets', onNotFound, manifest }))
   app.use('/static-no-root/*', serveStatic({ manifest }))
@@ -58,10 +58,10 @@ describe('ServeStatic Middleware', () => {
     expect(onNotFound).not.toHaveBeenCalled()
   })
 
-  it('Should return hono.html', async () => {
-    const res = await app.request('http://localhost/static/hono.html')
+  it('Should return luceo.html', async () => {
+    const res = await app.request('http://localhost/static/luceo.html')
     expect(res.status).toBe(200)
-    expect(await res.text()).toBe('<h1>Hono!</h1>')
+    expect(await res.text()).toBe('<h1>Luceo!</h1>')
     expect(res.headers.get('Content-Type')).toBe('text/html; charset=utf-8')
     expect(onNotFound).not.toHaveBeenCalled()
   })
@@ -100,7 +100,7 @@ describe('With options', () => {
     'assets/static/options/foo.txt': 'assets/static/options/foo.abcdef.txt',
   }
 
-  const app = new Hono()
+  const app = new Luceo()
   app.use('/static/*', serveStatic({ root: './assets', manifest: manifest }))
 
   it('Should return foo.txt', async () => {
@@ -112,20 +112,20 @@ describe('With options', () => {
 })
 
 describe('With `file` options', () => {
-  const app = new Hono()
-  app.get('/foo/*', serveStatic({ path: './assets/static/hono.html', manifest }))
-  app.get('/bar/*', serveStatic({ path: './static/hono.html', root: './assets', manifest }))
+  const app = new Luceo()
+  app.get('/foo/*', serveStatic({ path: './assets/static/luceo.html', manifest }))
+  app.get('/bar/*', serveStatic({ path: './static/luceo.html', root: './assets', manifest }))
 
-  it('Should return hono.html', async () => {
+  it('Should return luceo.html', async () => {
     const res = await app.request('http://localhost/foo/fallback')
     expect(res.status).toBe(200)
-    expect(await res.text()).toBe('<h1>Hono!</h1>')
+    expect(await res.text()).toBe('<h1>Luceo!</h1>')
   })
 
-  it('Should return hono.html - with `root` option', async () => {
+  it('Should return luceo.html - with `root` option', async () => {
     const res = await app.request('http://localhost/bar/fallback')
     expect(res.status).toBe(200)
-    expect(await res.text()).toBe('<h1>Hono!</h1>')
+    expect(await res.text()).toBe('<h1>Luceo!</h1>')
   })
 })
 
@@ -140,7 +140,7 @@ describe('With `mimes` options', () => {
     'assets/static/video/introduction.mp4': 'assets/static/video/introduction.abcdef.mp4',
   }
 
-  const app = new Hono()
+  const app = new Luceo()
   app.use('/static/*', serveStatic({ root: './assets', mimes, manifest }))
 
   it('Should return content-type of m3u8', async () => {
@@ -153,7 +153,7 @@ describe('With `mimes` options', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('video/mp2t')
   })
-  it('Should return content-type of default on Hono', async () => {
+  it('Should return content-type of default on Luceo', async () => {
     const res = await app.request('http://localhost/static/video/introduction.mp4')
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('video/mp4')
@@ -161,7 +161,7 @@ describe('With `mimes` options', () => {
 })
 
 describe('With middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
   const md1 = async (c: Context, next: Next) => {
     await next()
     c.res.headers.append('x-foo', 'bar')
@@ -206,7 +206,7 @@ describe('Types of middleware', () => {
         HOGE: string
       }
     }
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
     app.use(
       '/static/*',
       serveStatic<Env>({

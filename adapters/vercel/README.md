@@ -1,21 +1,21 @@
-# @hono/vercel
+# @luceo/vercel
 
-Vercel adapter for [Hono](https://hono.dev).
+Vercel adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
 
 ```sh
-npm i @hono/vercel
+npm i @luceo/vercel
 ```
 
-## Migrating from `hono/vercel`
+## Migrating from `luceo/vercel`
 
 The exports are the same. Change the import path:
 
 ```diff
-- import { handle } from 'hono/vercel'
-+ import { handle } from '@hono/vercel'
+- import { handle } from 'luceo/vercel'
++ import { handle } from '@luceo/vercel'
 ```
 
-`hono/vercel` is deprecated and will be removed in Hono v5.
+`luceo/vercel` is deprecated and will be removed in Luceo v5.
 
 ## License
 

@@ -1,4 +1,4 @@
-import { Context, Hono } from 'hono'
+import { Context, Luceo } from 'luceo'
 import { upgradeWebSocket } from '.'
 
 describe('upgradeWebSocket middleware', () => {
@@ -14,7 +14,7 @@ describe('upgradeWebSocket middleware', () => {
     }
   }
 
-  const app = new Hono()
+  const app = new Luceo()
 
   const wsPromise = new Promise((resolve) =>
     app.get(

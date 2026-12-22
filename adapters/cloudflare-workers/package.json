@@ -1,7 +1,7 @@
 {
-  "name": "@hono/cloudflare-workers",
+  "name": "@luceo/cloudflare-workers",
   "version": "1.0.1",
-  "description": "Cloudflare Workers adapter for Hono",
+  "description": "Cloudflare Workers adapter for Luceo",
   "type": "module",
   "types": "./dist/index.d.ts",
   "files": [
@@ -20,19 +20,19 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/honojs/hono.git",
+    "url": "git+https://github.com/Cappucci-no/luceo-ts.git",
     "directory": "adapters/cloudflare-workers"
   },
-  "homepage": "https://hono.dev",
+  "homepage": "https://github.com/Cappucci-no/luceo-ts",
   "author": "Yusuke Wada <yusuke@kamawada.com> (https://github.com/yusukebe)",
   "peerDependencies": {
-    "hono": ">=4.13.9 || ^5.0.0-0"
+    "luceo": ">=4.13.9 || ^5.0.0-0"
   },
   "engines": {
     "node": ">=16.9.0"
   },
   "devDependencies": {
-    "hono": "workspace:*",
+    "luceo": "workspace:*",
     "wrangler": "4.107.0",
     "ws": "^8.21.0",
     "@types/ws": "^8.18.1"

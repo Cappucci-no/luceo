@@ -1,8 +1,8 @@
 import { Readable } from 'stream'
-import { Hono } from 'hono'
-import { basicAuth } from 'hono/basic-auth'
-import { getCookie, setCookie } from 'hono/cookie'
-import { streamSSE, streamText } from 'hono/streaming'
+import { Luceo } from 'luceo'
+import { basicAuth } from 'luceo/basic-auth'
+import { getCookie, setCookie } from 'luceo/cookie'
+import { streamSSE, streamText } from 'luceo/streaming'
 import {
   ALBProcessor,
   EventV1Processor,
@@ -74,8 +74,8 @@ const testLatticeRequestContext: LatticeRequestContextV2 = {
   },
 }
 
-describe('AWS Lambda Adapter for Hono', () => {
-  const app = new Hono<{ Bindings: Bindings }>()
+describe('AWS Lambda Adapter for Luceo', () => {
+  const app = new Luceo<{ Bindings: Bindings }>()
 
   app.get('/', (c) => {
     return c.text('Hello Lambda!')
@@ -97,8 +97,8 @@ describe('AWS Lambda Adapter for Hono', () => {
     return c.text(`${body.size} bytes`)
   })
 
-  const username = 'hono-user-a'
-  const password = 'hono-password-a'
+  const username = 'luceo-user-a'
+  const password = 'luceo-password-a'
   app.use('/auth/*', basicAuth({ username, password }))
   app.get('/auth/abc', (c) => c.text('Good Night Lambda!'))
 
@@ -417,7 +417,7 @@ describe('AWS Lambda Adapter for Hono', () => {
   })
 
   it('Should handle a request and return a 200 response with Basic auth', async () => {
-    const credential = 'aG9uby11c2VyLWE6aG9uby1wYXNzd29yZC1h'
+    const credential = 'bHVjZW8tdXNlci1hOmx1Y2VvLXBhc3N3b3JkLWE='
     const event = {
       version: '1.0',
       resource: '/auth/abc',
@@ -914,7 +914,7 @@ describe('AWS Lambda Adapter for Hono', () => {
 })
 
 describe('streamHandle function', () => {
-  const app = new Hono<{ Bindings: Bindings }>()
+  const app = new Luceo<{ Bindings: Bindings }>()
 
   app.get('/', (c) => {
     return c.text('Hello Lambda!')

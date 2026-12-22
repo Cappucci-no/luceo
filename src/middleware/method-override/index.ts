@@ -1,16 +1,16 @@
 /**
  * @module
- * Method Override Middleware for Hono.
+ * Method Override Middleware for Luceo.
  */
 
 import type { Context, ExecutionContext } from '../../context'
-import type { Hono } from '../../hono'
+import type { Luceo } from '../../luceo'
 import type { MiddlewareHandler } from '../../types'
 import { parseBody } from '../../utils/body'
 
 type MethodOverrideOptions = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  app: Hono<any, any, any>
+  app: Luceo<any, any, any>
 } & (
   | {
       // Default is 'form' and the value is `_method`
@@ -42,12 +42,12 @@ const withoutBodyHeaders = (headers: Headers) => {
 }
 
 /**
- * Method Override Middleware for Hono.
+ * Method Override Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/method-override}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/method-override}
  *
  * @param {MethodOverrideOptions} options - The options for the method override middleware.
- * @param {Hono} options.app - The instance of Hono is used in your application.
+ * @param {Luceo} options.app - The instance of Luceo is used in your application.
  * @param {string} [options.form=_method] - Form key with a value containing the method name.
  * @param {string} [options.header] - Header name with a value containing the method name.
  * @param {string} [options.query] - Query parameter key with a value containing the method name.
@@ -55,7 +55,7 @@ const withoutBodyHeaders = (headers: Headers) => {
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * // If no options are specified, the value of `_method` in the form,
  * // e.g. DELETE, is used as the method.

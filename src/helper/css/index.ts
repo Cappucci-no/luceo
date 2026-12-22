@@ -1,6 +1,6 @@
 /**
  * @module
- * css Helper for Hono.
+ * css Helper for Luceo.
  */
 
 import { raw } from '../../helper/html'

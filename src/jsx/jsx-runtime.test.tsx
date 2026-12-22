@@ -2,7 +2,7 @@
 /** @jsxImportSource . **/
 
 import { html, raw } from '../helper/html'
-import { Hono } from '../hono'
+import { Luceo } from '../luceo'
 import { HtmlEscapedCallbackPhase } from '../utils/html'
 import type { HtmlEscapedCallback } from '../utils/html'
 import { PERMALINK } from './constants'
@@ -10,10 +10,10 @@ import { jsxAttr, jsxTemplate } from './jsx-runtime'
 import { renderToReadableStream } from './streaming'
 
 describe('jsx-runtime', () => {
-  let app: Hono
+  let app: Luceo
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
   })
 
   it('Should render HTML strings', async () => {

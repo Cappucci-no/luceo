@@ -1,7 +1,7 @@
 import { join } from 'node:path'
-import type { ServeStaticOptions } from 'hono/serve-static'
-import { serveStatic as baseServeStatic } from 'hono/serve-static'
-import type { Env, MiddlewareHandler } from 'hono/types'
+import type { ServeStaticOptions } from 'luceo/serve-static'
+import { serveStatic as baseServeStatic } from 'luceo/serve-static'
+import type { Env, MiddlewareHandler } from 'luceo/types'
 
 const { open, lstatSync, errors } = Deno
 

@@ -11,7 +11,7 @@ import { getPattern, splitRoutingPath } from '../../utils/url'
  *
  * @example
  * ```ts
- * import { matchedRoutes } from 'hono/route'
+ * import { matchedRoutes } from 'luceo/route'
  *
  * app.use('*', async function logger(c, next) {
  *   await next()
@@ -42,7 +42,7 @@ export const matchedRoutes = (c: Context): RouterRoute[] =>
  *
  * @example
  * ```ts
- * import { routePath } from 'hono/route'
+ * import { routePath } from 'luceo/route'
  *
  * app.use('*', (c, next) => {
  *   console.log(routePath(c)) // '*'
@@ -67,11 +67,11 @@ export const routePath = (c: Context, index?: number): string =>
  *
  * @example
  * ```ts
- * import { baseRoutePath } from 'hono/route'
+ * import { baseRoutePath } from 'luceo/route'
  *
- * const app = new Hono()
+ * const app = new Luceo()
  *
- * const subApp = new Hono()
+ * const subApp = new Luceo()
  * subApp.get('/posts/:id', (c) => {
  *   return c.text(baseRoutePath(c)) // '/:sub'
  * })
@@ -91,11 +91,11 @@ export const baseRoutePath = (c: Context, index?: number): string =>
  *
  * @example
  * ```ts
- * import { basePath } from 'hono/route'
+ * import { basePath } from 'luceo/route'
  *
- * const app = new Hono()
+ * const app = new Luceo()
  *
- * const subApp = new Hono()
+ * const subApp = new Luceo()
  * subApp.get('/posts/:id', (c) => {
  *   return c.text(basePath(c)) // '/requested-sub-app-path'
  * })

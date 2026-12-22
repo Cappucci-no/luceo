@@ -1,6 +1,6 @@
 /**
  * @module
- * Lambda@Edge Adapter for Hono.
+ * Lambda@Edge Adapter for Luceo.
  */
 
 export { handle } from './handler'

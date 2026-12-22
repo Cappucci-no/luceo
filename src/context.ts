@@ -1,4 +1,6 @@
-import { HonoRequest } from './request'
+import { Reply, isReply } from './reply'
+import type { AnyReply } from './reply'
+import { LuceoRequest } from './request'
 import type { Result } from './router'
 import type {
   Env,
@@ -7,8 +9,9 @@ import type {
   H,
   Input,
   NotFoundHandler,
+  NotFoundResponse,
+  ResponseFormat,
   RouterRoute,
-  TypedResponse,
 } from './types'
 import type { ResponseHeader } from './utils/headers'
 import { HtmlEscapedCallbackPhase, resolveCallback } from './utils/html'
@@ -110,7 +113,11 @@ export interface ContextRenderer {}
  * @returns {Response | Promise<Response>} - The response after rendering the content, which can be either a Response or a Promise resolving to a Response.
  */
 interface DefaultRenderer {
-  (content: string | Promise<string>): Response | Promise<Response>
+  (
+    content: string | Promise<string>
+  ):
+    | Reply<string, ContentfulStatusCode, 'html'>
+    | Promise<Reply<string, ContentfulStatusCode, 'html'>>
 }
 
 /**
@@ -124,6 +131,11 @@ export type Renderer = ContextRenderer extends Function ? ContextRenderer : Defa
 export type PropsForRenderer = [...Required<Parameters<Renderer>>] extends [unknown, infer Props]
   ? Props
   : unknown
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyReplyRenderer = (
+  ...args: Parameters<Renderer>
+) => Response | AnyReply | Promise<Response | AnyReply>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Layout<T = Record<string, any>> = (props: T) => any
@@ -161,24 +173,24 @@ interface NewResponse {
  */
 interface BodyRespond {
   // if we return content, only allow the status codes that allow for returning the body
-  <T extends Data, U extends ContentfulStatusCode>(
+  <T extends Data, U extends ContentfulStatusCode = ContentfulStatusCode>(
     data: T,
     status?: U,
     headers?: HeaderRecord
-  ): Response & TypedResponse<T, U, 'body'>
-  <T extends Data, U extends ContentfulStatusCode>(
+  ): Reply<T, U, 'body'>
+  <T extends Data, U extends ContentfulStatusCode = ContentfulStatusCode>(
     data: T,
     init?: ResponseOrInit<U>
-  ): Response & TypedResponse<T, U, 'body'>
-  <T extends null, U extends StatusCode>(
+  ): Reply<T, U, 'body'>
+  <T extends null, U extends StatusCode = StatusCode>(
     data: T,
     status?: U,
     headers?: HeaderRecord
-  ): Response & TypedResponse<null, U, 'body'>
-  <T extends null, U extends StatusCode>(
+  ): Reply<null, U, 'body'>
+  <T extends null, U extends StatusCode = StatusCode>(
     data: T,
     init?: ResponseOrInit<U>
-  ): Response & TypedResponse<null, U, 'body'>
+  ): Reply<null, U, 'body'>
 }
 
 /**
@@ -199,11 +211,11 @@ interface TextRespond {
     text: T,
     status?: U,
     headers?: HeaderRecord
-  ): Response & TypedResponse<T, U, 'text'>
+  ): Reply<T, U, 'text'>
   <T extends string, U extends ContentfulStatusCode = ContentfulStatusCode>(
     text: T,
     init?: ResponseOrInit<U>
-  ): Response & TypedResponse<T, U, 'text'>
+  ): Reply<T, U, 'text'>
 }
 
 /**
@@ -246,7 +258,7 @@ interface JSONRespond {
 type JSONRespondReturn<
   T extends JSONValue | {} | InvalidJSONValue,
   U extends ContentfulStatusCode,
-> = Response & TypedResponse<JSONParsed<T>, U, 'json'>
+> = Reply<JSONParsed<T>, U, 'json'>
 
 /**
  * Interface representing a function that responds with HTML content.
@@ -258,16 +270,22 @@ type JSONRespondReturn<
  *
  * @returns A Response object or a Promise that resolves to a Response object.
  */
+type HTMLReply<T extends string | Promise<string>> = Reply<
+  T extends string ? T : string,
+  ContentfulStatusCode,
+  'html'
+>
+
 interface HTMLRespond {
   <T extends string | Promise<string>>(
     html: T,
     status?: ContentfulStatusCode,
     headers?: HeaderRecord
-  ): T extends string ? Response : Promise<Response>
+  ): T extends string ? HTMLReply<T> : Promise<HTMLReply<T>>
   <T extends string | Promise<string>>(
     html: T,
     init?: ResponseOrInit<ContentfulStatusCode>
-  ): T extends string ? Response : Promise<Response>
+  ): T extends string ? HTMLReply<T> : Promise<HTMLReply<T>>
 }
 
 /**
@@ -343,7 +361,7 @@ export class Context<
   I extends Input = {},
 > {
   #rawRequest: Request
-  #req: HonoRequest<P, I['out']> | undefined
+  #req: LuceoRequest<P, I['out']> | undefined
   /**
    * The error handler of the app that handles the current route.
    * A handler called without the app, such as one made by `composeHandlers()`, uses it.
@@ -354,7 +372,7 @@ export class Context<
   /**
    * `.env` can get bindings (environment variables, secrets, KV namespaces, D1 database, R2 bucket etc.) in Cloudflare Workers.
    *
-   * @see {@link https://hono.dev/docs/api/context#env}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#env}
    *
    * @example
    * ```ts
@@ -370,7 +388,7 @@ export class Context<
   /**
    * `.error` can get the error object from the middleware if the Handler throws an error.
    *
-   * @see {@link https://hono.dev/docs/api/context#error}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#error}
    *
    * @example
    * ```ts
@@ -414,15 +432,15 @@ export class Context<
   }
 
   /**
-   * `.req` is the instance of {@link HonoRequest}.
+   * `.req` is the instance of {@link LuceoRequest}.
    */
-  get req(): HonoRequest<P, I['out']> {
-    this.#req ??= new HonoRequest(this.#rawRequest, this.#path, this.#matchResult)
+  get req(): LuceoRequest<P, I['out']> {
+    this.#req ??= new LuceoRequest(this.#rawRequest, this.#path, this.#matchResult)
     return this.#req
   }
 
   /**
-   * @see {@link https://hono.dev/docs/api/context#event}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#event}
    * The FetchEvent associated with the current request.
    *
    * @throws Will throw an error if the context does not have a FetchEvent.
@@ -436,7 +454,7 @@ export class Context<
   }
 
   /**
-   * @see {@link https://hono.dev/docs/api/context#executionctx}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#executionctx}
    * The ExecutionContext associated with the current request.
    *
    * @throws Will throw an error if the context does not have an ExecutionContext.
@@ -450,7 +468,7 @@ export class Context<
   }
 
   /**
-   * @see {@link https://hono.dev/docs/api/context#res}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#res}
    * The Response object for the current request.
    */
   get res(): Response {
@@ -464,7 +482,8 @@ export class Context<
    *
    * @param _res - The Response object to set.
    */
-  set res(_res: Response | undefined) {
+  set res(value: Response | Reply<unknown, StatusCode, ResponseFormat> | undefined) {
+    let _res: Response | undefined = isReply(value) ? value.toResponse() : value
     if (this.#res && _res) {
       _res = createResponseInstance(_res.body, _res)
       for (const [k, v] of this.#res.headers.entries()) {
@@ -489,7 +508,7 @@ export class Context<
   /**
    * `.render()` can create a response within a layout.
    *
-   * @see {@link https://hono.dev/docs/api/context#render-setrenderer}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#render-setrenderer}
    *
    * @example
    * ```ts
@@ -500,8 +519,9 @@ export class Context<
    */
   get render(): Renderer {
     return (...args) => {
-      this.#renderer ??= (content: string | Promise<string>) => this.html(content)
-      return this.#renderer(...args)
+      this.#renderer ??= ((content: string | Promise<string>) =>
+        this.html(content)) as unknown as Renderer
+      return this.#renderer!(...args)
     }
   }
 
@@ -529,7 +549,7 @@ export class Context<
   /**
    * `.setRenderer()` can set the layout in the custom middleware.
    *
-   * @see {@link https://hono.dev/docs/api/context#render-setrenderer}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#render-setrenderer}
    *
    * @example
    * ```tsx
@@ -547,16 +567,16 @@ export class Context<
    * })
    * ```
    */
-  get setRenderer(): (renderer: Renderer) => void {
+  get setRenderer(): (renderer: AnyReplyRenderer) => void {
     return (renderer) => {
-      this.#renderer = renderer
+      this.#renderer = renderer as unknown as Renderer
     }
   }
 
   /**
    * `.header()` can set headers.
    *
-   * @see {@link https://hono.dev/docs/api/context#header}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#header}
    *
    * @example
    * ```ts
@@ -599,12 +619,12 @@ export class Context<
   /**
    * `.set()` can set the value specified by the key.
    *
-   * @see {@link https://hono.dev/docs/api/context#set-get}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#set-get}
    *
    * @example
    * ```ts
    * app.use('*', async (c, next) => {
-   *   c.set('message', 'Hono is hot!!')
+   *   c.set('message', 'Luceo is hot!!')
    *   await next()
    * })
    * ```
@@ -626,7 +646,7 @@ export class Context<
   /**
    * `.get()` can use the value specified by the key.
    *
-   * @see {@link https://hono.dev/docs/api/context#set-get}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#set-get}
    *
    * @example
    * ```ts
@@ -652,7 +672,7 @@ export class Context<
   /**
    * `.var` can access the value of a variable.
    *
-   * @see {@link https://hono.dev/docs/api/context#var}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#var}
    *
    * @example
    * ```ts
@@ -730,7 +750,7 @@ export class Context<
    * You can set headers with `.header()` and set HTTP status code with `.status`.
    * This can also be set in `.text()`, `.json()` and so on.
    *
-   * @see {@link https://hono.dev/docs/api/context#body}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#body}
    *
    * @example
    * ```ts
@@ -751,13 +771,52 @@ export class Context<
       data: Data | null,
       arg?: StatusCode | RequestInit,
       headers?: HeaderRecord
-    ): ReturnType<BodyRespond> => this.#newResponse(data, arg, headers) as ReturnType<BodyRespond>
+    ): ReturnType<BodyRespond> => {
+      const meta = this.#newResponse(null, arg, headers)
+      return new Reply(
+        data,
+        meta.status as ContentfulStatusCode,
+        'body' as const,
+        meta.headers
+      ) as ReturnType<BodyRespond>
+    }
+  }
+
+  /**
+   * `.noContent()` returns an empty 204 reply.
+   */
+  get noContent(): () => Reply<null, 204, 'body'> {
+    return () => {
+      const meta = this.#newResponse(null, 204)
+      return new Reply<null, 204, 'body'>(null, 204, 'body', meta.headers)
+    }
+  }
+
+  /**
+   * Return an XML reply whose status, headers, and content type remain chainable.
+   */
+  xml(value: string): Reply<string, ContentfulStatusCode, 'body'> {
+    return this.body(value).header('Content-Type', 'application/xml; charset=UTF-8')
+  }
+
+  /**
+   * Return a downloadable attachment reply with an RFC 5987 encoded filename.
+   */
+  download(value: BodyInit, filename: string): Reply<BodyInit, ContentfulStatusCode, 'body'> {
+    const encoded = encodeURIComponent(filename).replace(
+      /['()*]/g,
+      (ch) => '%' + ch.charCodeAt(0).toString(16).toUpperCase()
+    )
+    return (this.body(value as Data) as Reply<BodyInit, ContentfulStatusCode, 'body'>).header(
+      'Content-Disposition',
+      "attachment; filename*=UTF-8''" + encoded
+    )
   }
 
   /**
    * `.text()` can render text as `Content-Type:text/plain`.
    *
-   * @see {@link https://hono.dev/docs/api/context#text}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#text}
    *
    * @example
    * ```ts
@@ -772,20 +831,20 @@ export class Context<
       arg?: ContentfulStatusCode | ResponseOrInit,
       headers?: HeaderRecord
     ): ReturnType<TextRespond> => {
-      return !this.#preparedHeaders && !this.#status && !arg && !headers && !this.finalized
-        ? (new Response(text) as ReturnType<TextRespond>)
-        : (this.#newResponse(
-            text,
-            arg,
-            setDefaultContentType(TEXT_PLAIN, headers)
-          ) as ReturnType<TextRespond>)
+      const meta = this.#newResponse(null, arg, setDefaultContentType(TEXT_PLAIN, headers))
+      return new Reply(
+        text,
+        meta.status as ContentfulStatusCode,
+        'text' as const,
+        meta.headers
+      ) as ReturnType<TextRespond>
     }
   }
 
   /**
    * `.json()` can render JSON as `Content-Type:application/json`.
    *
-   * @see {@link https://hono.dev/docs/api/context#json}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#json}
    *
    * @example
    * ```ts
@@ -803,15 +862,13 @@ export class Context<
       arg?: U | ResponseOrInit<U>,
       headers?: HeaderRecord
     ): JSONRespondReturn<T, U> => {
-      const body = JSON.stringify(object)
-      if (body === undefined) {
-        throw new TypeError('Value is not JSON serializable')
-      }
-      return this.#newResponse(
-        body,
-        arg,
-        setDefaultContentType('application/json', headers)
-      ) /* eslint-disable @typescript-eslint/no-explicit-any */ as any
+      const meta = this.#newResponse(null, arg, setDefaultContentType('application/json', headers))
+      return new Reply<JSONParsed<T>, U, 'json'>(
+        object as JSONParsed<T>,
+        meta.status as U,
+        'json',
+        meta.headers
+      )
     }
   }
 
@@ -820,19 +877,32 @@ export class Context<
       html: string | Promise<string>,
       arg?: ContentfulStatusCode | ResponseOrInit<ContentfulStatusCode>,
       headers?: HeaderRecord
-    ): Response | Promise<Response> => {
-      const res = (html: string) =>
-        this.#newResponse(html, arg, setDefaultContentType('text/html; charset=UTF-8', headers))
-      return typeof html === 'object'
-        ? resolveCallback(html, HtmlEscapedCallbackPhase.Stringify, false, {}).then(res)
-        : res(html)
+    ): ReturnType<HTMLRespond> => {
+      const res = (html: string) => {
+        const meta = this.#newResponse(
+          null,
+          arg,
+          setDefaultContentType('text/html; charset=UTF-8', headers)
+        )
+        return new Reply<string, ContentfulStatusCode, 'html'>(
+          html,
+          meta.status as ContentfulStatusCode,
+          'html',
+          meta.headers
+        ) as HTMLReply<string>
+      }
+      return (
+        typeof html === 'object'
+          ? resolveCallback(html, HtmlEscapedCallbackPhase.Stringify, false, {}).then(res)
+          : res(html)
+      ) as ReturnType<HTMLRespond>
     }
   }
 
   /**
    * `.redirect()` can Redirect, default status code is 302.
    *
-   * @see {@link https://hono.dev/docs/api/context#redirect}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#redirect}
    *
    * @example
    * ```ts
@@ -847,8 +917,11 @@ export class Context<
   get redirect(): <T extends RedirectStatusCode = 302>(
     location: string | URL,
     status?: T
-  ) => Response & TypedResponse<undefined, T, 'redirect'> {
-    return (location, status) => {
+  ) => Reply<undefined, T, 'redirect'> {
+    return <T extends RedirectStatusCode = 302>(
+      location: string | URL,
+      status?: T
+    ): Reply<undefined, T, 'redirect'> => {
       const locationString = String(location)
       this.header(
         'Location',
@@ -856,14 +929,20 @@ export class Context<
         // eslint-disable-next-line no-control-regex
         !/[^\x00-\xFF]/.test(locationString) ? locationString : encodeURI(locationString)
       )
-      return this.newResponse(null, status ?? 302) as any
+      const meta = this.#newResponse(null, status ?? 302)
+      return new Reply<undefined, T, 'redirect'>(
+        undefined,
+        (status ?? 302) as T,
+        'redirect',
+        meta.headers
+      )
     }
   }
 
   /**
    * `.notFound()` can return the Not Found Response.
    *
-   * @see {@link https://hono.dev/docs/api/context#notfound}
+   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#notfound}
    *
    * @example
    * ```ts
@@ -872,10 +951,15 @@ export class Context<
    * })
    * ```
    */
-  get notFound(): () => ReturnType<NotFoundHandler> {
-    return () => {
+  get notFound(): () => NotFoundResponse extends Response
+    ? NotFoundResponse | Promise<NotFoundResponse>
+    : Response | Promise<Response> {
+    return (() => {
       this.#notFoundHandler ??= () => createResponseInstance()
-      return this.#notFoundHandler(this)
-    }
+      const result = this.#notFoundHandler(this)
+      const normalize = (value: unknown): Response =>
+        isReply(value) ? value.toResponse() : (value as Response)
+      return result instanceof Promise ? result.then(normalize) : normalize(result)
+    }) as never
   }
 }

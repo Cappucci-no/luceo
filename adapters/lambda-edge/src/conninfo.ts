@@ -1,5 +1,5 @@
-import type { Context } from 'hono'
-import type { GetConnInfo } from 'hono/conninfo'
+import type { Context } from 'luceo'
+import type { GetConnInfo } from 'luceo/conninfo'
 import type { CloudFrontEdgeEvent } from './handler'
 
 type Env = {

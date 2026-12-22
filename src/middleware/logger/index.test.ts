@@ -1,8 +1,8 @@
 import { logger } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 describe('Logger by Middleware', () => {
-  let app: Hono
+  let app: Luceo
   let log: string
 
   beforeEach(() => {
@@ -10,14 +10,14 @@ describe('Logger by Middleware', () => {
       return new Promise((resolve) => setTimeout(resolve, time))
     }
 
-    app = new Hono()
+    app = new Luceo()
 
     const logFn = (str: string) => {
       log = str
     }
 
-    const shortRandomString = 'hono'
-    const longRandomString = 'hono'.repeat(1000)
+    const shortRandomString = 'luceo'
+    const longRandomString = 'luceo'.repeat(1000)
 
     app.use('*', logger(logFn))
     app.get('/short', (c) => c.text(shortRandomString))
@@ -129,7 +129,7 @@ describe('Logger by Middleware', () => {
 describe('Logger by Middleware with environment bindings', () => {
   it("uses each request's bindings without caching the color setting", async () => {
     const log = vi.fn()
-    const app = new Hono()
+    const app = new Luceo()
     app.use(logger(log))
     app.get('*', (c) => c.text('Hello'))
 
@@ -149,7 +149,7 @@ describe('Logger by Middleware with environment bindings', () => {
 })
 
 describe('Logger by Middleware in NO_COLOR', () => {
-  let app: Hono
+  let app: Luceo
   let log: string
 
   beforeEach(() => {
@@ -158,14 +158,14 @@ describe('Logger by Middleware in NO_COLOR', () => {
       return new Promise((resolve) => setTimeout(resolve, time))
     }
 
-    app = new Hono()
+    app = new Luceo()
 
     const logFn = (str: string) => {
       log = str
     }
 
-    const shortRandomString = 'hono'
-    const longRandomString = 'hono'.repeat(1000)
+    const shortRandomString = 'luceo'
+    const longRandomString = 'luceo'.repeat(1000)
 
     app.use('*', logger(logFn))
     app.get('/short', (c) => c.text(shortRandomString))

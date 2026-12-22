@@ -1,13 +1,13 @@
-import { Hono as QuickHono } from 'hono/quick'
-import { Hono } from 'hono/tiny'
-import 'hono/jwk'
-import 'hono/jwt'
-import 'hono/language'
-import 'hono/request-id'
-import 'hono/secure-headers'
-import 'hono/timing'
+import { Luceo as QuickLuceo } from 'luceo/quick'
+import { Luceo } from 'luceo/tiny'
+import 'luceo/jwk'
+import 'luceo/jwt'
+import 'luceo/language'
+import 'luceo/request-id'
+import 'luceo/secure-headers'
+import 'luceo/timing'
 
-export const app = new Hono().get('/', (c) => {
+export const app = new Luceo().get('/', (c) => {
   const jwtPayload: unknown = c.get('jwtPayload')
   const language: string = c.get('language')
   const requestId: string = c.var.requestId
@@ -18,4 +18,4 @@ export const app = new Hono().get('/', (c) => {
   return c.json({ jwtPayload: !!jwtPayload, language, requestId, nonce, hasMetric: !!metric })
 })
 
-export const quickApp = new QuickHono().get('/', (c) => c.text(c.get('requestId')))
+export const quickApp = new QuickLuceo().get('/', (c) => c.text(c.get('requestId')))

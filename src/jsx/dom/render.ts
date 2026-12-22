@@ -17,7 +17,7 @@ import { STASH_EFFECT } from '../hooks'
 import { normalizeIntrinsicElementKey, styleObjectForEach } from '../utils'
 import { createContext } from './context' // import dom-specific versions
 
-const HONO_PORTAL_ELEMENT = '_hp'
+const LUCEO_PORTAL_ELEMENT = '_hp'
 
 const eventAliasMap: Record<string, string> = {
   Change: 'Input',
@@ -402,8 +402,8 @@ const getNextChildren = (
 }
 
 const findInsertBefore = (node: Node | undefined): SupportedElement | Text | undefined => {
-  while (node && (node.tag === HONO_PORTAL_ELEMENT || !node.e)) {
-    node = node.tag === HONO_PORTAL_ELEMENT || !node.vC?.[0] ? node.nN : node.vC[0]
+  while (node && (node.tag === LUCEO_PORTAL_ELEMENT || !node.e)) {
+    node = node.tag === LUCEO_PORTAL_ELEMENT || !node.vC?.[0] ? node.nN : node.vC[0]
   }
   return node?.e
 }
@@ -465,7 +465,7 @@ const findChildNodeIndex = (
   return
 }
 
-const getElement = (n: Node): ChildNode | false | undefined => n.tag !== HONO_PORTAL_ELEMENT && n.e
+const getElement = (n: Node): ChildNode | false | undefined => n.tag !== LUCEO_PORTAL_ELEMENT && n.e
 
 const findFirstChildIndex = (
   childNodes: NodeListOf<ChildNode>,
@@ -551,7 +551,7 @@ const applyNodeObject = (node: NodeObject, container: Container, isNew: boolean)
         }
       }
     }
-    if (child.tag === HONO_PORTAL_ELEMENT) {
+    if (child.tag === LUCEO_PORTAL_ELEMENT) {
       offset--
     } else if (isNew) {
       if (!el.parentNode) {
@@ -989,7 +989,7 @@ export const flushSync = (callback: () => void): void => {
 
 export const createPortal = (children: Child, container: HTMLElement, key?: string): Child =>
   ({
-    tag: HONO_PORTAL_ELEMENT,
+    tag: LUCEO_PORTAL_ELEMENT,
     props: {
       children,
     },

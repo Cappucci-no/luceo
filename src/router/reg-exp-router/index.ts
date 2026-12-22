@@ -1,6 +1,6 @@
 /**
  * @module
- * RegExpRouter for Hono.
+ * RegExpRouter for Luceo.
  */
 
 export { RegExpRouter } from './router'

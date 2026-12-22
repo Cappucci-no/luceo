@@ -5,14 +5,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for submitting a bug report. It helps make Hono better.
+        Thank you for submitting a bug report. It helps make Luceo better.
 
-        If you need help or support using Hono, and are not reporting a bug, please ask questions in [our Discord](https://discord.gg/KMh2eNSdxV) or [GitHub Discussions](https://github.com/orgs/honojs/discussions).
+        If you need help or support using Luceo, and are not reporting a bug, please ask questions in [GitHub Discussions](https://github.com/Cappucci-no/luceo-ts/discussions).
 
         Please try to include as much information as possible.
   - type: input
     attributes:
-      label: What version of Hono are you using?
+      label: What version of Luceo are you using?
       placeholder: 0.0.0
     validations:
       required: true

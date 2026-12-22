@@ -3,9 +3,9 @@ import * as z from 'zod/v4'
 import { hc } from '../../client'
 import type { InferResponseType } from '../../client'
 import type { Context } from '../../context'
-import { Hono } from '../../hono'
 import type { HTTPException } from '../../http-exception'
 import { jsx } from '../../jsx'
+import { Luceo } from '../../luceo'
 import { createFactory } from '../factory'
 import { html } from '../html'
 import { defineHandler } from './define-handler'
@@ -41,7 +41,7 @@ const post = (path: string, body: unknown) => ({
 
 describe('defineHandler', () => {
   describe('request validation', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.post(
       '/users/:id',
@@ -88,7 +88,7 @@ describe('defineHandler', () => {
 
   describe('validation inputs', () => {
     it('Should accept a minimal Standard Schema without a library', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get(
         '/users/:id',
         defineHandler({ param: idSchema })((_, { param }) => {
@@ -109,7 +109,7 @@ describe('defineHandler', () => {
       // A callable schema (e.g. ArkType) is validated through `~standard`,
       // but its types come from the call signature
       const callable = Object.assign((value: unknown) => value as { id: string }, idSchema)
-      const app = new Hono()
+      const app = new Luceo()
       app.get(
         '/users/:id',
         defineHandler({ param: callable })((_, { param }) => ({ id: param.id }))
@@ -119,7 +119,7 @@ describe('defineHandler', () => {
     })
 
     it('Should accept validation functions for the request and the response', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get(
         '/users/:id',
         defineHandler({
@@ -146,7 +146,7 @@ describe('defineHandler', () => {
         await new Promise((resolve) => setTimeout(resolve, 1))
         return { value: value as { q: string } }
       })
-      const app = new Hono()
+      const app = new Luceo()
       app.get(
         '/search',
         defineHandler({
@@ -156,13 +156,16 @@ describe('defineHandler', () => {
           })),
         })((_, { query }) => ({ q: query.q }))
       )
-      expect(await (await app.request('/search?q=hono')).json()).toEqual({ q: 'hono', async: true })
+      expect(await (await app.request('/search?q=luceo')).json()).toEqual({
+        q: 'luceo',
+        async: true,
+      })
     })
   })
 
   describe('body', () => {
     const nameSchema = z.object({ name: z.string().min(1) })
-    const app = new Hono().post(
+    const app = new Luceo().post(
       '/',
       defineHandler({ body: nameSchema })((c, { body }) => {
         expectTypeOf(body).toEqualTypeOf<{ name: string }>()
@@ -212,7 +215,7 @@ describe('defineHandler', () => {
   })
 
   describe('response validation', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get(
       '/users/:id',
@@ -244,7 +247,7 @@ describe('defineHandler', () => {
     })
 
     it('Should pass an invalid response to onError as an HTTPException', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get(
         '/',
         defineHandler({ response: z.object({ id: z.string() }) })(
@@ -267,7 +270,7 @@ describe('defineHandler', () => {
     })
 
     it('Should pass an invalid request to onError as an HTTPException', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.post(
         '/',
         defineHandler({ json: z.object({ name: z.string() }) })(() => ({ ok: true }))
@@ -292,7 +295,7 @@ describe('defineHandler', () => {
           } as never,
         ],
       }))
-      const app = new Hono()
+      const app = new Luceo()
       app.get(
         '/',
         defineHandler({ header: leaky })(() => ({ ok: true }))
@@ -312,7 +315,7 @@ describe('defineHandler', () => {
     })
 
     it('Should keep the headers set by c.header()', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get(
         '/',
         defineHandler({ response: z.object({ id: z.string() }) })((c) => {
@@ -336,7 +339,7 @@ describe('defineHandler', () => {
     })
 
     it('Should use the status set by c.status()', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.post(
         '/users',
         defineHandler({ response: z.object({ id: z.string() }) })((c) => {
@@ -351,7 +354,7 @@ describe('defineHandler', () => {
   })
 
   describe('return values without response validation', () => {
-    const app = new Hono()
+    const app = new Luceo()
       .get(
         '/json',
         defineHandler({})(() => ({ ok: true }))
@@ -412,7 +415,7 @@ describe('defineHandler', () => {
   })
 
   describe('defineHandler(handler)', () => {
-    const app = new Hono()
+    const app = new Luceo()
       .get(
         '/json',
         defineHandler(() => ({ ok: true }))
@@ -465,7 +468,7 @@ describe('defineHandler', () => {
         await next()
         c.header('X-After', 'yes')
       })
-      const app = new Hono().get(
+      const app = new Luceo().get(
         '/me',
         defineHandler(requireAuth, after, (c) => {
           expectTypeOf(c.get('userId')).toEqualTypeOf<string>()
@@ -478,7 +481,7 @@ describe('defineHandler', () => {
     })
 
     it('Should infer the returned value in the RPC types', () => {
-      const plain = new Hono().get('/', () => new Response('text'))
+      const plain = new Luceo().get('/', () => new Response('text'))
       type PlainBody = InferResponseType<ReturnType<typeof hc<typeof plain>>['index']['$get']>
       const client = hc<typeof app>('http://localhost')
       expectTypeOf<InferResponseType<typeof client.json.$get>>().toEqualTypeOf<{
@@ -496,7 +499,7 @@ describe('defineHandler', () => {
     const factory = createFactory<MyEnv, '/me/:id'>()
 
     it('Should type the context with the Env of the factory', async () => {
-      const app = new Hono<MyEnv>()
+      const app = new Luceo<MyEnv>()
       app.use(async (c, next) => {
         c.set('user', { name: 'yusuke' })
         await next()
@@ -526,7 +529,7 @@ describe('defineHandler', () => {
         c.set('user', { name: 'factory' })
         await next()
       })
-      const app = new Hono<MyEnv>().get('/', setUser, (c) => c.json(c.get('user')))
+      const app = new Luceo<MyEnv>().get('/', setUser, (c) => c.json(c.get('user')))
       expect(await (await app.request('/')).json()).toEqual({ name: 'factory' })
     })
   })
@@ -535,7 +538,7 @@ describe('defineHandler', () => {
     type MyEnv = { Variables: { user: { name: string } } }
 
     it('Should type the context with the given Env and path', async () => {
-      const app = new Hono<MyEnv>()
+      const app = new Luceo<MyEnv>()
       app.use(async (c, next) => {
         c.set('user', { name: 'yusuke' })
         await next()
@@ -565,7 +568,7 @@ describe('defineHandler', () => {
     })
 
     it('Should type c.get() with the Env of the middleware', async () => {
-      const app = new Hono().get(
+      const app = new Luceo().get(
         '/me',
         defineHandler({ response: z.object({ id: z.string() }) })(requireAuth, (c) => {
           expectTypeOf(c.get('userId')).toEqualTypeOf<string>()
@@ -606,7 +609,7 @@ describe('defineHandler', () => {
         order.push('deny')
         return c.json({ message: 'Unauthorized' }, 401)
       })
-      const app = new Hono().post(
+      const app = new Luceo().post(
         '/',
         defineHandler({
           json: (v) => {
@@ -631,7 +634,7 @@ describe('defineHandler', () => {
         order.push('middleware:after')
         c.header('X-After', 'yes')
       })
-      const app = new Hono().post(
+      const app = new Luceo().post(
         '/',
         defineHandler({
           query: (v) => {
@@ -675,9 +678,9 @@ describe('defineHandler', () => {
 
       it('Should run the code after next() when the handler throws, as app.get() does', async () => {
         for (const app of [
-          new Hono().get('/', after, boom),
-          new Hono().get('/', defineHandler(after, boom)),
-          new Hono().get('/', defineHandler({})(after, boom)),
+          new Luceo().get('/', after, boom),
+          new Luceo().get('/', defineHandler(after, boom)),
+          new Luceo().get('/', defineHandler({})(after, boom)),
         ]) {
           const onError = vi.fn((_e: Error, c: Context) => c.text('handled', 500))
           app.onError(onError)
@@ -692,7 +695,7 @@ describe('defineHandler', () => {
       })
 
       it('Should run it when the request validation fails', async () => {
-        const app = new Hono().get(
+        const app = new Luceo().get(
           '/',
           defineHandler({ query: z.object({ n: z.string() }) })(after, () => ({ ok: true }))
         )
@@ -706,16 +709,16 @@ describe('defineHandler', () => {
         const deny = defineMiddleware(async () => {
           throw new Error('deny')
         })
-        const app = new Hono().get('/', defineHandler(after, deny, boom))
+        const app = new Luceo().get('/', defineHandler(after, deny, boom))
         const res = await app.request('/')
         expect(res.status).toBe(500)
         expect(seen).toEqual([{ status: 500, error: 'deny' }])
       })
 
       it('Should use onError of a sub app', async () => {
-        const sub = new Hono().get('/', defineHandler(after, boom))
+        const sub = new Luceo().get('/', defineHandler(after, boom))
         sub.onError((_e, c) => c.text('sub', 500))
-        const app = new Hono().route('/sub', sub)
+        const app = new Luceo().route('/sub', sub)
         app.onError((_e, c) => c.text('root', 500))
         const res = await app.request('/sub')
         expect(await res.text()).toBe('sub')
@@ -725,7 +728,7 @@ describe('defineHandler', () => {
 
     it('Should keep `validations` readable from app.routes', () => {
       const options = { query: z.object({ n: z.string() }) }
-      const app = new Hono().get(
+      const app = new Luceo().get(
         '/',
         defineHandler(options)(requireAuth, () => ({ ok: true }))
       )
@@ -740,7 +743,7 @@ describe('defineHandler', () => {
       const loader = defineHandler(options)(requireAuth, () => ({ ok: true }))
       const page = loader.respondWith((c, value) => c.json(value))
       expect((page as { validations?: unknown }).validations).toBe(options)
-      const app = new Hono().get('/', page)
+      const app = new Luceo().get('/', page)
       expect(app.routes.map((r) => (r.handler as { validations?: unknown }).validations)).toEqual([
         undefined,
         options,
@@ -749,7 +752,7 @@ describe('defineHandler', () => {
 
     it('Should work when it is called without an app', async () => {
       const handler = defineHandler(requireAuth, (c) => ({ id: c.get('userId') }))
-      const app = new Hono().get('/', (c, next) => handler(c as never, next))
+      const app = new Luceo().get('/', (c, next) => handler(c as never, next))
       expect(await (await app.request('/')).json()).toEqual({ id: 'u1' })
     })
   })
@@ -770,7 +773,7 @@ describe('defineHandler', () => {
       }
     )
 
-    const app = new Hono().get('/json', loader).get(
+    const app = new Luceo().get('/json', loader).get(
       '/page',
       loader.respondWith((c, value) => {
         if (value instanceof Response) {
@@ -811,7 +814,7 @@ describe('defineHandler', () => {
 
     it('Should not pass a Response from a validator', async () => {
       const handler = defineHandler({ query: (_, c) => c.text('no', 400) })(() => ({ ok: true }))
-      const app = new Hono().get(
+      const app = new Luceo().get(
         '/',
         handler.respondWith((c, value) => {
           expectTypeOf(value).toEqualTypeOf<{ ok: boolean }>()
@@ -828,7 +831,7 @@ describe('defineHandler', () => {
         at,
         extra: true,
       }))
-      const app = new Hono().get(
+      const app = new Luceo().get(
         '/',
         handler.respondWith((c, value) => {
           expectTypeOf(value).toEqualTypeOf<{ at: Date }>()
@@ -840,7 +843,7 @@ describe('defineHandler', () => {
 
     it('Should work for a handler without options', async () => {
       const handler = defineHandler(after, () => ({ at }))
-      const app = new Hono().get(
+      const app = new Luceo().get(
         '/',
         handler.respondWith((c, value) => {
           expectTypeOf(value).toEqualTypeOf<{ at: Date }>()
@@ -864,7 +867,7 @@ describe('defineHandler', () => {
   })
 
   describe('RPC types', () => {
-    const app = new Hono().post(
+    const app = new Luceo().post(
       '/users/:id',
       defineHandler({
         param: z.object({ id: z.string() }),
@@ -891,7 +894,7 @@ describe('defineHandler', () => {
     })
 
     it('Should infer the returned value without a response schema', () => {
-      const app = new Hono()
+      const app = new Luceo()
         .get(
           '/',
           defineHandler({ query: z.object({ page: z.coerce.number() }) })((_, { query }) => ({

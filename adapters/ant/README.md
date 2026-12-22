@@ -1,9 +1,9 @@
-# @hono/ant
+# @luceo/ant
 
-[Ant](https://antjs.org) adapter for [Hono](https://hono.dev).
+[Ant](https://antjs.org) adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
 
 ```sh
-ant add @hono/ant
+ant add @luceo/ant
 ```
 
 ## License

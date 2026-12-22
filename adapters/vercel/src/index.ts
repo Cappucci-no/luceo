@@ -1,6 +1,6 @@
 /**
  * @module
- * Vercel Adapter for Hono.
+ * Vercel Adapter for Luceo.
  */
 
 export { handle } from './handler'

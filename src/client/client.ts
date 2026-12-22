@@ -1,4 +1,4 @@
-import type { Hono } from '../hono'
+import type { Luceo } from '../luceo'
 import type { FormValue, ValidationTargets } from '../types'
 import { serialize } from '../utils/cookie'
 import type { UnionToIntersection } from '../utils/types'
@@ -148,7 +148,7 @@ class ClientRequestImpl {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const hc = <T extends Hono<any, any, any>, Prefix extends string = string>(
+export const hc = <T extends Luceo<any, any, any>, Prefix extends string = string>(
   baseUrl: Prefix,
   options?: ClientRequestOptions
 ) =>

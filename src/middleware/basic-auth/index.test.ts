@@ -1,6 +1,6 @@
 import { createHash } from 'crypto'
 import { basicAuth } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 describe('Basic Auth by Middleware', () => {
   let handlerExecuted: boolean
@@ -9,17 +9,17 @@ describe('Basic Auth by Middleware', () => {
     handlerExecuted = false
   })
 
-  const app = new Hono()
+  const app = new Luceo()
 
-  const username = 'hono-user-a'
-  const password = 'hono-password-a'
+  const username = 'luceo-user-a'
+  const password = 'luceo-password-a'
   const unicodePassword = '炎'
 
-  const usernameB = 'hono-user-b'
-  const passwordB = 'hono-password-b'
+  const usernameB = 'luceo-user-b'
+  const passwordB = 'luceo-password-b'
 
-  const usernameC = 'hono-user-c'
-  const passwordC = 'hono-password-c'
+  const usernameC = 'luceo-user-c'
+  const passwordC = 'luceo-password-c'
 
   app.use(
     '/auth/*',
@@ -76,7 +76,7 @@ describe('Basic Auth by Middleware', () => {
         return (
           c.req.path === '/verify-user' &&
           username === 'dynamic-user' &&
-          password === 'hono-password'
+          password === 'luceo-password'
         )
       },
     })
@@ -258,7 +258,7 @@ describe('Basic Auth by Middleware', () => {
   })
 
   it('Should authorize - verifyUser', async () => {
-    const credential = Buffer.from('dynamic-user' + ':' + 'hono-password').toString('base64')
+    const credential = Buffer.from('dynamic-user' + ':' + 'luceo-password').toString('base64')
 
     const req = new Request('http://localhost/verify-user')
     req.headers.set('Authorization', `Basic ${credential}`)
@@ -326,7 +326,7 @@ describe('Basic Auth with onAuthSuccess', () => {
 
   it('should call onAuthSuccess callback on successful auth', async () => {
     type Env = { Variables: { custom: string } }
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
     let callbackCalled = false
     let callbackUsername = ''
 
@@ -357,7 +357,7 @@ describe('Basic Auth with onAuthSuccess', () => {
 
   it('should support async onAuthSuccess callback', async () => {
     type Env = { Variables: { asyncValue: string } }
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
 
     app.use(
       '/*',
@@ -381,7 +381,7 @@ describe('Basic Auth with onAuthSuccess', () => {
   })
 
   it('should not call onAuthSuccess on failed auth', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     let callbackCalled = false
 
     app.use(
@@ -407,7 +407,7 @@ describe('Basic Auth with onAuthSuccess', () => {
 
   it('should work with verifyUser mode', async () => {
     type Env = { Variables: { verified: string } }
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
     let callbackUsername = ''
 
     app.use(
@@ -435,7 +435,7 @@ describe('Basic Auth with onAuthSuccess', () => {
 
 describe('Basic Auth realm', () => {
   it('Should escape double quotes and backslashes in the realm', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/auth/*', basicAuth({ username: 'user', password: 'pass', realm: 'my "api"\\' }))
     app.get('/auth/*', (c) => c.text('ok'))
 
@@ -448,27 +448,27 @@ describe('Basic Auth realm', () => {
 
 describe('Basic Auth with non-string credentials', () => {
   it.each([undefined, null, 123])('Should throw an error if the password is %s', (password) => {
-    expect(() => basicAuth({ username: 'hono', password: password as unknown as string })).toThrow(
+    expect(() => basicAuth({ username: 'luceo', password: password as unknown as string })).toThrow(
       'basic auth middleware requires "username" and "password" to be strings'
     )
   })
 
   it('Should throw an error if the username is undefined', () => {
     expect(() =>
-      basicAuth({ username: undefined as unknown as string, password: 'hono' })
+      basicAuth({ username: undefined as unknown as string, password: 'luceo' })
     ).toThrow()
   })
 
   it('Should throw an error if the password of an additional user is undefined', () => {
     expect(() =>
       basicAuth(
-        { username: 'hono', password: 'hono' },
-        { username: 'hono-b', password: undefined as unknown as string }
+        { username: 'luceo', password: 'luceo' },
+        { username: 'luceo-b', password: undefined as unknown as string }
       )
     ).toThrow()
   })
 
   it('Should accept an empty password', () => {
-    expect(() => basicAuth({ username: 'hono', password: '' })).not.toThrow()
+    expect(() => basicAuth({ username: 'luceo', password: '' })).not.toThrow()
   })
 })

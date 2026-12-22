@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import { lstat, mkdir, realpath } from 'node:fs/promises'
-import { toSSG as baseToSSG } from 'hono/ssg'
-import type { FileSystemModule, ToSSGAdaptorInterface } from 'hono/ssg'
+import { toSSG as baseToSSG } from 'luceo/ssg'
+import type { FileSystemModule, ToSSGAdaptorInterface } from 'luceo/ssg'
 
 // @ts-ignore
 const { write } = Bun

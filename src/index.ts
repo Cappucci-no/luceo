@@ -1,20 +1,20 @@
 /**
  * @module
  *
- * Hono - Web Framework built on Web Standards
+ * Luceo - Web Framework built on Web Standards
  *
  * @example
  * ```ts
- * import { Hono } from 'hono'
- * const app = new Hono()
+ * import { Luceo } from 'luceo'
+ * const app = new Luceo()
  *
- * app.get('/', (c) => c.text('Hono!'))
+ * app.get('/', (c) => c.text('Luceo!'))
  *
  * export default app
  * ```
  */
 
-import { Hono } from './hono'
+import { Luceo } from './luceo'
 
 /**
  * Types for environment variables, error handlers, handlers, middleware handlers, and more.
@@ -37,17 +37,22 @@ export type {
  * Types for context, context variable map, context renderer, and execution context.
  */
 export { Context } from './context'
+/**
+ * Deferred response builder. Chain `.header()` and `.status()` before returning it.
+ */
+export { Reply } from './reply'
+export type { AnyReply } from './reply'
 export type { ContextVariableMap, ContextRenderer, ExecutionContext } from './context'
 /**
- * Type for HonoRequest.
+ * Type for LuceoRequest.
  */
-export type { HonoRequest } from './request'
+export type { LuceoRequest } from './request'
 /**
  * Types for inferring request and response types and client request options.
  */
 export type { InferRequestType, InferResponseType, ClientRequestOptions } from './client'
 
 /**
- * Hono framework for building web applications.
+ * Luceo framework for building web applications.
  */
-export { Hono }
+export { Luceo }

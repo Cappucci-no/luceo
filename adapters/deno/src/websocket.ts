@@ -1,5 +1,5 @@
-import type { UpgradeWebSocket, WSReadyState } from 'hono/ws'
-import { WSContext, defineWebSocketHelper } from 'hono/ws'
+import type { UpgradeWebSocket, WSReadyState } from 'luceo/ws'
+import { WSContext, defineWebSocketHelper } from 'luceo/ws'
 
 export const upgradeWebSocket: UpgradeWebSocket<WebSocket, Deno.UpgradeWebSocketOptions> =
   defineWebSocketHelper(async (c, events, options) => {

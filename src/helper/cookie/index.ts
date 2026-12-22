@@ -1,6 +1,6 @@
 /**
  * @module
- * Cookie Helper for Hono.
+ * Cookie Helper for Luceo.
  */
 
 import type { Context } from '../../context'

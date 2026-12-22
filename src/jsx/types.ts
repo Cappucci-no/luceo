@@ -1,5 +1,5 @@
 /**
- * All types exported from "hono/jsx" are in this file.
+ * All types exported from "luceo/jsx" are in this file.
  */
 import type { Child, JSXNode } from './base'
 import type { JSX } from './intrinsic-elements'

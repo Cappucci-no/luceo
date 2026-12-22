@@ -400,7 +400,7 @@ describe('Parse Body Util', () => {
   })
 
   it('should return blank object if body is JSON', async () => {
-    const payload = { message: 'hello hono' }
+    const payload = { message: 'hello luceo' }
 
     const req = createRequest('http://localhost/json', 'POST', JSON.stringify(payload), {
       'Content-Type': 'application/json',

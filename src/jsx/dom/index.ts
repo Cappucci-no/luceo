@@ -1,6 +1,6 @@
 /**
  * @module
- * This module provides APIs for `hono/jsx/dom`.
+ * This module provides APIs for `luceo/jsx/dom`.
  */
 
 import { isValidElement, reactAPICompatVersion, shallowEqual } from '../base'

@@ -1,5 +1,7 @@
 import type { Context } from '../../context'
 import { HTTPException } from '../../http-exception'
+import { isReply } from '../../reply'
+import type { AnyReply, Reply } from '../../reply'
 import type {
   Env,
   FormValue,
@@ -65,7 +67,7 @@ type ResponseValidation<In, Out> =
  * A Response the handler can return. A JSON Response by `c.json()` is not accepted,
  * because it bypasses the response validation. Return the value instead.
  */
-type NonJSONResponse = Response & { readonly _format?: 'text' | 'redirect' | 'body' }
+type NonJSONResponse = Response | (AnyReply & { readonly _format?: 'text' | 'redirect' | 'body' })
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type InputOf<T> = T extends StandardSchema<infer I, any> ? I : Exclude<T, AnyResponse>
@@ -99,13 +101,15 @@ type JSONResponseOf<T> = Response & TypedResponse<JSONParsed<T>, ContentfulStatu
 /** The Response that `toResponse()` converts a returned value to */
 type ConvertedResponse<R> = [unknown] extends [R]
   ? Response
-  : R extends AnyResponse
-    ? R
-    : R extends null | undefined | void
-      ? Response & TypedResponse<null, 204, 'body'>
-      : R extends string | HtmlEscaped
-        ? Response
-        : JSONResponseOf<R>
+  : R extends Reply<infer Body, infer Status, infer Format>
+    ? Response & TypedResponse<Body, Status, Format>
+    : R extends AnyResponse
+      ? R
+      : R extends null | undefined | void
+        ? Response & TypedResponse<null, 204, 'body'>
+        : R extends string | HtmlEscaped
+          ? Response
+          : JSONResponseOf<R>
 
 /**
  * An issue in the failure response. `path` is dot-joined, e.g. `user.email`.
@@ -161,16 +165,15 @@ type Validator = {
 const toValidator = (target: Target, v: Validation<unknown, unknown>): Validator =>
   isStandardSchema(v) ? { target, schema: v['~standard'].validate } : { target, fn: v }
 
+type ResponseValue<R> = R extends AnyReply ? Response : Extract<R, AnyResponse>
+
 type RespondWith<E extends Env, P extends string, I extends Input, R, V> = {
   /**
    * Returns the same handler, but with `respond` converting what the handler returns to a Response.
    * A Response from the handler is passed too.
    */
-  respondWith<Res extends Response>(
-    respond: (
-      c: Context<E, P, I>,
-      value: V | Extract<Awaited<R>, AnyResponse>
-    ) => Res | Promise<Res>
+  respondWith<Res extends Response | AnyReply>(
+    respond: (c: Context<E, P, I>, value: V | ResponseValue<Awaited<R>>) => Res | Promise<Res>
   ): Handler<E, P, I, Promise<Res>>
 }
 
@@ -258,13 +261,20 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
   if (result instanceof Response) {
     return result
   }
+  if (isReply(result)) {
+    return result.toResponse()
+  }
   if (result === null || result === undefined) {
-    return c.body(null, 204)
+    return c.body(null, 204).toResponse()
   }
   // JSX and `html` tagged templates are HtmlEscaped objects
-  return typeof result === 'string' || (result as HtmlEscaped).isEscaped
-    ? c.html(result as string)
-    : c.json(result as never)
+  if (typeof result === 'string' || (result as HtmlEscaped).isEscaped) {
+    const html = c.html(result as string) as
+      | { toResponse(): Response }
+      | Promise<{ toResponse(): Response }>
+    return html instanceof Promise ? html.then((reply) => reply.toResponse()) : html.toResponse()
+  }
+  return c.json(result as never).toResponse()
 }
 
 /**
@@ -291,7 +301,7 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
  * the handler, so `c.get()` is typed. Otherwise, use `createFactory<Env>().defineHandler`, or
  * pass the Env and the path as type arguments.
  *
- * @see {@link https://hono.dev/docs/helpers/factory#definehandler}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/helpers/factory#definehandler}
  *
  * @experimental
  * `defineHandler()` is an experimental feature.
@@ -341,7 +351,7 @@ export const defineHandler: DefineHandler<any, any> = ((
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (...args: any[]) => {
     const handler: (c: Context, input: unknown) => unknown = args[args.length - 1]
-    const run = async (c: Context, respond: Respond): Promise<Response> => {
+    const run = async (c: Context, respond: Respond): Promise<Response | AnyReply> => {
       const input: Record<string, unknown> = {}
       const failures: ValidationFailure[] = []
       const issues: { slot: string; issues: ReadonlyArray<StandardSchemaIssue> }[] = []
@@ -371,6 +381,9 @@ export const defineHandler: DefineHandler<any, any> = ((
           if (value instanceof Response) {
             return value
           }
+          if (isReply(value)) {
+            return value.toResponse()
+          }
         }
         c.req.addValidatedData(read, value as never)
         input[target] = value
@@ -378,7 +391,7 @@ export const defineHandler: DefineHandler<any, any> = ((
 
       if (failures.length) {
         throw new HTTPException(400, {
-          res: c.json({ error: 'Validation failed', issues: failures }, 400),
+          res: c.json({ error: 'Validation failed', issues: failures }, 400).toResponse(),
           cause: { issues },
         })
       }
@@ -390,6 +403,9 @@ export const defineHandler: DefineHandler<any, any> = ((
       if (result instanceof Response) {
         return respond(c, result)
       }
+      if (isReply(result)) {
+        return respond(c, result.toResponse())
+      }
 
       if (response) {
         if (response.schema) {
@@ -399,7 +415,7 @@ export const defineHandler: DefineHandler<any, any> = ((
           }
           if (validated.issues) {
             throw new HTTPException(500, {
-              res: c.json({ error: 'Response validation failed' }, 500),
+              res: c.json({ error: 'Response validation failed' }, 500).toResponse(),
               cause: { issues: [{ slot: 'response', issues: validated.issues }] },
             })
           }
@@ -418,7 +434,12 @@ export const defineHandler: DefineHandler<any, any> = ((
       args,
       run,
       response
-        ? (c, value) => (value instanceof Response ? value : c.json(value as never))
+        ? (c, value) =>
+            value instanceof Response
+              ? value
+              : isReply(value)
+                ? value.toResponse()
+                : c.json(value as never).toResponse()
         : toResponse,
       { validations: options }
     )
@@ -426,12 +447,12 @@ export const defineHandler: DefineHandler<any, any> = ((
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 }) as DefineHandler<any, any>
 
-type Respond = (c: Context, value: unknown) => Response | Promise<Response>
+type Respond = (c: Context, value: unknown) => Response | AnyReply | Promise<Response | AnyReply>
 
 const withRespond = (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   args: any[],
-  run: (c: Context, respond: Respond) => Response | Promise<Response>,
+  run: (c: Context, respond: Respond) => Response | AnyReply | Promise<Response | AnyReply>,
   defaultRespond: Respond,
   // Readable from `app.routes`, e.g. by an OpenAPI generator.
   // With middleware, the app registers the last part, so it has them too

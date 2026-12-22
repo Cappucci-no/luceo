@@ -1,6 +1,6 @@
 /**
  * @module
- * CORS Middleware for Hono.
+ * CORS Middleware for Luceo.
  */
 
 import type { Context } from '../../context'
@@ -22,9 +22,9 @@ type CORSOptions = {
 }
 
 /**
- * CORS Middleware for Hono.
+ * CORS Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/cors}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/cors}
  *
  * @param {CORSOptions} [options] - The options for the CORS middleware.
  * @param {string | string[] | ((origin: string, c: Context) => Promise<string | undefined | null> | string | undefined | null)} [options.origin='*'] - The value of "Access-Control-Allow-Origin" CORS header.
@@ -37,7 +37,7 @@ type CORSOptions = {
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use('/api/*', cors())
  * app.use(

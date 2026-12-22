@@ -1,6 +1,6 @@
 /**
  * @module
- * Accepts Helper for Hono.
+ * Accepts Helper for Luceo.
  */
 
 export { accepts } from './accepts'

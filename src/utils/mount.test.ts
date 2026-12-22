@@ -1,4 +1,4 @@
-import { Hono } from '../hono'
+import { Luceo } from '../luceo'
 import { mount } from '../middleware/mount'
 import type { ApplicationHandler, MountReplaceRequest } from '../middleware/mount'
 import { PatternRouter } from '../router/pattern-router'
@@ -8,7 +8,7 @@ describe.each([
   [
     'mount()',
     (
-      app: Hono,
+      app: Luceo,
       path: string,
       handler: ApplicationHandler,
       replaceRequest?: MountReplaceRequest | false
@@ -22,10 +22,10 @@ describe.each([
     ['/mount/ad%0Amin/secret', '/ad\nmin/secret'],
     ['/mount/ad%0Dmin/secret', '/ad\rmin/secret'],
   ])('Should preserve %s without reaching a protected route', async (input, expected) => {
-    const child = new Hono()
+    const child = new Luceo()
     child.get('/admin/secret', (c) => c.text('SECRET'))
     child.get('*', (c) => c.text(c.req.path))
-    const app = new Hono()
+    const app = new Luceo()
     app.all('/mount/admin/*', (c) => c.text('Unauthorized', 401))
     register(app, '/mount', child.fetch)
 
@@ -44,7 +44,7 @@ describe.each([
     ['/public/admin%2Fsecret', '/public/admin%2Fsecret'],
     ['/public/foo%252Fbar', '/public/foo%252Fbar'],
   ])('Should forward %s when getPath adds a prefix', async (input, expected) => {
-    const app = new Hono({ getPath: (req) => '/example.com' + getPath(req) })
+    const app = new Luceo({ getPath: (req) => '/example.com' + getPath(req) })
     app.all('/example.com/admin/*', (c) => c.text('Unauthorized', 401))
     register(app, '/example.com', (req) => new Response(getPath(req)))
 
@@ -56,7 +56,7 @@ describe.each([
   it.each(['/admin/secret', '/%61dmin/secret'])(
     'Should apply parent authentication to %s when getPath adds a host prefix',
     async (input) => {
-      const app = new Hono({
+      const app = new Luceo({
         getPath: (req) => '/' + req.headers.get('host') + getPath(req),
       })
       const child = vi.fn(() => new Response('Unexpected forwarding'))
@@ -70,7 +70,7 @@ describe.each([
   )
 
   it('Should forward the path rewritten by getPath', async () => {
-    const app = new Hono({
+    const app = new Luceo({
       getPath: (req) => '/example.com' + getPath(req).replace('/skip/admin', ''),
     })
     app.all('/example.com/admin/*', (c) => c.text('Unauthorized', 401))
@@ -82,7 +82,7 @@ describe.each([
   })
 
   it('Should preserve a trailing slash added by getPath', async () => {
-    const app = new Hono({ getPath: (req) => '/mount' + getPath(req) + '/' })
+    const app = new Luceo({ getPath: (req) => '/mount' + getPath(req) + '/' })
     register(app, '/mount', (req) => new Response(getPath(req)))
 
     const res = await app.request('/hello')
@@ -95,10 +95,10 @@ describe.each([
     ['/mount/%%36%31dmin/secret', '/%2561dmin/secret'],
     ['/mount/public/%%32%65%%32%65/admin/secret', '/public/%252e%252e/admin/secret'],
   ])('Should forward %s without changing its routed path', async (input, expected) => {
-    const child = new Hono()
+    const child = new Luceo()
     child.get('/admin/secret', (c) => c.text('SECRET'))
     child.get('*', (c) => c.text(c.req.path))
-    const app = new Hono()
+    const app = new Luceo()
     app.all('/mount/admin/secret', (c) => c.text('Unauthorized', 401))
     register(app, '/mount', child.fetch)
 
@@ -116,7 +116,7 @@ describe.each([
     '/mount/%FFé',
     '/mount/%C0%AF\\x',
   ])('Should reject %s when malformed encoding changes after serialization', async (input) => {
-    const app = new Hono()
+    const app = new Luceo()
     const child = vi.fn(() => new Response('Unexpected forwarding'))
     register(app, '/mount', child)
 
@@ -131,7 +131,7 @@ describe.each([
   it.each(['/%FF', '/%FF%5Cx', '/%FF%25', '/100%', '/%G1', '/%FF/x'])(
     'Should forward stable malformed encoding in %s',
     async (path) => {
-      const app = new Hono()
+      const app = new Luceo()
       const child = vi.fn((req: Request) => new Response(getPath(req)))
       register(app, '/mount', child)
 
@@ -143,8 +143,8 @@ describe.each([
   )
 
   it('Should not reach a protected route through malformed encoding', async () => {
-    const app = new Hono()
-    const child = new Hono()
+    const app = new Luceo()
+    const child = new Luceo()
     const secret = vi.fn((c) => c.text('SECRET'))
     app.all('/mount/%FF%5Cx', (c) => c.text('Unauthorized', 401))
     child.get('/%FF%5Cx', secret)
@@ -158,7 +158,7 @@ describe.each([
   })
 
   it('Should reject unstable malformed percent escapes returned by getPath', async () => {
-    const app = new Hono({ getPath: () => '/mount/%%36%31dmin' })
+    const app = new Luceo({ getPath: () => '/mount/%%36%31dmin' })
     const child = vi.fn(() => new Response('Unexpected forwarding'))
     register(app, '/mount', child)
 
@@ -167,7 +167,7 @@ describe.each([
   })
 
   it('Should leave valid percent escapes from a custom getPath to the mounted app', async () => {
-    const app = new Hono({ getPath: () => '/mount/%61' })
+    const app = new Luceo({ getPath: () => '/mount/%61' })
     register(app, '/mount', (req) => new Response(getPath(req)))
 
     const res = await app.request('/input')
@@ -176,7 +176,7 @@ describe.each([
   })
 
   it('Should keep invalid mount route errors as HTTP 500', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const child = vi.fn(() => new Response('Unexpected forwarding'))
     register(app, '/mount/:id/:id', child)
 
@@ -186,7 +186,7 @@ describe.each([
   })
 
   it('Should return 500 for optional regular expression parameters with PatternRouter', async () => {
-    const app = new Hono({ router: new PatternRouter() })
+    const app = new Luceo({ router: new PatternRouter() })
     const child = vi.fn(() => new Response('Unexpected forwarding'))
     register(app, '/mount/:id{[0-9]+}?', child)
 
@@ -197,8 +197,8 @@ describe.each([
   })
 
   it('Should apply parent authentication before a child with strict: false', async () => {
-    const app = new Hono({ strict: false })
-    const child = new Hono({ strict: false })
+    const app = new Luceo({ strict: false })
+    const child = new Luceo({ strict: false })
     const secret = vi.fn((c) => c.text('SECRET'))
     app.all('/mount/admin', (c) => c.text('Unauthorized', 401))
     child.get('/admin', secret)
@@ -216,7 +216,7 @@ describe.each([
   })
 
   it('Should preserve repeated trailing slashes with a strict parent', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     register(app, '/mount', (req) => new Response(getPath(req)))
 
     const res = await app.request('/mount/hello//')
@@ -224,8 +224,8 @@ describe.each([
     expect(await res.text()).toBe('/hello//')
   })
 
-  it('Should reject repeated slashes before calling a non-Hono child', async () => {
-    const app = new Hono({ strict: false })
+  it('Should reject repeated slashes before calling a non-Luceo child', async () => {
+    const app = new Luceo({ strict: false })
     const child = vi.fn(() => new Response('Unexpected forwarding'))
     register(app, '/mount', child)
 
@@ -241,7 +241,7 @@ describe.each([
     '/mount/./admin/secret',
     '/mount/public/..',
   ])('Should reject %s when the request URL is not normalized', async (input) => {
-    const app = new Hono()
+    const app = new Luceo()
     const child = vi.fn(() => new Response('Unexpected forwarding'))
     app.all('/mount/admin/*', (c) => c.text('Unauthorized', 401))
     register(app, '/mount', child)
@@ -255,7 +255,7 @@ describe.each([
   })
 
   it('Should not count a backslash as a trailing slash with a strict parent', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     register(app, '/mount', (req) => new Response(getPath(req)))
 
     const req = new Request('http://localhost/')
@@ -266,7 +266,7 @@ describe.each([
   })
 
   it('Should reject repeated slashes after a backslash with strict: false', async () => {
-    const app = new Hono({ strict: false })
+    const app = new Luceo({ strict: false })
     const child = vi.fn(() => new Response('Unexpected forwarding'))
     register(app, '/mount', child)
 
@@ -280,7 +280,7 @@ describe.each([
   it.each(['http://localhost?', 'http://localhost#', 'http://localhost\\'])(
     'Should reject the request URL authority %s',
     async (origin) => {
-      const app = new Hono()
+      const app = new Luceo()
       const child = vi.fn(() => new Response('Unexpected forwarding'))
       register(app, '/mount', child)
 
@@ -293,8 +293,8 @@ describe.each([
   )
 
   it('Should apply parent authentication when the authority hides repeated slashes', async () => {
-    const app = new Hono({ strict: false })
-    const child = new Hono({ strict: false })
+    const app = new Luceo({ strict: false })
+    const child = new Luceo({ strict: false })
     const secret = vi.fn((c) => c.text('SECRET'))
     app.all('/mount/admin', (c) => c.text('Unauthorized', 401))
     child.get('/admin', secret)
@@ -310,7 +310,7 @@ describe.each([
   it.each(['http://LOCALHOST:8000', 'http://[::1]:8000'])(
     'Should forward with the request URL authority %s',
     async (origin) => {
-      const app = new Hono()
+      const app = new Luceo()
       register(app, '/mount', (req) => new Response(getPath(req)))
 
       const req = new Request('http://localhost/')
@@ -322,7 +322,7 @@ describe.each([
   )
 
   it('Should reject dot segments left encoded by getPath', async () => {
-    const app = new Hono({ getPath: () => '/mount/public/%2e%2E/admin/secret' })
+    const app = new Luceo({ getPath: () => '/mount/public/%2e%2E/admin/secret' })
     const child = vi.fn(() => new Response('Unexpected forwarding'))
     register(app, '/mount', child)
 
@@ -334,7 +334,7 @@ describe.each([
   it.each(['/mount/.../x', '/mount/..x/.y', '/mount/x../y.'])(
     'Should forward %s unchanged',
     async (input) => {
-      const app = new Hono()
+      const app = new Luceo()
       register(app, '/mount', (req) => new Response(getPath(req)))
 
       const res = await app.request(input)
@@ -348,7 +348,7 @@ describe.each([
     [(req: Request) => new Request('http://localhost/custom', req), '/custom'],
   ] as const)('Should honor replaceRequest: %s', async (replaceRequest, expected) => {
     for (const path of ['/mount/../admin/secret', '/mount/%FF\\x']) {
-      const app = new Hono({ getPath: () => path })
+      const app = new Luceo({ getPath: () => path })
       register(app, '/mount', (req) => new Response(getPath(req)), replaceRequest)
 
       const res = await app.request('/input')
@@ -358,7 +358,7 @@ describe.each([
   })
 
   it('Should preserve the method, query, headers and body when rewriting the path', async () => {
-    const app = new Hono({ getPath: () => '/mount/rewritten' })
+    const app = new Luceo({ getPath: () => '/mount/rewritten' })
     register(app, '/mount', async (req) =>
       Response.json({
         path: getPath(req),
@@ -386,9 +386,9 @@ describe.each([
 })
 
 it.each([
-  ['mount()', (app: Hono, handler: ApplicationHandler) => app.all('/*', mount(handler))],
+  ['mount()', (app: Luceo, handler: ApplicationHandler) => app.all('/*', mount(handler))],
 ] as const)('%s should reject repeated slashes at the root mount', async (_name, register) => {
-  const app = new Hono({ strict: false })
+  const app = new Luceo({ strict: false })
   const child = vi.fn(() => new Response('Unexpected forwarding'))
   register(app, child)
 

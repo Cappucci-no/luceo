@@ -8,7 +8,7 @@ import { decodeBase64Url, encodeBase64Url } from '../../utils/encode'
 import { AlgorithmTypes } from './jwa'
 import type { AsymmetricAlgorithm, SignatureAlgorithm, SymmetricAlgorithm } from './jwa'
 import { signing, verifying } from './jws'
-import type { HonoJsonWebKey, SignatureKey } from './jws'
+import type { LuceoJsonWebKey, SignatureKey } from './jws'
 import {
   JwtAlgorithmMismatch,
   JwtAlgorithmNotAllowed,
@@ -216,7 +216,7 @@ const symmetricAlgorithms: SymmetricAlgorithm[] = [
 export const verifyWithJwks = async (
   token: string,
   options: {
-    keys?: HonoJsonWebKey[]
+    keys?: LuceoJsonWebKey[]
     jwks_uri?: string
     verification?: VerifyOptions
     allowedAlgorithms: readonly AsymmetricAlgorithm[]
@@ -259,7 +259,7 @@ export const verifyWithJwks = async (
       throw new Error('invalid JWKS response. "keys" field is not an array')
     }
     verifyKeys ??= []
-    verifyKeys.push(...(data.keys as HonoJsonWebKey[]))
+    verifyKeys.push(...(data.keys as LuceoJsonWebKey[]))
   } else if (!verifyKeys) {
     throw new Error('verifyWithJwks requires options for either "keys" or "jwks_uri" or both')
   }

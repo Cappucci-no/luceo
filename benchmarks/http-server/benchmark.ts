@@ -1,5 +1,5 @@
 /**
- * Hono HTTP Performance Benchmark
+ * Luceo HTTP Performance Benchmark
  *
  * Inspired by https://github.com/SaltyAom/bun-http-framework-benchmark
  *
@@ -31,13 +31,13 @@ const skipTests = process.argv.includes('--skip-tests')
 
 const SCRIPT_DIR = import.meta.dirname
 const TEMP_DIR = join(SCRIPT_DIR, '.benchmark-temp')
-const HONO_ROOT = join(SCRIPT_DIR, '../..')
+const LUCEO_ROOT = join(SCRIPT_DIR, '../..')
 
 // Test app template (embedded to avoid file dependency issues)
-const getAppTemplate = () => `import { Hono } from './src/index.ts'
+const getAppTemplate = () => `import { Luceo } from './src/index.ts'
 import { RegExpRouter } from './src/router/reg-exp-router/index.ts'
 
-const app = new Hono({ router: new RegExpRouter() })
+const app = new Luceo({ router: new RegExpRouter() })
 
 app
   .get('/', (c) => c.text('Hi'))
@@ -100,10 +100,10 @@ const buildVersion = async (version: string, name: string) => {
     // No build needed - use src directly
   } else {
     // Ensure we have the latest remote refs
-    await runCommand('git fetch origin', HONO_ROOT)
+    await runCommand('git fetch origin', LUCEO_ROOT)
 
     try {
-      const stashResult = await runCommand('git stash push -m "benchmark-temp"', HONO_ROOT)
+      const stashResult = await runCommand('git stash push -m "benchmark-temp"', LUCEO_ROOT)
       needsRestore = stashResult.stdout.includes('Saved working directory')
       if (needsRestore) {
         stashRef = 'stash@{0}'
@@ -112,14 +112,14 @@ const buildVersion = async (version: string, name: string) => {
       // No changes to stash
     }
 
-    await runCommand(`git checkout ${version}`, HONO_ROOT)
-    await runCommand('bun install --frozen-lockfile', HONO_ROOT)
+    await runCommand(`git checkout ${version}`, LUCEO_ROOT)
+    await runCommand('bun install --frozen-lockfile', LUCEO_ROOT)
     // No build needed - use src directly
   }
 
   const versionDir = join(TEMP_DIR, name)
   mkdirSync(versionDir, { recursive: true })
-  await runCommand(`cp -r ${HONO_ROOT}/src ${versionDir}/src`, process.cwd())
+  await runCommand(`cp -r ${LUCEO_ROOT}/src ${versionDir}/src`, process.cwd())
 
   const appPath = join(versionDir, 'app.ts')
   writeFileSync(appPath, getAppTemplate())
@@ -168,10 +168,10 @@ const buildVersion = async (version: string, name: string) => {
 
   // Restore git state
   if (version !== 'current' && needsRestore) {
-    await runCommand('git checkout -', HONO_ROOT)
-    await runCommand(`git stash pop ${stashRef}`, HONO_ROOT)
+    await runCommand('git checkout -', LUCEO_ROOT)
+    await runCommand(`git stash pop ${stashRef}`, LUCEO_ROOT)
   } else if (version !== 'current') {
-    await runCommand('git checkout -', HONO_ROOT)
+    await runCommand('git checkout -', LUCEO_ROOT)
   }
 
   return appPath
@@ -232,7 +232,7 @@ const runBenchmark = async (appPath: string, name: string) => {
 }
 
 const main = async () => {
-  console.log('🏁 Hono HTTP Benchmark')
+  console.log('🏁 Luceo HTTP Benchmark')
   console.log('======================')
   console.log(`Baseline: ${baseline}`)
   console.log(`Target: ${target}`)
@@ -270,7 +270,7 @@ const main = async () => {
     // Generate table data
     const rows = [
       {
-        framework: `hono (${baseline})`,
+        framework: `luceo (${baseline})`,
         runtime: 'bun',
         average: format(baselineResult.average),
         ping: format(baselineResult.ping),
@@ -278,7 +278,7 @@ const main = async () => {
         body: format(baselineResult.body),
       },
       {
-        framework: `hono (${target})`,
+        framework: `luceo (${target})`,
         runtime: 'bun',
         average: format(targetResult.average),
         ping: format(targetResult.ping),

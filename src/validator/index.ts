@@ -1,6 +1,6 @@
 /**
  * @module
- * Validator for Hono.
+ * Validator for Luceo.
  */
 
 export { validator } from './validator'

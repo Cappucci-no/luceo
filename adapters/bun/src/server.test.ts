@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { Context } from 'hono'
+import { Context } from 'luceo'
 import { getBunServer } from './server'
 
 describe('getBunServer', () => {

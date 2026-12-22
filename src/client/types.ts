@@ -1,5 +1,5 @@
-import type { Hono } from '../hono'
-import type { HonoBase } from '../hono-base'
+import type { Luceo } from '../luceo'
+import type { LuceoBase } from '../luceo-base'
 import type { METHODS, METHOD_NAME_ALL_LOWERCASE } from '../router'
 import type { Endpoint, ExtractSchema, KnownResponseFormat, ResponseFormat, Schema } from '../types'
 import type { StatusCode, SuccessStatusCode } from '../utils/http-status'
@@ -25,16 +25,16 @@ type ExpandAllMethod<S> = MethodNameAll extends keyof S
   ? { [M in StandardMethods]: S[MethodNameAll] } & Omit<S, MethodNameAll>
   : S
 
-type HonoRequest = (typeof Hono.prototype)['request']
+type LuceoRequest = (typeof Luceo.prototype)['request']
 
 export type BuildSearchParamsFn = (query: Record<string, string | string[]>) => URLSearchParams
 
 export type ClientRequestOptions<T = unknown> = {
-  fetch?: typeof fetch | HonoRequest
+  fetch?: typeof fetch | LuceoRequest
   webSocket?: (...args: ConstructorParameters<typeof WebSocket>) => WebSocket
   /**
    * Standard `RequestInit`, caution that this take highest priority
-   * and could be used to overwrite things that Hono sets for you, like `body | method | headers`.
+   * and could be used to overwrite things that Luceo sets for you, like `body | method | headers`.
    *
    * If you want to add some headers, use in `headers` instead of `init`
    */
@@ -93,7 +93,7 @@ export type ClientRequest<Prefix extends string, Path extends string, S extends 
       | undefined = undefined,
   >(
     arg?: Arg
-  ) => HonoURL<Prefix, Path, Arg>
+  ) => LuceoURL<Prefix, Path, Arg>
   $path: <
     const Arg extends
       | (S[keyof S] extends { input: infer R }
@@ -173,7 +173,7 @@ type BuildTypedURL<
   Arg,
 > = TypedURL<`${Protocol}:`, Host, Port, BuildPathname<P, Arg>, BuildSearch<Arg, 'query'>>
 
-type HonoURL<Prefix extends string, Path extends string, Arg> =
+type LuceoURL<Prefix extends string, Path extends string, Arg> =
   IsLiteral<Prefix> extends true
     ? TrimEndSlash<Prefix> extends `${infer Protocol}://${infer Rest}`
       ? Rest extends `${infer Hostname}/${infer P}`
@@ -309,7 +309,7 @@ type PathToChain<
       }
 
 export type Client<T, Prefix extends string> =
-  T extends HonoBase<any, infer S, any>
+  T extends LuceoBase<any, infer S, any>
     ? S extends Record<infer K, Schema>
       ? K extends string
         ? PathToChain<Prefix, K, S>
@@ -356,9 +356,9 @@ type ModSchema<D, Def extends GlobalResponseDefinition> = {
 }
 
 export type ApplyGlobalResponse<App, Def extends GlobalResponseDefinition> =
-  App extends HonoBase<infer E, infer _ extends Schema, infer B>
+  App extends LuceoBase<infer E, infer _ extends Schema, infer B>
     ? ModSchema<ExtractSchema<App>, Def> extends infer S extends Schema
-      ? Hono<E, S, B>
+      ? Luceo<E, S, B>
       : never
     : never
 
@@ -386,8 +386,8 @@ type PickSchema<D, U extends StatusCode> = {
  * ```
  */
 export type PickResponseByStatusCode<App, U extends StatusCode> =
-  App extends HonoBase<infer E, infer _ extends Schema, infer B>
+  App extends LuceoBase<infer E, infer _ extends Schema, infer B>
     ? PickSchema<ExtractSchema<App>, U> extends infer S extends Schema
-      ? Hono<E, S, B>
+      ? Luceo<E, S, B>
       : never
     : never

@@ -1,5 +1,5 @@
 import { assertEquals } from '@std/assert'
-import { Hono } from '../../src/hono.ts'
+import { Luceo } from '../../src/luceo.ts'
 import { basicAuth } from '../../src/middleware/basic-auth/index.ts'
 import { jwt } from '../../src/middleware/jwt/index.ts'
 
@@ -7,9 +7,9 @@ import { jwt } from '../../src/middleware/jwt/index.ts'
 // Because others are already tested well in Cloudflare Workers environment.
 
 Deno.test('Basic Auth Middleware', async () => {
-  const app = new Hono()
+  const app = new Luceo()
 
-  const username = 'hono'
+  const username = 'luceo'
   const password = 'ahotproject'
 
   app.use(
@@ -26,7 +26,7 @@ Deno.test('Basic Auth Middleware', async () => {
   assertEquals(res.status, 401)
   assertEquals(await res.text(), 'Unauthorized')
 
-  const credential = 'aG9ubzphaG90cHJvamVjdA=='
+  const credential = 'bHVjZW86YWhvdHByb2plY3Q='
 
   const req = new Request('http://localhost/auth/a')
   req.headers.set('Authorization', `Basic ${credential}`)
@@ -44,7 +44,7 @@ Deno.test('Basic Auth Middleware', async () => {
 })
 
 Deno.test('JSX middleware', async () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/', (c) => {
     return c.html(<h1>Hello</h1>)
   })
@@ -64,7 +64,7 @@ Deno.test('JSX middleware', async () => {
 })
 
 Deno.test('JWT Authentication middleware', async () => {
-  const app = new Hono<{ Variables: { 'x-foo': string } }>()
+  const app = new Luceo<{ Variables: { 'x-foo': string } }>()
   app.use('/*', async (c, next) => {
     await next()
     c.header('x-foo', c.get('x-foo') || '')

@@ -1,7 +1,7 @@
 import { pipeline } from 'node:stream/promises'
-import type { Hono } from 'hono'
-import type { Env, Schema } from 'hono/types'
-import { decodeBase64, encodeBase64 } from 'hono/utils/encode'
+import type { Luceo } from 'luceo'
+import type { Env, Schema } from 'luceo/types'
+import { decodeBase64, encodeBase64 } from 'luceo/utils/encode'
 import type {
   ALBRequestContext,
   ApiGatewayRequestContext,
@@ -148,7 +148,7 @@ export const streamHandle = <
   S extends Schema = {},
   BasePath extends string = '/',
 >(
-  app: Hono<E, S, BasePath>
+  app: Luceo<E, S, BasePath>
 ): Handler => {
   // @ts-expect-error awslambda is not a standard API
   return awslambda.streamifyResponse(
@@ -205,12 +205,12 @@ type HandleOptions = {
 }
 
 /**
- * Converts a Hono application to an AWS Lambda handler.
+ * Converts a Luceo application to an AWS Lambda handler.
  *
  * Accepts events from API Gateway (v1 and v2), Application Load Balancer (ALB),
  * and Lambda Function URLs.
  *
- * @param app - The Hono application instance
+ * @param app - The Luceo application instance
  * @param options - Optional configuration
  * @param options.isContentTypeBinary - A function to determine if the content type is binary.
  *                                      If not provided, the default function will be used.
@@ -218,10 +218,10 @@ type HandleOptions = {
  *
  * @example
  * ```js
- * import { Hono } from 'hono'
+ * import { Luceo } from 'luceo'
  * import { handle } from './index'
  *
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.get('/', (c) => c.text('Hello from Lambda'))
  * app.get('/json', (c) => c.json({ message: 'Hello JSON' }))
@@ -245,7 +245,7 @@ type HandleOptions = {
  * ```
  */
 export const handle = <E extends Env = Env, S extends Schema = {}, BasePath extends string = '/'>(
-  app: Hono<E, S, BasePath>,
+  app: Luceo<E, S, BasePath>,
   { isContentTypeBinary }: HandleOptions = { isContentTypeBinary: undefined }
 ): (<L extends LambdaEvent>(
   event: L,

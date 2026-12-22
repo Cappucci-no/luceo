@@ -3,7 +3,7 @@ import type { Env, HandlerResponse, Input, MiddlewareHandler } from '../../types
 /**
  * `defineMiddleware()` defines a middleware with the types.
  *
- * @see {@link https://hono.dev/docs/helpers/factory#definemiddleware}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/helpers/factory#definemiddleware}
  *
  * @example
  * ```ts
@@ -13,6 +13,10 @@ import type { Env, HandlerResponse, Input, MiddlewareHandler } from '../../types
  * })
  * ```
  */
+type DefinedMiddlewareResponse<R extends HandlerResponse<unknown> | void> = [R] extends [void]
+  ? Response
+  : Extract<R, HandlerResponse<unknown>>
+
 export const defineMiddleware = <
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   E extends Env = any,
@@ -21,5 +25,5 @@ export const defineMiddleware = <
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   R extends HandlerResponse<any> | void = void,
 >(
-  middleware: MiddlewareHandler<E, P, I, R extends void ? Response : R>
-): MiddlewareHandler<E, P, I, R extends void ? Response : R> => middleware
+  middleware: MiddlewareHandler<E, P, I, DefinedMiddlewareResponse<R>>
+): MiddlewareHandler<E, P, I, DefinedMiddlewareResponse<R>> => middleware

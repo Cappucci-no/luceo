@@ -9,7 +9,7 @@ import {
 } from './build/dts-plugins'
 
 const removeDtsPrivateFieldsPlugin: TsdownPluginOption = {
-  name: 'hono:remove-dts-private-fields',
+  name: 'luceo:remove-dts-private-fields',
   async renderChunk(code, id) {
     if (!id.fileName.endsWith('.d.ts')) {
       return
@@ -35,7 +35,7 @@ const removeDtsPrivateFieldsPlugin: TsdownPluginOption = {
 
 // JSDoc is kept in the .d.ts files, which editors read. Dropping it from the .js files makes the package smaller.
 const removeJsDocPlugin: TsdownPluginOption = {
-  name: 'hono:remove-jsdoc',
+  name: 'luceo:remove-jsdoc',
   async renderChunk(code, id) {
     if (!id.fileName.endsWith('.js')) {
       return
@@ -61,7 +61,7 @@ const removeJsDocPlugin: TsdownPluginOption = {
 }
 
 const validatePackageExportsPlugin: TsdownPluginOption = {
-  name: 'hono:validate-package-exports',
+  name: 'luceo:validate-package-exports',
   async buildStart() {
     const validateExports = (
       source: Record<string, unknown>,

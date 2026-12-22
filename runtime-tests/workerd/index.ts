@@ -1,9 +1,9 @@
 import { env, getRuntimeKey } from '../../src/helper/adapter'
-import { Hono } from '../../src/hono'
+import { Luceo } from '../../src/luceo'
 import { logger } from '../../src/middleware/logger'
 import { getColorEnabled } from '../../src/utils/color'
 
-const app = new Hono<{ Bindings: { NAME?: string; NO_COLOR?: boolean } }>()
+const app = new Luceo<{ Bindings: { NAME?: string; NO_COLOR?: boolean } }>()
 
 app.get('/', (c) => c.text(`Hello from ${getRuntimeKey()}`))
 

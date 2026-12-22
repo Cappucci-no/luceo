@@ -1,9 +1,9 @@
 import { getRouterName } from '../helper/dev'
-import { Hono } from './quick'
+import { Luceo } from './quick'
 
-describe('hono/quick preset', () => {
+describe('luceo/quick preset', () => {
   it('Should have SmartRouter + LinearRouter', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     expect(getRouterName(app)).toBe('SmartRouter + LinearRouter')
   })
 })
@@ -15,11 +15,11 @@ describe('Generics for Bindings and Variables', () => {
 
   it('Should not throw type errors', () => {
     // @ts-expect-error Bindings should extend object
-    new Hono<{
+    new Luceo<{
       Bindings: number
     }>()
 
-    const appWithInterface = new Hono<{
+    const appWithInterface = new Luceo<{
       Bindings: CloudflareBindings
     }>()
 
@@ -28,7 +28,7 @@ describe('Generics for Bindings and Variables', () => {
       return c.text('/')
     })
 
-    const appWithType = new Hono<{
+    const appWithType = new Luceo<{
       Bindings: {
         foo: string
       }
@@ -36,7 +36,7 @@ describe('Generics for Bindings and Variables', () => {
 
     appWithType.get('/', (c) => {
       expectTypeOf(c.env.foo).toMatchTypeOf<string>()
-      return c.text('Hello Hono!')
+      return c.text('Hello Luceo!')
     })
   })
 })

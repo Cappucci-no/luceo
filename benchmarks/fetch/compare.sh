@@ -14,7 +14,7 @@ REF=${1:-main}
 RUNTIME=${RUNTIME:-bun}
 ROUNDS=${ROUNDS:-3}
 ROOT=$(git rev-parse --show-toplevel)
-WT=$(mktemp -d)/hono-base
+WT=$(mktemp -d)/luceo-base
 RESULTS=$(mktemp)
 
 cleanup() {
@@ -26,7 +26,7 @@ trap cleanup EXIT
 git -C "$ROOT" worktree add --detach -q "$WT" "$REF"
 
 run_variant() { # <label> <src>
-  HONO_JSON=1 HONO_LABEL="$1" HONO_SRC="$2" $RUNTIME ./bench.mts >>"$RESULTS" 2>/dev/null
+  LUCEO_JSON=1 LUCEO_LABEL="$1" LUCEO_SRC="$2" $RUNTIME ./bench.mts >>"$RESULTS" 2>/dev/null
 }
 
 for ((i = 1; i <= ROUNDS; i++)); do

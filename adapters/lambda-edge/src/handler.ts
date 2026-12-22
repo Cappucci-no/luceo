@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
-import type { Hono } from 'hono'
-import { decodeBase64, encodeBase64 } from 'hono/utils/encode'
+import type { Luceo } from 'luceo'
+import { decodeBase64, encodeBase64 } from 'luceo/utils/encode'
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
@@ -114,7 +114,7 @@ const convertHeaders = (headers: Headers): CloudFrontHeaders => {
 
 export const handle = (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  app: Hono<any>
+  app: Luceo<any>
 ): ((
   event: CloudFrontEdgeEvent,
   context?: CloudFrontContext,

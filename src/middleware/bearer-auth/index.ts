@@ -1,10 +1,12 @@
 /**
  * @module
- * Bearer Auth Middleware for Hono.
+ * Bearer Auth Middleware for Luceo.
  */
 
 import type { Context } from '../../context'
 import { HTTPException } from '../../http-exception'
+import { isReply } from '../../reply'
+import type { AnyReply } from '../../reply'
 import type { Env, MiddlewareHandler } from '../../types'
 import { timingSafeEqual } from '../../utils/buffer'
 import type { StringHashFunction } from '../../utils/buffer'
@@ -14,7 +16,7 @@ const TOKEN_STRINGS = '[A-Za-z0-9._~+/-]+=*'
 const PREFIX = 'Bearer'
 const HEADER = 'Authorization'
 
-type MessageValue = string | object | Response
+type MessageValue = string | object | Response | AnyReply
 type MessageFunction = (c: Context) => MessageValue | Promise<MessageValue>
 type CustomizedErrorResponseOptions = {
   wwwAuthenticateHeader?: string | object | MessageFunction
@@ -44,9 +46,9 @@ type BearerAuthOptions<E extends Env = Env> =
     }
 
 /**
- * Bearer Auth Middleware for Hono.
+ * Bearer Auth Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/bearer-auth}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/bearer-auth}
  *
  * @template E - The environment type.
  * @param {BearerAuthOptions} options - The options for the bearer authentication middleware.
@@ -68,9 +70,9 @@ type BearerAuthOptions<E extends Env = Env> =
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
- * const token = 'honoishot'
+ * const token = 'luceoishot'
  *
  * app.use('/api/*', bearerAuth({ token }))
  *
@@ -118,14 +120,15 @@ export const bearerAuth = <E extends Env = Env>(
     }
     const responseMessage =
       typeof messageOption === 'function' ? await messageOption(c) : messageOption
-    if (responseMessage instanceof Response) {
-      const resHeaders = new Headers(responseMessage.headers)
+    if (responseMessage instanceof Response || isReply(responseMessage)) {
+      const response = isReply(responseMessage) ? responseMessage.toResponse() : responseMessage
+      const resHeaders = new Headers(response.headers)
       if (!resHeaders.has('WWW-Authenticate')) {
         resHeaders.set('WWW-Authenticate', headers['WWW-Authenticate'])
       }
-      throw new HTTPException(responseMessage.status as ContentfulStatusCode, {
-        res: new Response(responseMessage.body, {
-          status: responseMessage.status,
+      throw new HTTPException(response.status as ContentfulStatusCode, {
+        res: new Response(response.body, {
+          status: response.status,
           headers: resHeaders,
         }),
       })

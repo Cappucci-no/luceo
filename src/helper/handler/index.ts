@@ -1,6 +1,6 @@
 /**
  * @module
- * Handler Helper for Hono.
+ * Handler Helper for Luceo.
  */
 
 export { defineHandler } from './define-handler'

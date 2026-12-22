@@ -24,7 +24,7 @@ const DECLARATION_TYPES = new Set([
  * not reachable via the package exports (TS2883). The bundled dts emit does not add it.
  */
 export const appendExportEmptyToDts: TsdownPluginOption = {
-  name: 'hono:append-export-empty-to-dts',
+  name: 'luceo:append-export-empty-to-dts',
   async renderChunk(code, chunk) {
     if (!chunk.fileName.endsWith('.d.ts')) {
       return
@@ -81,11 +81,11 @@ const nameOf = (node: { type: string; name?: string; value?: string }): string =
  * declares the type (`./client/types.js`), as tsc emits.
  *
  * The bundled dts emit resolves every import to the declaring file, so a consumer who imports
- * `hono` no longer loads `client/index.d.ts`, and tsc cannot name `ClientRequest` as
- * `import("hono/client").ClientRequest` in the consumer's declaration emit (TS2883).
+ * `luceo` no longer loads `client/index.d.ts`, and tsc cannot name `ClientRequest` as
+ * `import("luceo/client").ClientRequest` in the consumer's declaration emit (TS2883).
  */
 export const keepBarrelImportsInDts: TsdownPluginOption = {
-  name: 'hono:keep-barrel-imports-in-dts',
+  name: 'luceo:keep-barrel-imports-in-dts',
   async renderChunk(code, chunk) {
     if (!chunk.fileName.endsWith('.d.ts') || !chunk.facadeModuleId) {
       return
@@ -174,11 +174,11 @@ export const keepBarrelImportsInDts: TsdownPluginOption = {
  * `'../../context.js'` for `'../../context'`.
  *
  * Under `moduleResolution: NodeNext` a consumer's tsc cannot resolve `'../../context'` in an ESM
- * package, so the augmentation does not reach `hono`. The source keeps `'../../context'` because Deno
+ * package, so the augmentation does not reach `luceo`. The source keeps `'../../context'` because Deno
  * cannot resolve `'../../context.js'` in `src`, where there is no `.js` file.
  */
 export const addExtensionToModuleAugmentationInDts: TsdownPluginOption = {
-  name: 'hono:add-extension-to-module-augmentation-in-dts',
+  name: 'luceo:add-extension-to-module-augmentation-in-dts',
   async renderChunk(code, chunk) {
     if (!chunk.fileName.endsWith('.d.ts') || !chunk.facadeModuleId) {
       return

@@ -1,6 +1,6 @@
 import { run, bench, group } from 'npm:mitata'
 import { findMyWayRouter } from './find-my-way.mts'
-import { regExpRouter, trieRouter, patternRouter } from './hono.mts'
+import { regExpRouter, trieRouter, patternRouter } from './luceo.mts'
 import { koaRouter } from './koa-router.mts'
 import { koaTreeRouter } from './koa-tree-router.mts'
 import { medleyRouter } from './medley-router.mts'

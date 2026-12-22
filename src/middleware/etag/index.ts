@@ -1,6 +1,6 @@
 /**
  * @module
- * ETag Middleware for Hono.
+ * ETag Middleware for Luceo.
  */
 
 import type { MiddlewareHandler } from '../../types'
@@ -53,9 +53,9 @@ function initializeGenerator(
 }
 
 /**
- * ETag Middleware for Hono.
+ * ETag Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/etag}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/etag}
  *
  * @param {ETagOptions} [options] - The options for the ETag middleware.
  * @param {boolean} [options.weak=false] - Define using or not using a weak validation. If true is set, then `W/` is added to the prefix of the value.
@@ -67,11 +67,11 @@ function initializeGenerator(
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use('/etag/*', etag())
  * app.get('/etag/abc', (c) => {
- *   return c.text('Hono is hot')
+ *   return c.text('Luceo is hot')
  * })
  * ```
  */

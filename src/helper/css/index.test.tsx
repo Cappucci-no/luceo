@@ -1,5 +1,5 @@
 /** @jsxImportSource ../../jsx */
-import { Hono } from '../../'
+import { Luceo } from '../../'
 import { html } from '../../helper/html'
 import type { JSXNode } from '../../jsx'
 import { isValidElement } from '../../jsx'
@@ -54,7 +54,7 @@ describe('CSS Helper', () => {
       const template = html`${Style()}
         <h1 class="${headerClass}">Hello!</h1>`
       expect(await toString(template)).toBe(
-        `<style id="hono-css">.css-2458908649{background-color:blue}</style>
+        `<style id="luceo-css">.css-2458908649{background-color:blue}</style>
         <h1 class="css-2458908649">Hello!</h1>`
       )
     })
@@ -66,7 +66,7 @@ describe('CSS Helper', () => {
       const template = html`${Style({ nonce: '1234' })}
         <h1 class="${headerClass}">Hello!</h1>`
       expect(await toString(template)).toBe(
-        `<style id="hono-css" nonce="1234">.css-2458908649{background-color:blue}</style>
+        `<style id="luceo-css" nonce="1234">.css-2458908649{background-color:blue}</style>
         <h1 class="css-2458908649">Hello!</h1>`
       )
     })
@@ -90,7 +90,7 @@ describe('CSS Helper', () => {
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">/* multi\nline */\nhtml{color:red}.css-1740067317{font-size:1rem}</style><h1 class="css-1740067317">Hello!</h1>'
+        '<style id="luceo-css">/* multi\nline */\nhtml{color:red}.css-1740067317{font-size:1rem}</style><h1 class="css-1740067317">Hello!</h1>'
       )
     })
   })
@@ -112,7 +112,7 @@ describe('CSS Helper', () => {
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-2395710522{border-radius:4px;background-color:blue;color:white}</style><h1 class="css-2395710522">Hello!</h1>'
+        '<style id="luceo-css">.css-2395710522{border-radius:4px;background-color:blue;color:white}</style><h1 class="css-2395710522">Hello!</h1>'
       )
     })
 
@@ -128,7 +128,7 @@ describe('CSS Helper', () => {
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-3467431616{border-radius:4px}</style><h1 class="css-3467431616 external-class">Hello!</h1>'
+        '<style id="luceo-css">.css-3467431616{border-radius:4px}</style><h1 class="css-3467431616 external-class">Hello!</h1>'
       )
     })
 
@@ -149,7 +149,7 @@ describe('CSS Helper', () => {
         </>
       )
       expect(await toString(template)).toBe(
-        '<style id="hono-css">.css-3358636561{border-radius:4px;color:white}</style><h1 class="css-3358636561 external-class external-class2">Hello!</h1>'
+        '<style id="luceo-css">.css-3358636561{border-radius:4px;color:white}</style><h1 class="css-3358636561 external-class external-class2">Hello!</h1>'
       )
     })
 
@@ -586,7 +586,7 @@ describe('CSS Helper', () => {
   })
 
   describe('with application', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     const headerClass = css`
       background-color: blue;
@@ -639,7 +639,7 @@ describe('CSS Helper', () => {
       const res = await app.request('http://localhost/sync')
       expect(res).not.toBeNull()
       expect(await res.text()).toBe(
-        '<style id="hono-css">.css-2458908649{background-color:blue}</style><h1 class="css-2458908649">Hello!</h1>'
+        '<style id="luceo-css">.css-2458908649{background-color:blue}</style><h1 class="css-2458908649">Hello!</h1>'
       )
     })
 
@@ -647,7 +647,7 @@ describe('CSS Helper', () => {
       const res = await app.request('http://localhost/stream')
       expect(res).not.toBeNull()
       expect(await res.text()).toBe(
-        `<style id="hono-css"></style><template id="H:0"></template><p>Loading...</p><!--/$--><script>document.querySelector('#hono-css').textContent+=".css-2458908649{background-color:blue}"</script><template data-hono-target="H:0"><h1 class="css-2458908649">Hello!</h1></template><script>
+        `<style id="luceo-css"></style><template id="H:0"></template><p>Loading...</p><!--/$--><script>document.querySelector('#luceo-css').textContent+=".css-2458908649{background-color:blue}"</script><template data-luceo-target="H:0"><h1 class="css-2458908649">Hello!</h1></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:0')
@@ -663,7 +663,7 @@ d.replaceWith(c.content)
       const res = await app.request('http://localhost/stream-with-nonce')
       expect(res).not.toBeNull()
       expect(await res.text()).toBe(
-        `<style id="hono-css" nonce="1234"></style><template id="H:1"></template><p>Loading...</p><!--/$--><script nonce="1234">document.querySelector('#hono-css').textContent+=".css-2458908649{background-color:blue}"</script><template data-hono-target="H:1"><h1 class="css-2458908649">Hello!</h1></template><script>
+        `<style id="luceo-css" nonce="1234"></style><template id="H:1"></template><p>Loading...</p><!--/$--><script nonce="1234">document.querySelector('#luceo-css').textContent+=".css-2458908649{background-color:blue}"</script><template data-luceo-target="H:1"><h1 class="css-2458908649">Hello!</h1></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:1')

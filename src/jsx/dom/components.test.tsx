@@ -3,7 +3,7 @@ import { JSDOM } from 'jsdom'
 import { ErrorBoundary as ErrorBoundaryDom, Suspense as SuspenseDom, render } from '.' // for dom
 import { ErrorBoundary as ErrorBoundaryCommon, Suspense as SuspenseCommon } from '..' // for common
 // run tests by old style jsx default
-// hono/jsx/jsx-runtime and hono/jsx/dom/jsx-runtime are tested in their respective settings
+// luceo/jsx/jsx-runtime and luceo/jsx/dom/jsx-runtime are tested in their respective settings
 import { use, useEffect, useState } from '../hooks'
 
 runner('Common', SuspenseCommon, ErrorBoundaryCommon)

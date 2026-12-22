@@ -1,5 +1,5 @@
-import { WSContext, defineWebSocketHelper } from 'hono/ws'
-import type { UpgradeWebSocket, WSEvents, WSReadyState } from 'hono/ws'
+import { WSContext, defineWebSocketHelper } from 'luceo/ws'
+import type { UpgradeWebSocket, WSEvents, WSReadyState } from 'luceo/ws'
 
 // Based on https://github.com/honojs/hono/issues/1153#issuecomment-1767321332
 export const upgradeWebSocket: UpgradeWebSocket<

@@ -1,6 +1,6 @@
 /**
  * @module
- * TrieRouter for Hono.
+ * TrieRouter for Luceo.
  */
 
 export { TrieRouter } from './router'

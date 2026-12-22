@@ -1,6 +1,6 @@
 /**
  * @module
- * Trailing Slash Middleware for Hono.
+ * Trailing Slash Middleware for Luceo.
  */
 
 import type { MiddlewareHandler } from '../../types'
@@ -17,16 +17,16 @@ type TrimTrailingSlashOptions = {
 }
 
 /**
- * Trailing Slash Middleware for Hono.
+ * Trailing Slash Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/trailing-slash}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/trailing-slash}
  *
  * @param {TrimTrailingSlashOptions} options - The options for the middleware.
  * @returns {MiddlewareHandler} The middleware handler function.
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(trimTrailingSlash())
  * app.get('/about/me/', (c) => c.text('With Trailing Slash'))
@@ -35,7 +35,7 @@ type TrimTrailingSlashOptions = {
  * @example
  * ```ts
  * // With alwaysRedirect option for wildcard routes
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(trimTrailingSlash({ alwaysRedirect: true }))
  * app.get('/my-path/*', (c) => c.text('Wildcard route'))
@@ -101,17 +101,17 @@ type AppendTrailingSlashOptions = {
 }
 
 /**
- * Append trailing slash middleware for Hono.
+ * Append trailing slash middleware for Luceo.
  * Append a trailing slash to the URL if it doesn't have one. For example, `/path/to/page` will be redirected to `/path/to/page/`.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/trailing-slash}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/trailing-slash}
  *
  * @param {AppendTrailingSlashOptions} options - The options for the middleware.
  * @returns {MiddlewareHandler} The middleware handler function.
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(appendTrailingSlash())
  * ```
@@ -119,7 +119,7 @@ type AppendTrailingSlashOptions = {
  * @example
  * ```ts
  * // With alwaysRedirect option for wildcard routes
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(appendTrailingSlash({ alwaysRedirect: true }))
  * app.get('/my-path/*', (c) => c.text('Wildcard route'))

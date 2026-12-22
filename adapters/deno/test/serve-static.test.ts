@@ -1,9 +1,9 @@
-import { Hono } from 'hono'
+import { Luceo } from 'luceo'
 import { serveStatic } from '../src/index.ts'
 import { assertEquals, assertMatch } from './assert.ts'
 
 Deno.test('Serve Static middleware', async () => {
-  const app = new Hono()
+  const app = new Luceo()
   let notFoundCalls = 0
   const onNotFound = () => {
     notFoundCalls++

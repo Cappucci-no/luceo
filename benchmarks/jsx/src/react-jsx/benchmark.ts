@@ -1,13 +1,13 @@
 import { Suite } from 'benchmark'
 import { parse } from 'node-html-parser'
-import { render as renderHono } from './hono'
+import { render as renderLuceo } from './luceo'
 import { render as renderNano } from './nano'
 import { render as renderPreact } from './preact'
 import { render as renderReact } from './react'
 
 const suite = new Suite()
 
-;[renderHono, renderReact, renderPreact, renderNano].forEach((render) => {
+;[renderLuceo, renderReact, renderPreact, renderNano].forEach((render) => {
   const html = render()
   const doc = parse(html)
   if (doc.querySelector('p#c').textContent !== '3\nc') {
@@ -16,8 +16,8 @@ const suite = new Suite()
 })
 
 suite
-  .add('Hono', () => {
-    renderHono()
+  .add('Luceo', () => {
+    renderLuceo()
   })
   .add('React', () => {
     renderReact()

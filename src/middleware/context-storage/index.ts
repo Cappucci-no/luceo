@@ -1,6 +1,6 @@
 /**
  * @module
- * Context Storage Middleware for Hono.
+ * Context Storage Middleware for Luceo.
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -10,9 +10,9 @@ import type { Env, MiddlewareHandler } from '../../types'
 const asyncLocalStorage = new AsyncLocalStorage<Context>()
 
 /**
- * Context Storage Middleware for Hono.
+ * Context Storage Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/context-storage}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/context-storage}
  *
  * @returns {MiddlewareHandler} The middleware handler function.
  *
@@ -24,12 +24,12 @@ const asyncLocalStorage = new AsyncLocalStorage<Context>()
  *   }
  * }
  *
- * const app = new Hono<Env>()
+ * const app = new Luceo<Env>()
  *
  * app.use(contextStorage())
  *
  * app.use(async (c, next) => {
- *   c.set('message', 'Hono is hot!!')
+ *   c.set('message', 'Luceo is hot!!')
  *   await next()
  * })
  *

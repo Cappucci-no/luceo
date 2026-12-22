@@ -1,11 +1,11 @@
 /**
  * @module
- * Factory Helper for Hono.
+ * Factory Helper for Luceo.
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Hono } from '../../hono'
-import type { HonoOptions } from '../../hono-base'
+import { Luceo } from '../../luceo'
+import type { LuceoOptions } from '../../luceo-base'
 import type {
   Env,
   H,
@@ -18,7 +18,11 @@ import { defineHandler } from '../handler/define-handler'
 import type { DefineHandler } from '../handler/define-handler'
 import { defineMiddleware } from '../handler/define-middleware'
 
-type InitApp<E extends Env = Env> = (app: Hono<E>) => void
+type InitApp<E extends Env = Env> = (app: Luceo<E>) => void
+
+type FactoryMiddlewareResponse<R extends HandlerResponse<unknown> | void> = [R] extends [void]
+  ? Response
+  : Extract<R, HandlerResponse<unknown>>
 
 export interface CreateHandlersInterface<E extends Env, P extends string> {
   <I extends Input = {}, R extends HandlerResponse<any> = any, E2 extends Env = E>(
@@ -334,18 +338,18 @@ export interface CreateHandlersInterface<E extends Env, P extends string> {
 
 export class Factory<E extends Env = Env, P extends string = string> {
   private initApp?: InitApp<E>
-  #defaultAppOptions?: HonoOptions<E>
+  #defaultAppOptions?: LuceoOptions<E>
 
-  constructor(init?: { initApp?: InitApp<E>; defaultAppOptions?: HonoOptions<E> }) {
+  constructor(init?: { initApp?: InitApp<E>; defaultAppOptions?: LuceoOptions<E> }) {
     this.initApp = init?.initApp
     this.#defaultAppOptions = init?.defaultAppOptions
   }
 
-  createApp = (options?: HonoOptions<E>): Hono<E> => {
-    const app = new Hono<E>(
+  createApp = (options?: LuceoOptions<E>): Luceo<E> => {
+    const app = new Luceo<E>(
       (options && this.#defaultAppOptions
         ? { ...this.#defaultAppOptions, ...options }
-        : (options ?? this.#defaultAppOptions)) as HonoOptions<E>
+        : (options ?? this.#defaultAppOptions)) as LuceoOptions<E>
     )
     if (this.initApp) {
       this.initApp(app)
@@ -354,8 +358,8 @@ export class Factory<E extends Env = Env, P extends string = string> {
   }
 
   defineMiddleware = <I extends Input = {}, R extends HandlerResponse<any> | void = void>(
-    middleware: MiddlewareHandler<E, P, I, R extends void ? Response : R>
-  ): MiddlewareHandler<E, P, I, R extends void ? Response : R> => middleware
+    middleware: MiddlewareHandler<E, P, I, FactoryMiddlewareResponse<R>>
+  ): MiddlewareHandler<E, P, I, FactoryMiddlewareResponse<R>> => middleware
 
   defineHandler: DefineHandler<E, P> = defineHandler
 
@@ -377,10 +381,10 @@ export class Factory<E extends Env = Env, P extends string = string> {
 
 export const createFactory = <E extends Env = Env, P extends string = string>(init?: {
   initApp?: InitApp<E>
-  defaultAppOptions?: HonoOptions<E>
+  defaultAppOptions?: LuceoOptions<E>
 }): Factory<E, P> => new Factory<E, P>(init)
 
 /**
- * @deprecated Use `defineMiddleware()` in `hono/handler` instead. It will be removed in the next major version.
+ * @deprecated Use `defineMiddleware()` in `luceo/handler` instead. It will be removed in the next major version.
  */
 export const createMiddleware = defineMiddleware

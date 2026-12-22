@@ -1,10 +1,11 @@
 /**
  * @module
- * Combine Middleware for Hono.
+ * Combine Middleware for Luceo.
  */
 
 import { compose } from '../../compose'
 import type { Context } from '../../context'
+import { isReply } from '../../reply'
 import { METHOD_NAME_ALL } from '../../router'
 import { TrieRouter } from '../../router/trie-router'
 import type { MiddlewareHandler, Next } from '../../types'
@@ -23,8 +24,8 @@ type Condition = (c: Context) => boolean
  *
  * @example
  * ```ts
- * import { some } from 'hono/combine'
- * import { bearerAuth } from 'hono/bearer-auth'
+ * import { some } from 'luceo/combine'
+ * import { bearerAuth } from 'luceo/bearer-auth'
  * import { myRateLimit } from '@/rate-limit'
  *
  * // If client has a valid token, then skip rate limiting.
@@ -54,7 +55,7 @@ export const some = (...middleware: (MiddlewareHandler | Condition)[]): Middlewa
           lastError = new Error('No successful middleware found')
           continue
         } else if (result && result !== true) {
-          response = result
+          response = isReply(result) ? result.toResponse() : (result as Response)
         }
         lastError = undefined
         break
@@ -84,8 +85,8 @@ export const some = (...middleware: (MiddlewareHandler | Condition)[]): Middlewa
  *
  * @example
  * ```ts
- * import { some, every } from 'hono/combine'
- * import { bearerAuth } from 'hono/bearer-auth'
+ * import { some, every } from 'luceo/combine'
+ * import { bearerAuth } from 'luceo/bearer-auth'
  * import { myCheckLocalNetwork } from '@/check-local-network'
  * import { myRateLimit } from '@/rate-limit'
  *
@@ -143,8 +144,8 @@ export const every = (...middleware: (MiddlewareHandler | Condition)[]): Middlew
  *
  * @example
  * ```ts
- * import { except } from 'hono/combine'
- * import { bearerAuth } from 'hono/bearer-auth'
+ * import { except } from 'luceo/combine'
+ * import { bearerAuth } from 'luceo/bearer-auth'
  *
  * // If client is accessing public API, then skip authentication.
  * // Otherwise, require a valid token.

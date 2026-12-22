@@ -1,6 +1,6 @@
 /**
  * @module
- * Netlify Adapter for Hono.
+ * Netlify Adapter for Luceo.
  */
 
 export * from './mod.ts'

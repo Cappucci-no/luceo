@@ -1,23 +1,23 @@
-# @hono/deno
+# @luceo/deno
 
-Deno adapter for [Hono](https://hono.dev).
+Deno adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
 
 ```sh
-deno add jsr:@hono/deno
+deno add jsr:@luceo/deno
 ```
 
-The package is also published to npm, so `deno add npm:@hono/deno` works too.
+The package is also published to npm, so `deno add npm:@luceo/deno` works too.
 
-## Migrating from `hono/deno`
+## Migrating from `luceo/deno`
 
 The exports are the same. Change the import path:
 
 ```diff
-- import { serveStatic } from 'hono/deno'
-+ import { serveStatic } from '@hono/deno'
+- import { serveStatic } from 'luceo/deno'
++ import { serveStatic } from '@luceo/deno'
 ```
 
-`hono/deno` is deprecated and will be removed in Hono v5.
+`luceo/deno` is deprecated and will be removed in Luceo v5.
 
 ## License
 

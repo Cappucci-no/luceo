@@ -1,6 +1,6 @@
 /**
  * @module
- * PatternRouter for Hono.
+ * PatternRouter for Luceo.
  */
 
 export { PatternRouter } from './router'

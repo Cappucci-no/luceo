@@ -1,6 +1,6 @@
 /**
  * @module
- * Basic Auth Middleware for Hono.
+ * Basic Auth Middleware for Luceo.
  */
 
 import type { Context } from '../../context'
@@ -30,9 +30,9 @@ type BasicAuthOptions =
     }
 
 /**
- * Basic Auth Middleware for Hono.
+ * Basic Auth Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/basic-auth}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/basic-auth}
  *
  * @param {BasicAuthOptions} options - The options for the basic authentication middleware.
  * @param {string} options.username - The username for authentication.
@@ -48,12 +48,12 @@ type BasicAuthOptions =
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(
  *   '/auth/*',
  *   basicAuth({
- *     username: 'hono',
+ *     username: 'luceo',
  *     password: 'ahotproject',
  *   })
  * )
@@ -69,7 +69,7 @@ type BasicAuthOptions =
  * app.use(
  *   '/auth/*',
  *   basicAuth({
- *     username: 'hono',
+ *     username: 'luceo',
  *     password: 'ahotproject',
  *     onAuthSuccess: (c, username) => {
  *       c.set('user', { name: username, role: 'admin' })

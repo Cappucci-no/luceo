@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import { cache } from '.'
 import type { ExecutionContext } from '../../context'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 // Mock
 type StoreMap = Map<string | Request, Response>
@@ -48,7 +48,7 @@ class Context implements ExecutionContext {
 }
 
 describe('Customizing Caching Keys', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const dynamicCacheName = 'dynamic-cache-name'
   app.use(
@@ -102,7 +102,7 @@ describe('Customizing Caching Keys', () => {
     await app.request('http://localhost/dynamic-cache-key/')
     const cache = await caches.open('my-app-v1')
     const response = await cache.match(
-      'http://localhost/.hono/cache?__hono_cache_key=dynamic-cache-key&__hono_cache_method=GET'
+      'http://localhost/.luceo/cache?__luceo_cache_key=dynamic-cache-key&__luceo_cache_method=GET'
     )
     expect(response).not.toBeNull()
   })
@@ -117,7 +117,7 @@ describe('Customizing Caching Keys', () => {
 })
 
 describe('Cache Middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   let count = 1
   // wait, because this is test.
@@ -384,7 +384,7 @@ describe('Cache Middleware', () => {
 
   it('Should not be enabled if caches is not defined', async () => {
     vi.stubGlobal('caches', undefined)
-    const app = new Hono()
+    const app = new Luceo()
     app.use(cache({ cacheName: 'my-app-v1', cacheControl: 'max-age=10' }))
     app.get('/', (c) => {
       return c.text('cached')
@@ -399,7 +399,7 @@ describe('Cache Middleware', () => {
   it('Should call onCacheNotAvailable when caches is not defined', async () => {
     vi.stubGlobal('caches', undefined)
     const spy = vi.fn()
-    const app = new Hono()
+    const app = new Luceo()
     app.use(cache({ cacheName: 'my-app-v1', onCacheNotAvailable: spy }))
     app.get('/', (c) => {
       return c.text('cached')
@@ -416,7 +416,7 @@ describe('Cache Middleware', () => {
   it('Should suppress default log when onCacheNotAvailable is false', async () => {
     vi.stubGlobal('caches', undefined)
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const app = new Hono()
+    const app = new Luceo()
     app.use(cache({ cacheName: 'my-app-v1', onCacheNotAvailable: false }))
     app.get('/', (c) => {
       return c.text('cached')
@@ -472,7 +472,7 @@ describe('Cache Skipping Logic', () => {
   })
 
   it('Should NOT cache response if Cache-Control contains "private"', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true }))
     app.get('/', (c) => {
       c.header('Cache-Control', 'private, max-age=3600')
@@ -486,7 +486,7 @@ describe('Cache Skipping Logic', () => {
   })
 
   it('Should NOT cache response if Cache-Control contains "no-store"', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true }))
     app.get('/', (c) => {
       c.header('Cache-Control', 'no-store')
@@ -498,7 +498,7 @@ describe('Cache Skipping Logic', () => {
   })
 
   it('Should NOT cache response if Cache-Control contains no-cache="Set-Cookie"', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true }))
     app.get('/', (c) => {
       c.header('Cache-Control', 'no-cache="Set-Cookie"')
@@ -510,7 +510,7 @@ describe('Cache Skipping Logic', () => {
   })
 
   it('Should NOT cache response if Set-Cookie header is present', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true }))
     app.get('/', (c) => {
       c.header('Set-Cookie', 'session=secret')
@@ -522,7 +522,7 @@ describe('Cache Skipping Logic', () => {
   })
 
   it('Should cache normal responses (Control Test)', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true }))
     app.get('/', (c) => {
       return c.text('response')
@@ -536,7 +536,7 @@ describe('Cache Skipping Logic', () => {
   it.each(['Accept-Language', 'Authorization', 'X-Tenant'])(
     'Should NOT cache response if Vary: %s is set',
     async (vary) => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('*', cache({ cacheName: 'skip-test', wait: true }))
       app.get('/', (c) => {
         c.header('Vary', vary)
@@ -550,7 +550,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should set configured Vary header and cache by the configured request header value', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let count = 0
     app.use('*', cache({ cacheName: 'skip-test', wait: true, vary: 'Accept' }))
     app.get('/', (c) => {
@@ -568,7 +568,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should store separate variants for different Accept-Language request values', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let count = 0
     app.use('*', cache({ cacheName: 'vary-language-test', wait: true, vary: 'Accept-Language' }))
     app.get('/', (c) => {
@@ -607,7 +607,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should keep missing and present Vary request header values in separate variants', async () => {
     stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let count = 0
     app.use('*', cache({ cacheName: 'vary-missing-test', wait: true, vary: 'Accept-Language' }))
     app.get('/', (c) => {
@@ -637,7 +637,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should store separate variants using multiple configured request headers', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let count = 0
     app.use(
       '*',
@@ -694,7 +694,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should store when the handler Vary header is covered by configured Vary headers', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'vary-covered-test', wait: true, vary: 'Accept-Language' }))
     app.get('/', (c) => {
       c.header('Vary', 'Accept-Language')
@@ -706,7 +706,7 @@ describe('Cache Skipping Logic', () => {
   })
 
   it('Should not store when the handler adds Vary headers not covered by configured Vary headers', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true, vary: 'Accept-Language' }))
     app.get('/', (c) => {
       c.header('Vary', 'Accept-Language, Cookie')
@@ -718,7 +718,7 @@ describe('Cache Skipping Logic', () => {
   })
 
   it('Should not store Vary: * responses even when Vary headers are configured', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true, vary: 'Accept-Language' }))
     app.get('/', (c) => {
       c.header('Vary', '*')
@@ -730,7 +730,7 @@ describe('Cache Skipping Logic', () => {
   })
 
   it('Should bypass cache for Authorization requests', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true, cacheControl: 'max-age=10' }))
     app.get('/', (c) => {
       return c.text('fresh')
@@ -748,7 +748,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should cache request URLs containing a fragment', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let requestCount = 0
     app.use('*', cache({ cacheName: 'fragment-request-test', wait: true }))
     app.get('/', (c) => {
@@ -761,13 +761,13 @@ describe('Cache Skipping Logic', () => {
     expect(requestCount).toBe(1)
     expect(mockCache.put).toHaveBeenCalledOnce()
     expect(mockCache.put.mock.calls[0][0]).toBe(
-      'http://localhost/.hono/cache?__hono_cache_key=http%3A%2F%2Flocalhost%2F%23%3Fname%3Dprobe&__hono_cache_method=GET'
+      'http://localhost/.luceo/cache?__luceo_cache_key=http%3A%2F%2Flocalhost%2F%23%3Fname%3Dprobe&__luceo_cache_method=GET'
     )
   })
 
   it('Should cache QUERY responses without consuming the handler request body', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let queryCount = 0
     app.use('*', cache({ cacheName: 'query-test', wait: true, cacheControl: 'max-age=10' }))
     app.on('QUERY', '/resource', async (c) => {
@@ -780,13 +780,13 @@ describe('Cache Skipping Logic', () => {
       app.request('/resource', {
         method: 'QUERY',
         headers: { 'Content-Type': 'application/json' },
-        body: '{"query":"hono"}',
+        body: '{"query":"luceo"}',
       })
 
     await request()
     const res = await request()
 
-    expect(await res.text()).toBe('{"query":"hono"}')
+    expect(await res.text()).toBe('{"query":"luceo"}')
     expect(res.headers.get('X-Count')).toBe('1')
     expect(res.headers.get('Cache-Control')).toBe('max-age=10')
     expect(mockCache.put).toHaveBeenCalledOnce()
@@ -794,7 +794,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should bypass QUERY caching when the measured body exceeds the configured limit', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let queryCount = 0
     app.use('*', cache({ cacheName: 'query-body-limit-test', wait: true, maxQueryBodySize: 4 }))
     app.on('QUERY', '/resource', async (c) => {
@@ -833,7 +833,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should cache QUERY requests at the configured body size limit', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let queryCount = 0
     app.use(
       '*',
@@ -862,7 +862,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should keep QUERY request content and Content-Type in separate cache variants', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let queryCount = 0
     app.use(
       '*',
@@ -896,7 +896,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should keep GET and QUERY responses in separate cache entries', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'method-test', wait: true }))
     app.get('/resource', (c) => c.text('get response'))
     app.on('QUERY', '/resource', (c) => c.text('query response'))
@@ -921,7 +921,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should not let a GET URL alias an internally generated QUERY cache key', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', cache({ cacheName: 'method-collision-test', wait: true }))
     app.get('/resource', (c) => c.text('get response'))
     app.get('*', (c) => c.text('get response'))
@@ -948,7 +948,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should not resolve a custom cache key as a request URL', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '/resource',
       cache({
@@ -968,7 +968,7 @@ describe('Cache Skipping Logic', () => {
 
   it('Should preserve fragments in custom cache keys', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let requestCount = 0
     app.use(
       '/report',
@@ -992,14 +992,14 @@ describe('Cache Skipping Logic', () => {
     expect(requestCount).toBe(2)
     expect(mockCache.put).toHaveBeenCalledTimes(2)
     expect(mockCache.put.mock.calls.map(([key]) => key)).toEqual([
-      'http://localhost/.hono/cache?__hono_cache_key=%2Freport%23acme&__hono_cache_method=GET',
-      'http://localhost/.hono/cache?__hono_cache_key=%2Freport%23globex&__hono_cache_method=GET',
+      'http://localhost/.luceo/cache?__luceo_cache_key=%2Freport%23acme&__luceo_cache_method=GET',
+      'http://localhost/.luceo/cache?__luceo_cache_key=%2Freport%23globex&__luceo_cache_method=GET',
     ])
   })
 
   it('Should keep QUERY digest and vary values with a fragmented custom cache key', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let queryCount = 0
     app.use(
       '*',
@@ -1036,7 +1036,7 @@ describe('Cache Skipping Logic', () => {
 
     try {
       const { mockCache } = stubStoreBackedCache()
-      const app = new Hono()
+      const app = new Luceo()
       let queryCount = 0
       let getCount = 0
       const onCacheNotAvailable = vi.fn()
@@ -1089,7 +1089,7 @@ describe('Cache Skipping Logic', () => {
   })
 
   it('Should bypass QUERY caching when the request content cannot be read', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     let queryCount = 0
     app.use('*', async (c, next) => {
       await c.req.raw.text()
@@ -1118,10 +1118,10 @@ describe('Cache Skipping Logic', () => {
 
   it('Should cache QUERY after the body was read directly as FormData', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let queryCount = 0
     app.use('*', async (c, next) => {
-      expect((await c.req.formData()).get('query')).toBe('hono')
+      expect((await c.req.formData()).get('query')).toBe('luceo')
       await next()
     })
     app.use('*', cache({ cacheName: 'query-cached-form-data-test', wait: true }))
@@ -1132,17 +1132,17 @@ describe('Cache Skipping Logic', () => {
     })
 
     const body = [
-      '--hono-boundary',
+      '--luceo-boundary',
       'Content-Disposition: form-data; name="query"',
       '',
-      'hono',
-      '--hono-boundary--',
+      'luceo',
+      '--luceo-boundary--',
       '',
     ].join('\r\n')
     const request = () =>
       app.request('/resource', {
         method: 'QUERY',
-        headers: { 'Content-Type': 'multipart/form-data; boundary=hono-boundary' },
+        headers: { 'Content-Type': 'multipart/form-data; boundary=luceo-boundary' },
         body,
       })
 
@@ -1153,9 +1153,9 @@ describe('Cache Skipping Logic', () => {
     expect(mockCache.put).toHaveBeenCalledOnce()
   })
 
-  it('Should cache QUERY after the body was read through HonoRequest', async () => {
+  it('Should cache QUERY after the body was read through LuceoRequest', async () => {
     const { mockCache } = stubStoreBackedCache()
-    const app = new Hono()
+    const app = new Luceo()
     let queryCount = 0
     app.use('*', async (c, next) => {
       expect(await c.req.text()).toBe('{}')
@@ -1184,7 +1184,7 @@ describe('Cache Skipping Logic', () => {
   })
 
   it('Should not use or store cache for POST requests', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     let postCount = 0
     app.use('*', cache({ cacheName: 'skip-test', wait: true, cacheControl: 'max-age=10' }))
     app.get('/resource', (c) => {

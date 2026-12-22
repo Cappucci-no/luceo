@@ -1,4 +1,4 @@
-import type { Hono } from '../../hono'
+import type { Luceo } from '../../luceo'
 import { METHOD_NAME_ALL } from '../../router'
 import type { Env, RouterRoute } from '../../types'
 import { findTargetHandler, isMiddleware } from '../../utils/handler'
@@ -64,9 +64,9 @@ interface FilterStaticGenerateRouteData {
 }
 
 export const filterStaticGenerateRoutes = <E extends Env>(
-  hono: Hono<E>
+  luceo: Luceo<E>
 ): FilterStaticGenerateRouteData[] => {
-  return hono.routes.reduce((acc, { method, handler, path }: RouterRoute) => {
+  return luceo.routes.reduce((acc, { method, handler, path }: RouterRoute) => {
     const targetHandler = findTargetHandler(handler)
     if (['GET', METHOD_NAME_ALL].includes(method) && !isMiddleware(targetHandler)) {
       acc.push({ path })

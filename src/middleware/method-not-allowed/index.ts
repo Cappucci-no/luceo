@@ -1,11 +1,12 @@
 /**
  * @module
- * Method Not Allowed Middleware for Hono.
+ * Method Not Allowed Middleware for Luceo.
  */
 
 import type { Context } from '../../context'
 import { basePath, matchedRoutes } from '../../helper/route'
-import type { Hono } from '../../hono'
+import type { Luceo } from '../../luceo'
+import type { AnyReply } from '../../reply'
 import { METHOD_NAME_ALL } from '../../router'
 import { TrieRouter } from '../../router/trie-router'
 import type { Env, MiddlewareHandler } from '../../types'
@@ -13,28 +14,28 @@ import type { Env, MiddlewareHandler } from '../../types'
 type MethodNotAllowedHandler<E extends Env> = (
   c: Context<E>,
   allowedMethods: string[]
-) => Response | Promise<Response>
+) => Response | AnyReply | Promise<Response | AnyReply>
 
 type MethodNotAllowedOptions<E extends Env> = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  app: Hono<E, any, any>
+  app: Luceo<E, any, any>
   onMethodNotAllowed?: MethodNotAllowedHandler<E>
 }
 
 /**
- * Method Not Allowed Middleware for Hono.
+ * Method Not Allowed Middleware for Luceo.
  *
  * Returns a `405 Method Not Allowed` response with an `Allow` header when the request path
  * matches a registered route but the request method is not supported.
  *
  * @param {MethodNotAllowedOptions} options - The options for the middleware.
- * @param {Hono} options.app - The Hono instance used by the application.
+ * @param {Luceo} options.app - The Luceo instance used by the application.
  * @param {MethodNotAllowedHandler} [options.onMethodNotAllowed] - Generates the response, including its `Allow` header.
  * @returns {MiddlewareHandler} The middleware handler function.
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(methodNotAllowed({ app }))
  *
@@ -77,7 +78,7 @@ export const methodNotAllowed = <E extends Env = Env>(
       const methodsByPath = new Map<string, Set<string>>()
 
       for (const route of options.app.routes) {
-        // Hono does not distinguish middleware registered with `app.use()` from handlers
+        // Luceo does not distinguish middleware registered with `app.use()` from handlers
         // registered with `app.all()`, so `ALL` routes cannot contribute to the Allow header.
         if (route.method === METHOD_NAME_ALL || route.method === 'HEAD') {
           continue
@@ -86,7 +87,7 @@ export const methodNotAllowed = <E extends Env = Env>(
         const methods = methodsByPath.get(route.path) ?? new Set<string>()
         methods.add(route.method)
 
-        // Hono dispatches HEAD requests to GET routes.
+        // Luceo dispatches HEAD requests to GET routes.
         if (route.method === 'GET') {
           methods.add('HEAD')
         }

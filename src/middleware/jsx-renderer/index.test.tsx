@@ -2,9 +2,9 @@
 import { expectTypeOf } from 'vitest'
 import { jsxRenderer, useRequestContext } from '.'
 import { html } from '../../helper/html'
-import { Hono } from '../../hono'
 import type { FC } from '../../jsx'
 import { Suspense } from '../../jsx/streaming'
+import { Luceo } from '../../luceo'
 
 const RequestUrl: FC = () => {
   const c = useRequestContext()
@@ -13,7 +13,7 @@ const RequestUrl: FC = () => {
 
 describe('JSX renderer', () => {
   it('basic', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '*',
       jsxRenderer(({ children, title }) => (
@@ -32,7 +32,7 @@ describe('JSX renderer', () => {
       )
     )
 
-    const app2 = new Hono()
+    const app2 = new Luceo()
     app2.use(
       '*',
       jsxRenderer(({ children }) => <div class='nested'>{children}</div>)
@@ -56,7 +56,7 @@ describe('JSX renderer', () => {
   })
 
   it('accepts an array result', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(jsxRenderer(({ children }) => [<header>Header</header>, <main>{children}</main>]))
     app.get('/', (c) => c.render(<h1>Hello</h1>, { title: 'Hello' }))
 
@@ -72,7 +72,7 @@ describe('JSX renderer', () => {
   })
 
   it('Should get the context object as a 2nd arg', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       jsxRenderer(
         ({ children }, c) => {
@@ -95,7 +95,7 @@ describe('JSX renderer', () => {
   })
 
   it('nested layout with Layout', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '*',
       jsxRenderer(({ children, title, Layout }) => (
@@ -108,7 +108,7 @@ describe('JSX renderer', () => {
       ))
     )
 
-    const app2 = new Hono()
+    const app2 = new Luceo()
     app2.use(
       '*',
       jsxRenderer(({ children, Layout, title }) => (
@@ -119,7 +119,7 @@ describe('JSX renderer', () => {
     )
     app2.get('/', (c) => c.render(<h1>http://localhost/nested</h1>, { title: 'Nested' }))
 
-    const app3 = new Hono()
+    const app3 = new Luceo()
     app3.use(
       '*',
       jsxRenderer(({ children, Layout, title }) => (
@@ -149,7 +149,7 @@ describe('JSX renderer', () => {
   })
 
   it('Should return a default doctype', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '*',
       jsxRenderer(
@@ -171,7 +171,7 @@ describe('JSX renderer', () => {
   })
 
   it('Should return a non includes doctype', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '*',
       jsxRenderer(
@@ -193,7 +193,7 @@ describe('JSX renderer', () => {
   })
 
   it('Should return a custom doctype', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '*',
       jsxRenderer(
@@ -220,7 +220,7 @@ describe('JSX renderer', () => {
   })
 
   it('Should return as streaming content with default headers', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '*',
       jsxRenderer(
@@ -249,7 +249,7 @@ describe('JSX renderer', () => {
         { title: 'Title' }
       )
     )
-    const res = await app.request('/?name=Hono')
+    const res = await app.request('/?name=Luceo')
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
     expect(res.headers.get('Transfer-Encoding')).toEqual('chunked')
@@ -272,7 +272,7 @@ describe('JSX renderer', () => {
     }
     expect(chunk).toEqual([
       '<!DOCTYPE html><html><body><template id="H:0"></template><p>Loading...</p><!--/$--></body></html>',
-      `<template data-hono-target="H:0"><p>Hello Hono!</p></template><script>
+      `<template data-luceo-target="H:0"><p>Hello Luceo!</p></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:0')
@@ -287,7 +287,7 @@ d.replaceWith(c.content)
   // this test relies upon 'Should return as streaming content with default headers'
   // this should be refactored to prevent tests depending on each other
   it('Should return as streaming content with custom headers', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '*',
       jsxRenderer(
@@ -319,7 +319,7 @@ d.replaceWith(c.content)
         { title: 'Title' }
       )
     )
-    const res = await app.request('/?name=Hono')
+    const res = await app.request('/?name=Luceo')
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
     expect(res.headers.get('Transfer-Encoding')).toEqual('chunked')
@@ -341,7 +341,7 @@ d.replaceWith(c.content)
     }
     expect(chunk).toEqual([
       '<!DOCTYPE html><html><body><template id="H:1"></template><p>Loading...</p><!--/$--></body></html>',
-      `<template data-hono-target="H:1"><p>Hello Hono again!</p></template><script>
+      `<template data-luceo-target="H:1"><p>Hello Luceo again!</p></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:1')
@@ -354,7 +354,7 @@ d.replaceWith(c.content)
   })
 
   it('Should return as streaming content with headers added in a handler', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(jsxRenderer(async ({ children }) => <div>{children}</div>, { stream: true }))
     app.get('/', (c) => {
       c.header('X-Message-Set', 'Hello')
@@ -392,7 +392,7 @@ d.replaceWith(c.content)
       return html`${c.env.bar}`
     }
 
-    const app = new Hono<JSXRendererEnv>()
+    const app = new Luceo<JSXRendererEnv>()
     app.use('*', jsxRenderer())
     app.get('/', (c) => {
       c.set('foo', 'fooValue')
@@ -415,7 +415,7 @@ d.replaceWith(c.content)
   })
 
   it('Should return a resolved content', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(jsxRenderer(async ({ children }) => <div>{children}</div>))
     app.get('/', (c) => c.render('Hi', { title: 'Hi' }))
     const res = await app.request('/')
@@ -424,8 +424,8 @@ d.replaceWith(c.content)
   })
 
   it('Should accept function-based options', async () => {
-    type Env = { Bindings: { HONO_STREAMING?: boolean } }
-    const app = new Hono<Env>()
+    type Env = { Bindings: { LUCEO_STREAMING?: boolean } }
+    const app = new Luceo<Env>()
 
     const Component = async () => {
       return <div>Component</div>
@@ -442,8 +442,8 @@ d.replaceWith(c.content)
           )
         },
         (c) => {
-          expectTypeOf(c.env?.HONO_STREAMING).toEqualTypeOf<boolean | undefined>()
-          return { docType: true, stream: c.env?.HONO_STREAMING ?? true }
+          expectTypeOf(c.env?.LUCEO_STREAMING).toEqualTypeOf<boolean | undefined>()
+          return { docType: true, stream: c.env?.LUCEO_STREAMING ?? true }
         }
       )
     )
@@ -467,7 +467,7 @@ d.replaceWith(c.content)
     expect(textStream).toContain('<script')
     expect(textStream).toContain('loading...')
 
-    const resNotStream = await app.request('/', undefined, { HONO_STREAMING: false })
+    const resNotStream = await app.request('/', undefined, { LUCEO_STREAMING: false })
     expect(resNotStream.status).toBe(200)
     expect(resNotStream.headers.get('Transfer-Encoding')).toBeNull()
     const textNotStream = await resNotStream.text()
@@ -481,7 +481,7 @@ d.replaceWith(c.content)
 
   describe('keep context status', async () => {
     it('Should keep context status', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use(
         '*',
         jsxRenderer(({ children }) => {
@@ -503,7 +503,7 @@ d.replaceWith(c.content)
     })
 
     it('Should keep context status with stream option', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use(
         '*',
         jsxRenderer(

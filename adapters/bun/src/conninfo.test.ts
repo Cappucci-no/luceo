@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { Context } from 'hono'
-import type { AddressType } from 'hono/conninfo'
+import { Context } from 'luceo'
+import type { AddressType } from 'luceo/conninfo'
 import { getConnInfo } from './conninfo'
 
 const createRandomBunServer = ({

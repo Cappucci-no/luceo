@@ -1,6 +1,6 @@
 /**
  * @module
- * The HTTP Client for Hono.
+ * The HTTP Client for Luceo.
  */
 
 export { hc } from './client'

@@ -1,6 +1,6 @@
 /**
  * @module
- * Cloudflare Workers Adapter for Hono.
+ * Cloudflare Workers Adapter for Luceo.
  */
 
 export { serveStatic } from './serve-static-module'

@@ -2,7 +2,7 @@
 import { expectTypeOf } from 'vitest'
 import { hc } from '../../client'
 import type { ClientRequest } from '../../client/types'
-import { Hono } from '../../index'
+import { Luceo } from '../../index'
 import type { Env, ExtractSchema, H, MiddlewareHandler, ToSchema, TypedResponse } from '../../types'
 import type { ContentfulStatusCode } from '../../utils/http-status'
 import type { Equal, Expect } from '../../utils/types'
@@ -11,7 +11,7 @@ import { createFactory, createMiddleware } from './index'
 
 describe('createMiddleware', () => {
   type Env = { Variables: { foo: string } }
-  const app = new Hono()
+  const app = new Luceo()
 
   const mw = (message: string) =>
     createMiddleware<Env>(async (c, next) => {
@@ -47,7 +47,7 @@ describe('createMiddleware', () => {
       MY_VAR: string
     }
 
-    const app = new Hono<{ Bindings: Bindings }>()
+    const app = new Luceo<{ Bindings: Bindings }>()
 
     app.get(
       '/',
@@ -82,7 +82,7 @@ describe('createHandler', () => {
 
   describe('Basic', () => {
     const factory = createFactory()
-    const app = new Hono()
+    const app = new Luceo()
 
     const handlersA = factory.createHandlers((c) => {
       return c.text('A')
@@ -130,7 +130,7 @@ describe('createHandler', () => {
     type Env = { Variables: { foo: string } }
 
     const factory = createFactory<Env>()
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
 
     const handlers = factory.createHandlers(
       validator('query', () => {
@@ -146,7 +146,7 @@ describe('createHandler', () => {
     )
     const routes = app.get('/posts', ...handlers)
 
-    type Expected = Hono<
+    type Expected = Luceo<
       Env,
       ToSchema<
         'get',
@@ -178,7 +178,7 @@ describe('createHandler', () => {
     type Env = { Variables: { foo: string } }
 
     const factory = createFactory<Env>()
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
 
     const handlers = factory.createHandlers(
       validator('header', () => {
@@ -206,7 +206,7 @@ describe('createHandler', () => {
     )
     const routes = app.get('/posts', ...handlers)
 
-    type Expected = Hono<
+    type Expected = Luceo<
       Env,
       ToSchema<
         'get',
@@ -406,7 +406,7 @@ describe('createFactory', () => {
         await next()
       })
 
-      const routes = new Hono().use('*', middleware)
+      const routes = new Luceo().use('*', middleware)
       type Actual = ExtractSchema<typeof routes>
       type Expected = {}
       type verify = Expect<Equal<Expected, Actual>>

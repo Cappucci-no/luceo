@@ -1,7 +1,7 @@
 import { assertEquals } from '@std/assert'
 import { Context } from '../../src/context.ts'
 import { env, getRuntimeKey } from '../../src/helper/adapter/index.ts'
-import { Hono } from '../../src/hono.ts'
+import { Luceo } from '../../src/luceo.ts'
 
 // Test just only minimal patterns.
 // Because others are tested well in Cloudflare Workers environment already.
@@ -9,7 +9,7 @@ import { Hono } from '../../src/hono.ts'
 Deno.env.set('NAME', 'Deno')
 
 Deno.test('Hello World', async () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/:foo', (c) => {
     c.header('x-param', c.req.param('foo'))
     c.header('x-query', c.req.query('q') || '')

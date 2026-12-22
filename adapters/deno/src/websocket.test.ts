@@ -1,12 +1,12 @@
-import { Context, Hono } from 'hono'
+import { Context, Luceo } from 'luceo'
 import { upgradeWebSocket } from './websocket.ts'
 
 globalThis.Deno = {} as typeof Deno
 
 describe('WebSockets', () => {
-  let app: Hono
+  let app: Luceo
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
   })
 
   it('Should receive data is valid', async () => {

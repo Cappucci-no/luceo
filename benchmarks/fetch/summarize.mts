@@ -1,4 +1,4 @@
-// Summarize NDJSON results produced by `HONO_JSON=1 bench.mts`.
+// Summarize NDJSON results produced by `LUCEO_JSON=1 bench.mts`.
 // Usage: bun summarize.mts <results.ndjson> <base-label>
 import { readFileSync } from 'node:fs'
 

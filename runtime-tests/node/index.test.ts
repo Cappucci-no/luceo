@@ -1,8 +1,8 @@
 import { once } from 'node:events'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { createAdaptorServer, serve } from '@hono/node-server'
-import { Hono } from '../../src'
+import { createAdaptorServer, serve } from '@luceo/node-server'
+import { Luceo } from '../../src'
 import { Context } from '../../src/context'
 import { env, getRuntimeKey } from '../../src/helper/adapter'
 import { stream, streamSSE } from '../../src/helper/streaming'
@@ -14,7 +14,7 @@ import { jwt } from '../../src/middleware/jwt'
 // See <https://github.com/honojs/node-server> for more tests and information.
 
 describe('Basic', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   app.get('/', (c) => {
     return c.text('Hello! Node.js!')
@@ -47,10 +47,10 @@ describe('Environment Variables', () => {
 })
 
 describe('Basic Auth Middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
-  const username = 'hono-user-a'
-  const password = 'hono-password-a'
+  const username = 'luceo-user-a'
+  const password = 'luceo-password-a'
   app.use(
     '/auth/*',
     basicAuth({
@@ -70,7 +70,7 @@ describe('Basic Auth Middleware', () => {
   })
 
   it('Should authorize, return 200 Response', async () => {
-    const credential = 'aG9uby11c2VyLWE6aG9uby1wYXNzd29yZC1h'
+    const credential = 'bHVjZW8tdXNlci1hOmx1Y2VvLXBhc3N3b3JkLWE='
     const res = await agent.get('/auth/a', { headers: { Authorization: `Basic ${credential}` } })
     expect(res.status).toBe(200)
     await expect(res.text()).resolves.toBe('auth')
@@ -78,7 +78,7 @@ describe('Basic Auth Middleware', () => {
 })
 
 describe('JWT Auth Middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   app.use('/jwt/*', jwt({ secret: 'a-secret', alg: 'HS256' }))
   app.get('/jwt/a', (c) => c.text('auth'))
@@ -101,7 +101,7 @@ describe('JWT Auth Middleware', () => {
 })
 
 describe('stream', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   let aborted = false
 
@@ -154,7 +154,7 @@ describe('stream', () => {
 })
 
 describe('streamSSE', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   let aborted = false
 
@@ -209,7 +209,7 @@ describe('streamSSE', () => {
 describe('compress', async () => {
   const cssContent = Array.from({ length: 60 }, () => 'body { color: red; }').join('\n')
   const [externalServer, serverInfo] = await new Promise<[Server, AddressInfo]>((resolve) => {
-    const externalApp = new Hono()
+    const externalApp = new Luceo()
     externalApp.get('/style.css', (c) =>
       c.text(cssContent, {
         headers: {
@@ -229,7 +229,7 @@ describe('compress', async () => {
     )
   })
 
-  const app = new Hono()
+  const app = new Luceo()
   app.use(compress())
   app.get('/fetch/:file', (c) => {
     return fetch(`http://${serverInfo.address}:${serverInfo.port}/${c.req.param('file')}`)
@@ -249,7 +249,7 @@ describe('compress', async () => {
 })
 
 describe('Buffers', () => {
-  const app = new Hono()
+  const app = new Luceo()
     .get('/', async (c) => {
       return c.body(Buffer.from('hello'))
     })
@@ -272,7 +272,7 @@ describe('Buffers', () => {
   })
 })
 
-function createAgent(app: Hono) {
+function createAgent(app: Luceo) {
   const server = createAdaptorServer(app)
   const listening = once(server.listen(), 'listening')
 

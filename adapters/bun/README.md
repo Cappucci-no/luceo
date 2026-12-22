@@ -1,21 +1,21 @@
-# @hono/bun
+# @luceo/bun
 
-Bun adapter for [Hono](https://hono.dev).
+Bun adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
 
 ```sh
-bun add @hono/bun
+bun add @luceo/bun
 ```
 
-## Migrating from `hono/bun`
+## Migrating from `luceo/bun`
 
 The exports are the same. Change the import path:
 
 ```diff
-- import { serveStatic } from 'hono/bun'
-+ import { serveStatic } from '@hono/bun'
+- import { serveStatic } from 'luceo/bun'
++ import { serveStatic } from '@luceo/bun'
 ```
 
-`hono/bun` is deprecated and will be removed in Hono v5.
+`luceo/bun` is deprecated and will be removed in Luceo v5.
 
 ## License
 

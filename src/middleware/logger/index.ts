@@ -1,6 +1,6 @@
 /**
  * @module
- * Logger Middleware for Hono.
+ * Logger Middleware for Luceo.
  */
 
 import type { MiddlewareHandler } from '../../types'
@@ -47,19 +47,19 @@ const colorStatus = (status: number, colorEnabled: boolean) => {
 type PrintFunc = (str: string, ...rest: string[]) => void
 
 /**
- * Logger Middleware for Hono.
+ * Logger Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/logger}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/logger}
  *
  * @param {PrintFunc} [fn=console.log] - Optional function for customized logging behavior.
  * @returns {MiddlewareHandler} The middleware handler function.
  *
  * @example
  * ```ts
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(logger())
- * app.get('/', (c) => c.text('Hello Hono!'))
+ * app.get('/', (c) => c.text('Hello Luceo!'))
  * ```
  */
 export const logger = (fn: PrintFunc = console.log): MiddlewareHandler => {

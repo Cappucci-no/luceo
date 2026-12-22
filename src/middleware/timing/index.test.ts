@@ -1,8 +1,8 @@
 import { endTime, setMetric, startTime, timing, wrapTime } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 describe('Server-Timing API', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const totalDescription = 'my total DescRipTion!'
   const name = 'sleep'
@@ -43,7 +43,7 @@ describe('Server-Timing API', () => {
     return c.text('cache!')
   })
 
-  const sub = new Hono()
+  const sub = new Luceo()
 
   sub.use(timing())
   sub.get('/', (c) => c.text('sub'))
@@ -105,7 +105,7 @@ describe('Server-Timing API', () => {
 
   describe('Should handle timing options', async () => {
     it('Should handle autoEnd option', async () => {
-      const autoEndApp = new Hono()
+      const autoEndApp = new Luceo()
 
       autoEndApp.use('*', timing())
       autoEndApp.get('/', (c) => {
@@ -118,7 +118,7 @@ describe('Server-Timing API', () => {
       expect(res.status).toBe(200)
       expect(res.headers.get('server-timing')).toContain('test;dur=')
 
-      const disabledAutoEndApp = new Hono()
+      const disabledAutoEndApp = new Luceo()
 
       disabledAutoEndApp.use('*', timing({ autoEnd: false }))
       disabledAutoEndApp.get('/', (c) => {
@@ -133,7 +133,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should use enabled function return value', async () => {
-      const enabledApp = new Hono()
+      const enabledApp = new Luceo()
       const enabled = vi.fn(() => false)
 
       enabledApp.use('*', timing({ enabled }))
@@ -147,7 +147,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should handle total false and value-less metrics without description', async () => {
-      const metricApp = new Hono()
+      const metricApp = new Luceo()
 
       metricApp.use('*', timing({ total: false }))
       metricApp.get('/', (c) => {
@@ -164,7 +164,7 @@ describe('Server-Timing API', () => {
 
   describe('Should handle crossOrigin setting', async () => {
     it('Should do nothing when crossOrigin is falsy', async () => {
-      const crossOriginApp = new Hono()
+      const crossOriginApp = new Luceo()
 
       crossOriginApp.use(
         '*',
@@ -183,7 +183,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should set Timing-Allow-Origin to * when crossOrigin is true', async () => {
-      const crossOriginApp = new Hono()
+      const crossOriginApp = new Luceo()
 
       crossOriginApp.use(
         '*',
@@ -203,7 +203,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should set Timing-Allow-Origin to the value of crossOrigin when it is a string', async () => {
-      const crossOriginApp = new Hono()
+      const crossOriginApp = new Luceo()
 
       crossOriginApp.use(
         '*',
@@ -223,7 +223,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should set Timing-Allow-Origin to the return value of crossOrigin when it is a function', async () => {
-      const crossOriginApp = new Hono()
+      const crossOriginApp = new Luceo()
 
       crossOriginApp.use(
         '*',
@@ -252,7 +252,7 @@ describe('Server-Timing API', () => {
       delete globalThis.performance
       const DateNowSpy = vi.spyOn(Date, 'now').mockReturnValue(123456789)
 
-      const app = new Hono().use(timing()).get('/', (c) => {
+      const app = new Luceo().use(timing()).get('/', (c) => {
         startTime(c, 'test')
         endTime(c, 'test')
         return c.text('hello')
@@ -272,7 +272,7 @@ describe('Server-Timing API', () => {
     it('Should silently warn when no timing metrics are available', async () => {
       const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-      const app = new Hono().get('/', (c) => {
+      const app = new Luceo().get('/', (c) => {
         setMetric(c, 'test', 123)
         startTime(c, 'test')
         endTime(c, 'test')
@@ -293,7 +293,7 @@ describe('Server-Timing API', () => {
     it('Should silently warn when trying to end a non-existent timer', async () => {
       const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-      const app = new Hono().use(timing()).get('/', (c) => {
+      const app = new Luceo().use(timing()).get('/', (c) => {
         setMetric(c, 'region', 'europe-west3')
         endTime(c, 'nonExistentTimer')
         return c.text('hello')
@@ -310,7 +310,7 @@ describe('Server-Timing API', () => {
 
   describe('RFC 9110 / W3C Server-Timing quote escaping in descriptions', () => {
     it('Should escape double quotes in metric descriptions with numeric duration', async () => {
-      const app = new Hono().use(timing()).get('/', (c) => {
+      const app = new Luceo().use(timing()).get('/', (c) => {
         setMetric(c, 'db', 12.3, 'Query "users"')
         return c.text('hello')
       })
@@ -321,7 +321,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should escape double quotes in value-less metric descriptions', async () => {
-      const app = new Hono().use(timing({ total: false })).get('/', (c) => {
+      const app = new Luceo().use(timing({ total: false })).get('/', (c) => {
         setMetric(c, 'cache', 'hit "fast"')
         return c.text('hello')
       })
@@ -332,7 +332,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should escape backslashes in descriptions', async () => {
-      const app = new Hono().use(timing({ total: false })).get('/', (c) => {
+      const app = new Luceo().use(timing({ total: false })).get('/', (c) => {
         setMetric(c, 'fs', 5.0, 'path\\to\\"file"')
         return c.text('hello')
       })
@@ -343,7 +343,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should escape double quotes in totalDescription', async () => {
-      const app = new Hono()
+      const app = new Luceo()
         .use(timing({ totalDescription: 'Total "App" Time' }))
         .get('/', (c) => c.text('hello'))
 
@@ -355,7 +355,7 @@ describe('Server-Timing API', () => {
 
   describe('Should handle precision', () => {
     it('Should honor an explicit precision of 0 (whole milliseconds)', async () => {
-      const precisionApp = new Hono()
+      const precisionApp = new Luceo()
 
       precisionApp.use('*', timing())
       precisionApp.get('/', (c) => {
@@ -370,7 +370,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should honor an explicit precision of 1', async () => {
-      const precisionApp = new Hono()
+      const precisionApp = new Luceo()
 
       precisionApp.use('*', timing())
       precisionApp.get('/', (c) => {
@@ -385,7 +385,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should default to one decimal place when precision is omitted', async () => {
-      const precisionApp = new Hono()
+      const precisionApp = new Luceo()
 
       precisionApp.use('*', timing())
       precisionApp.get('/', (c) => {
@@ -400,7 +400,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should forward an explicit precision of 0 from endTime', async () => {
-      const precisionApp = new Hono()
+      const precisionApp = new Luceo()
 
       precisionApp.use('*', timing())
       precisionApp.get('/', (c) => {
@@ -423,7 +423,7 @@ describe('Server-Timing API', () => {
     })
 
     it('Should forward an explicit precision of 0 from wrapTime', async () => {
-      const precisionApp = new Hono()
+      const precisionApp = new Luceo()
 
       precisionApp.use('*', timing())
       precisionApp.get('/', async (c) => {

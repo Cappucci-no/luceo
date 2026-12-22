@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for submitting an idea. It helps make Hono better.
+        Thank you for submitting an idea. It helps make Luceo better.
 
   - type: textarea
     attributes:

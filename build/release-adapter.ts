@@ -3,7 +3,7 @@
  *
  * Usage: pnpm run release:adapter <name> <patch|minor|major|x.y.z>
  *
- * Bumps the version, commits, tags `@hono/<name>@<version>` and pushes.
+ * Bumps the version, commits, tags `@luceo/<name>@<version>` and pushes.
  * The `release` workflow then runs `npm stage publish` for that tag.
  * Finally prints a release-note draft built from the commits that touched
  * the adapter since its previous tag, with a link to create a GitHub Release.
@@ -56,7 +56,7 @@ run(`git tag -a ${tag} -m ${tag}`)
 run(`git push origin HEAD ${tag}`)
 
 const notes = ["## What's Changed", '', ...changes].join('\n')
-const releaseUrl = new URL('https://github.com/honojs/hono/releases/new')
+const releaseUrl = new URL('https://github.com/Cappucci-no/luceo-ts/releases/new')
 releaseUrl.searchParams.set('tag', tag)
 releaseUrl.searchParams.set('title', tag)
 releaseUrl.searchParams.set('body', notes)

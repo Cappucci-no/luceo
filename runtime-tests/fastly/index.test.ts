@@ -1,6 +1,6 @@
 import { createHash } from 'crypto'
 import { getRuntimeKey } from '../../src/helper/adapter'
-import { Hono } from '../../src/index'
+import { Luceo } from '../../src/index'
 import { basicAuth } from '../../src/middleware/basic-auth'
 import { jwt } from '../../src/middleware/jwt'
 
@@ -17,7 +17,7 @@ afterAll(() => {
   vi.unstubAllGlobals()
 })
 
-const app = new Hono()
+const app = new Luceo()
 
 describe('Hello World', () => {
   app.get('/', (c) => c.text('Hello! Compute!'))
@@ -39,10 +39,10 @@ describe('Hello World', () => {
 })
 
 describe('Basic Auth Middleware without `hashFunction`', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
-  const username = 'hono-user-a'
-  const password = 'hono-password-a'
+  const username = 'luceo-user-a'
+  const password = 'luceo-password-a'
   app.use(
     '/auth/*',
     basicAuth({
@@ -62,10 +62,10 @@ describe('Basic Auth Middleware without `hashFunction`', () => {
 })
 
 describe('Basic Auth Middleware with `hashFunction`', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
-  const username = 'hono-user-a'
-  const password = 'hono-password-a'
+  const username = 'luceo-user-a'
+  const password = 'luceo-password-a'
   app.use(
     '/auth/*',
     basicAuth({
@@ -85,7 +85,7 @@ describe('Basic Auth Middleware with `hashFunction`', () => {
   })
 
   it('Should authorize, return 200 Response', async () => {
-    const credential = 'aG9uby11c2VyLWE6aG9uby1wYXNzd29yZC1h'
+    const credential = 'bHVjZW8tdXNlci1hOmx1Y2VvLXBhc3N3b3JkLWE='
     const req = new Request('http://localhost/auth/a')
     req.headers.set('Authorization', `Basic ${credential}`)
     const res = await app.request(req)
@@ -95,7 +95,7 @@ describe('Basic Auth Middleware with `hashFunction`', () => {
 })
 
 describe('JWT Auth Middleware does not work', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   // Since nodejs 20 or later, global WebCrypto object becomes stable (experimental on nodejs 18)
   // but WebCrypto does not have compatibility with Fastly Compute runtime (lacking some objects/methods in Fastly)

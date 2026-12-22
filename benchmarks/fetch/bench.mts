@@ -8,26 +8,26 @@
 // process per variant per round and aggregates the results.
 //
 // Env:
-//   HONO_SRC    ... path to the hono `src` directory to benchmark (default: ../../src)
-//   HONO_LABEL  ... label used in the output (default: hono)
-//   HONO_JSON=1 ... suppress mitata output and print a single JSON line instead
-//   HONO_CASE   ... run only cases whose name starts with this prefix (e.g. "ping")
+//   LUCEO_SRC    ... path to the luceo `src` directory to benchmark (default: ../../src)
+//   LUCEO_LABEL  ... label used in the output (default: luceo)
+//   LUCEO_JSON=1 ... suppress mitata output and print a single JSON line instead
+//   LUCEO_CASE   ... run only cases whose name starts with this prefix (e.g. "ping")
 //
 // Runs on both Bun and Node.
 import './ts-resolve.mjs'
 import { run, bench, measure } from 'mitata'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const src = process.env.HONO_SRC ?? fileURLToPath(new URL('../../src', import.meta.url))
-const label = process.env.HONO_LABEL ?? 'hono'
-const asJson = process.env.HONO_JSON === '1'
+const src = process.env.LUCEO_SRC ?? fileURLToPath(new URL('../../src', import.meta.url))
+const label = process.env.LUCEO_LABEL ?? 'luceo'
+const asJson = process.env.LUCEO_JSON === '1'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const makeApp = async (src: string): Promise<any> => {
-  const { Hono } = await import(pathToFileURL(`${src}/index.ts`).href)
+  const { Luceo } = await import(pathToFileURL(`${src}/index.ts`).href)
   const { RegExpRouter } = await import(pathToFileURL(`${src}/router/reg-exp-router/index.ts`).href)
 
-  const app = new Hono({ router: new RegExpRouter() })
+  const app = new Luceo({ router: new RegExpRouter() })
   /* eslint-disable @typescript-eslint/no-explicit-any */
   app
     .get('/', (c: any) => c.text('Hi'))
@@ -55,7 +55,7 @@ const mw = new Request('http://localhost/mw/hello')
 
 let sink: unknown
 
-const caseFilter = process.env.HONO_CASE
+const caseFilter = process.env.LUCEO_CASE
 
 const allCases: [string, (app: any) => Promise<unknown>][] = [
   ['ping GET /', (app) => app.fetch(ping)],
@@ -77,7 +77,7 @@ const allCases: [string, (app: any) => Promise<unknown>][] = [
 
 const cases = caseFilter ? allCases.filter(([name]) => name.startsWith(caseFilter)) : allCases
 if (cases.length === 0) {
-  throw new Error(`no cases match HONO_CASE=${caseFilter}`)
+  throw new Error(`no cases match LUCEO_CASE=${caseFilter}`)
 }
 
 // Warm up before registering benches: the first fetch builds the router

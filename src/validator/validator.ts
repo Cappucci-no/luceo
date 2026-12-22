@@ -1,6 +1,7 @@
 import type { Context } from '../context'
 import { getCookie } from '../helper/cookie'
 import { HTTPException } from '../http-exception'
+import { isReply } from '../reply'
 import type { Env, MiddlewareHandler, TypedResponse, ValidationTargets, FormValue } from '../types'
 import type { BodyData } from '../utils/body'
 import { bufferToFormData } from '../utils/buffer'
@@ -171,6 +172,9 @@ export const validator = <
     const res = await validationFunc(value as never, c as never)
 
     if (res instanceof Response) {
+      return res as ExtractValidationResponse<VF>
+    }
+    if (isReply(res)) {
       return res as ExtractValidationResponse<VF>
     }
 

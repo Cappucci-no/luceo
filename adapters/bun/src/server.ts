@@ -2,7 +2,7 @@
  * Getting Bun Server Object for Bun adapters
  * @module
  */
-import type { Context } from 'hono'
+import type { Context } from 'luceo'
 
 /**
  * Get Bun Server Object from Context

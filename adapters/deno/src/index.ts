@@ -1,6 +1,6 @@
 /**
  * @module
- * Deno Adapter for Hono.
+ * Deno Adapter for Luceo.
  */
 
 export { serveStatic } from './serve-static.ts'

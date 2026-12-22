@@ -1,4 +1,4 @@
-import { Hono } from 'hono'
+import { Luceo } from 'luceo'
 import { handle } from './handler'
 import type { FetchEvent } from './types'
 
@@ -28,7 +28,7 @@ afterAll(() => {
 
 describe('handle', () => {
   it('Success to fetch', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', (c) => {
       return c.json({ hello: 'world' })
     })
@@ -44,7 +44,7 @@ describe('handle', () => {
     expect(json).toStrictEqual({ hello: 'world' })
   })
   it('Fallback 404', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const handler = handle(app)
     const text = await new Promise<Response>((resolve) => {
       handler({
@@ -57,7 +57,7 @@ describe('handle', () => {
     expect(text).toBe('hello world')
   })
   it('Fallback 404 with explicit fetch', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const handler = handle(app, {
       async fetch() {
         return new Response('hello world')
@@ -74,7 +74,7 @@ describe('handle', () => {
     expect(text).toBe('hello world')
   })
   it('Do not fallback 404 when fetch is undefined', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', (c) => c.text('Not found', 404))
     const handler = handle(app, {
       fetch: undefined,
@@ -93,7 +93,7 @@ describe('handle', () => {
   })
 
   it('Should pass FetchEvent as second argument to app.fetch', async () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get('/', (c) => {
       return c.json({

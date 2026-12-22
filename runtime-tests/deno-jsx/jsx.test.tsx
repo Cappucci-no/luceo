@@ -11,12 +11,12 @@ Deno.test('JSX', () => {
   const html = (
     <div>
       <h1 id={'<Hello>'}>
-        <Component name={'<Hono>'} />
+        <Component name={'<Luceo>'} />
       </h1>
     </div>
   )
 
-  assertEquals(html.toString(), '<div><h1 id="&lt;Hello&gt;"><span>&lt;Hono&gt;</span></h1></div>')
+  assertEquals(html.toString(), '<div><h1 id="&lt;Hello&gt;"><span>&lt;Luceo&gt;</span></h1></div>')
 })
 
 Deno.test('JSX: Fragment', () => {
@@ -40,7 +40,7 @@ Deno.test('JSX: Async Component', async () => {
     new Promise<HtmlEscapedString>((resolve) => setTimeout(() => resolve(<span>{name}</span>), 10))
   const stream = renderToReadableStream(
     <div>
-      <Component name={'<Hono>'} />
+      <Component name={'<Luceo>'} />
     </div>
   )
 
@@ -51,7 +51,7 @@ Deno.test('JSX: Async Component', async () => {
     chunks.push(textDecoder.decode(chunk))
   }
 
-  assertEquals(chunks.join(''), '<div><span>&lt;Hono&gt;</span></div>')
+  assertEquals(chunks.join(''), '<div><span>&lt;Luceo&gt;</span></div>')
 })
 
 Deno.test('JSX: Suspense', async () => {
@@ -77,7 +77,7 @@ Deno.test('JSX: Suspense', async () => {
 
   assertEquals(chunks, [
     '<template id="H:0"></template><p>Loading...</p><!--/$-->',
-    `<template data-hono-target="H:0"><h1>Hello</h1></template><script>
+    `<template data-luceo-target="H:0"><h1>Hello</h1></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:0')
@@ -108,7 +108,7 @@ Deno.test('JSX: css', async () => {
   const htmlEscapedString = 'callbacks' in awaitedHtml ? awaitedHtml : await awaitedHtml.toString()
   assertEquals(
     await resolveCallback(htmlEscapedString, HtmlEscapedCallbackPhase.Stringify, false, {}),
-    '<html><head><style id="hono-css">.css-3142110215{color:red}</style></head><body><div class="css-3142110215"></div></body></html>'
+    '<html><head><style id="luceo-css">.css-3142110215{color:red}</style></head><body><div class="css-3142110215"></div></body></html>'
   )
 })
 
@@ -131,7 +131,7 @@ Deno.test('JSX: css with CSP nonce', async () => {
   const htmlEscapedString = 'callbacks' in awaitedHtml ? awaitedHtml : await awaitedHtml.toString()
   assertEquals(
     await resolveCallback(htmlEscapedString, HtmlEscapedCallbackPhase.Stringify, false, {}),
-    '<html><head><style id="hono-css" nonce="1234">.css-3142110215{color:red}</style></head><body><div class="css-3142110215"></div></body></html>'
+    '<html><head><style id="luceo-css" nonce="1234">.css-3142110215{color:red}</style></head><body><div class="css-3142110215"></div></body></html>'
   )
 })
 
@@ -190,7 +190,7 @@ Deno.test('JSX: style', async () => {
 })
 
 Deno.test('JSX: signal', () => {
-  const text = signal('<Hono>')
+  const text = signal('<Luceo>')
   const upper = computed(() => text.value.toUpperCase())
   const html = (
     <p title={text} class={upper}>
@@ -200,7 +200,7 @@ Deno.test('JSX: signal', () => {
 
   assertEquals(
     html.toString(),
-    '<p title="&lt;Hono&gt;" class="&lt;HONO&gt;">&lt;Hono&gt; &lt;HONO&gt;</p>'
+    '<p title="&lt;Luceo&gt;" class="&lt;LUCEO&gt;">&lt;Luceo&gt; &lt;LUCEO&gt;</p>'
   )
 })
 

@@ -1,5 +1,5 @@
 import { proxy } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 describe('Proxy Middleware', () => {
   describe('proxy', () => {
@@ -74,7 +74,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('compressed', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) =>
         proxy(
           new Request(`https://example.com/${c.req.param('path')}`, {
@@ -100,7 +100,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('uncompressed', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) =>
         proxy(
           new Request(`https://example.com/${c.req.param('path')}`, {
@@ -125,7 +125,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('POST request', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.all('/proxy/:path', (c) => {
         return proxy(`https://example.com/${c.req.param('path')}`, {
           ...c.req,
@@ -149,7 +149,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('remove hop-by-hop headers', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) => proxy(`https://example.com/${c.req.param('path')}`, c.req))
 
       const res = await app.request('/proxy/hop-by-hop', {
@@ -175,7 +175,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('remove hop-by-hop headers with strictConnectionProcessing', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) =>
         proxy(`https://example.com/${c.req.param('path')}`, {
           ...c.req,
@@ -206,7 +206,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('invalid hop-by-hop headers with strictConnectionProcessing', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) =>
         proxy(`https://example.com/${c.req.param('path')}`, {
           ...c.req,
@@ -226,7 +226,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('specify hop-by-hop header by options', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) =>
         proxy(`https://example.com/${c.req.param('path')}`, {
           headers: {
@@ -244,7 +244,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('drop Transfer-Encoding and Keep-Alive from the headers option', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.post('/proxy/:path', (c) =>
         proxy(`https://example.com/${c.req.param('path')}`, {
           ...c.req,
@@ -270,7 +270,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('drop Expect and Connection from the final request headers', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.post('/proxy/:path', (c) =>
         proxy(`https://example.com/${c.req.param('path')}`, {
           ...c.req,
@@ -295,7 +295,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('drop Expect from the raw request', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.post('/proxy/:path', (c) => proxy(`https://example.com/${c.req.param('path')}`, c.req))
 
       await app.request('/proxy/hop-by-hop', {
@@ -309,7 +309,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('remove response headers listed in the Connection header', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) => proxy(`https://example.com/${c.req.param('path')}`))
       const res = await app.request('/proxy/connection-listed')
       expect(res.status).toBe(200)
@@ -319,7 +319,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('modify header', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) =>
         proxy(`https://example.com/${c.req.param('path')}`, {
           headers: {
@@ -337,7 +337,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('does not propagate undefined request headers', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) =>
         proxy(`https://example.com/${c.req.param('path')}`, {
           headers: {
@@ -356,7 +356,7 @@ describe('Proxy Middleware', () => {
     })
 
     it('client disconnect', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const controller = new AbortController()
       app.post('/proxy/:path', (c) => proxy(`https://example.com/${c.req.param('path')}`, c.req))
       const resPromise = app.request('/proxy/disconnect', {
@@ -370,14 +370,14 @@ describe('Proxy Middleware', () => {
     })
 
     it('not found', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) => proxy(`https://example.com/${c.req.param('path')}`))
       const res = await app.request('/proxy/404')
       expect(res.status).toBe(404)
     })
 
     it('pass a Request object to proxyInit', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/proxy/:path', (c) => {
         const req = new Request(c.req.raw, {
           headers: {
@@ -403,7 +403,7 @@ describe('Proxy Middleware', () => {
         const text = await req.text()
         return new Response('custom fetch response. message:' + text)
       })
-      const app = new Hono()
+      const app = new Luceo()
       app.post('/', (c) => {
         return proxy(`https://example.com/`, {
           customFetch,

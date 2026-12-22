@@ -1,4 +1,4 @@
-import { Hono } from 'hono'
+import { Luceo } from 'luceo'
 import { streamHandle } from '../src/handler'
 import type { LambdaEvent } from '../src/handler'
 import type {
@@ -47,7 +47,7 @@ const testApiGatewayRequestContextV2 = {
 }
 
 describe('streamHandle function', () => {
-  const app = new Hono<{ Bindings: Bindings }>()
+  const app = new Luceo<{ Bindings: Bindings }>()
 
   app.get('/cookies', async (c) => {
     c.res.headers.append('Set-Cookie', 'cookie1=value1')

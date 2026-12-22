@@ -20,11 +20,11 @@ type KeyAlgorithm =
 
 // Extending the JsonWebKey interface to include the "kid" property.
 // https://datatracker.ietf.org/doc/html/rfc7515#section-4.1.4
-export interface HonoJsonWebKey extends JsonWebKey {
+export interface LuceoJsonWebKey extends JsonWebKey {
   kid?: string
 }
 
-export type SignatureKey = string | HonoJsonWebKey | CryptoKey
+export type SignatureKey = string | LuceoJsonWebKey | CryptoKey
 
 export async function signing(
   privateKey: SignatureKey,

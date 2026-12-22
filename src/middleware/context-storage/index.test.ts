@@ -1,5 +1,5 @@
 import { contextStorage, getContext, tryGetContext } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 describe('Context Storage Middleware', () => {
   type Env = {
@@ -8,11 +8,11 @@ describe('Context Storage Middleware', () => {
     }
   }
 
-  const app = new Hono<Env>()
+  const app = new Luceo<Env>()
 
   app.use(contextStorage())
   app.use(async (c, next) => {
-    c.set('message', 'Hono is hot!!')
+    c.set('message', 'Luceo is hot!!')
     await next()
   })
   app.get('/', (c) => {
@@ -29,7 +29,7 @@ describe('Context Storage Middleware', () => {
 
   it('Should get context', async () => {
     const res = await app.request('/')
-    expect(await res.text()).toBe('Hono is hot!!')
+    expect(await res.text()).toBe('Luceo is hot!!')
   })
 
   it('Should return undefined when context is missing', () => {
@@ -38,6 +38,6 @@ describe('Context Storage Middleware', () => {
 
   it('Should get context when available via tryGetContext', async () => {
     const res = await app.request('/optional')
-    expect(await res.text()).toBe('Hono is hot!!')
+    expect(await res.text()).toBe('Luceo is hot!!')
   })
 })

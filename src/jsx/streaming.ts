@@ -120,7 +120,7 @@ export const Suspense: FC<PropsWithChildren<{ fallback: any }>> = async ({
           }
           let html = buffer
             ? ''
-            : `<template data-hono-target="H:${index}">${content}</template><script${
+            : `<template data-luceo-target="H:${index}">${content}</template><script${
                 nonce ? ` nonce="${nonce}"` : ''
               }>
 ((d,c,n) => {

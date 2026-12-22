@@ -1,7 +1,7 @@
 import { mount } from '.'
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import type { ExecutionContext } from '../../context'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 import { getPath } from '../../utils/url'
 
 describe('mount()', () => {
@@ -42,12 +42,12 @@ describe('mount()', () => {
       })
     }
 
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', async (c, next) => {
       await next()
       c.header('x-message', 'Foo')
     })
-    app.get('/', (c) => c.text('Hono'))
+    app.get('/', (c) => c.text('Luceo'))
     app.notFound((c) => {
       return c.text('Not Found from App', 404)
     })
@@ -66,14 +66,14 @@ describe('mount()', () => {
     )
     app.all('/another-app2/sub-slash/*', mount(anotherApp))
 
-    const api = new Hono().basePath('/api')
+    const api = new Luceo().basePath('/api')
     api.all('/another-app/*', mount(anotherApp))
 
-    it('Should return responses from Hono app', async () => {
+    it('Should return responses from Luceo app', async () => {
       const res = await app.request('/')
       expect(res.status).toBe(200)
       expect(res.headers.get('x-message')).toBe('Foo')
-      expect(await res.text()).toBe('Hono')
+      expect(await res.text()).toBe('Luceo')
     })
 
     it('Should return responses from AnotherApp', async () => {
@@ -156,7 +156,7 @@ describe('mount()', () => {
       ['/api/:id{[^/]+}/*', '/api/foo%252Fbar/hello', '/hello'],
       ['/api/:id{[^/]+}/*', '/api/%C3%A9/admin%2Fsecret', '/admin%2Fsecret'],
     ])('Should strip %s from %s', async (route, path, expected) => {
-      const app = new Hono()
+      const app = new Luceo()
       app.all(route, mount(anotherApp))
 
       const res = await app.request(path)
@@ -166,11 +166,11 @@ describe('mount()', () => {
     })
 
     it('Should use the current route captures with a merged basePath', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('*', async (_c, next) => {
         await next()
       })
-      const subApp = new Hono().basePath('/:tenant')
+      const subApp = new Luceo().basePath('/:tenant')
       subApp.all('/app/:id{[^/]+}/*', mount(anotherApp))
       app.route('/api', subApp)
 
@@ -190,7 +190,7 @@ describe('mount()', () => {
       ['/x*/*', '/x/hello%2Fworld', '/hello%2Fworld'],
       ['/x*/y/*', '/x%25/y/foo%252Fbar', '/foo%252Fbar'],
     ])('Should strip %s up to the final wildcard from %s', async (route, path, expected) => {
-      const app = new Hono()
+      const app = new Luceo()
       app.all(route, mount(anotherApp))
 
       const res = await app.request(path)
@@ -204,7 +204,7 @@ describe('mount()', () => {
       ['/x*/:id/*', '/x/123/hello', '/hello'],
       ['/a/*/b/:prefix{.+}/c/*', '/a/one/b/two/three/c/four/five', '/four/five'],
     ])('Should resolve wildcards and parameters in %s for %s', async (route, path, expected) => {
-      const app = new Hono()
+      const app = new Luceo()
       app.all(route, mount(anotherApp))
 
       const res = await app.request(path)
@@ -226,7 +226,7 @@ describe('mount()', () => {
       async (route, path) => {
         const anotherApp = vi.fn(() => new Response('Unexpected forwarding'))
         const onError = vi.fn((err: Error) => new Response(err.message, { status: 500 }))
-        const app = new Hono()
+        const app = new Luceo()
         app.onError(onError)
         app.all(route, mount(anotherApp))
 
@@ -246,7 +246,7 @@ describe('mount()', () => {
       'Should support separate route registrations for %s',
       async (path) => {
         const anotherApp = vi.fn((req: Request) => new Response(getPath(req)))
-        const app = new Hono()
+        const app = new Luceo()
         app.all('/mount', mount(anotherApp))
         app.all('/mount/:id{[0-9]+}', mount(anotherApp))
 
@@ -268,7 +268,7 @@ describe('mount()', () => {
       ['/api/:tenant/assets*', '/api/acme/assets-v2/hello'],
     ])('Should reject automatic request rewriting for %s at %s', async (route, path) => {
       const anotherApp = vi.fn(() => new Response('AnotherApp'))
-      const app = new Hono()
+      const app = new Luceo()
       app.onError((err, c) => c.text(err.message, 500))
       app.all(route, mount(anotherApp))
 
@@ -288,7 +288,7 @@ describe('mount()', () => {
       '/api/:id{[a-z]+}/:id/*',
     ])('Should reject automatic request rewriting for %s', async (route) => {
       const anotherApp = vi.fn(() => new Response('AnotherApp'))
-      const app = new Hono()
+      const app = new Luceo()
       app.onError((err, c) => c.text(err.message, 500))
       app.all(route, mount(anotherApp))
 
@@ -301,9 +301,9 @@ describe('mount()', () => {
 
     it('Should detect duplicate names introduced by merging route prefixes', async () => {
       const anotherApp = vi.fn(() => new Response('AnotherApp'))
-      const subApp = new Hono()
+      const subApp = new Luceo()
       subApp.all('/:id{[0-9]+}/*', mount(anotherApp))
-      const app = new Hono()
+      const app = new Luceo()
       app.onError((err, c) => c.text(err.message, 500))
       app.route('/api/:id{[a-z]+}', subApp)
 
@@ -320,7 +320,7 @@ describe('mount()', () => {
       { name: 'custom replaceRequest', replaceRequest: (req: Request) => req },
       { name: 'replaceRequest: false', replaceRequest: false as const },
     ])('Should allow duplicate names with $name', async ({ replaceRequest }) => {
-      const app = new Hono()
+      const app = new Luceo()
       app.all(
         '/api/:id{[a-z]+}/:id{[0-9]+}/*',
         mount((req) => new Response(getPath(req)), { replaceRequest })
@@ -337,7 +337,7 @@ describe('mount()', () => {
     const anotherApp = (req: Request) => new Response(getPath(req))
 
     it('Should strip a decoded non-ASCII mount prefix', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.all('/api/é/*', mount(anotherApp))
 
       const res = await app.request('/api/%C3%A9/hello')
@@ -347,7 +347,7 @@ describe('mount()', () => {
     })
 
     it('Should preserve an encoded slash as a literal path segment after stripping the prefix', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.all('/api/v1/*', mount(anotherApp))
 
       const res = await app.request('/api/v1/admin%2Fsecret')
@@ -357,7 +357,7 @@ describe('mount()', () => {
     })
 
     it('Should preserve encoded percent characters after stripping the prefix', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.all('/api/*', mount(anotherApp))
 
       const res = await app.request('/api/foo%252Fbar')
@@ -369,7 +369,7 @@ describe('mount()', () => {
     const rawPathApp = (req: Request) => new Response(new URL(req.url).pathname)
 
     it('Should not turn an encoded backslash into a path separator', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.all('/api/admin/*', (c) => c.text('Unauthorized', 401))
       app.all('/api/*', mount(rawPathApp))
 
@@ -383,7 +383,7 @@ describe('mount()', () => {
     })
 
     it('Should not resolve a double-encoded dot segment', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.all('/api/*', mount(rawPathApp))
 
       const res = await app.request('/api/%252e%252e/admin')
@@ -393,7 +393,7 @@ describe('mount()', () => {
     })
 
     it('Should strip the prefix with `strict: false`', async () => {
-      const app = new Hono({ strict: false })
+      const app = new Luceo({ strict: false })
       app.all('/api/*', mount(anotherApp))
 
       let res = await app.request('/api/hello/')
@@ -427,7 +427,7 @@ describe('mount()', () => {
       })
     }
 
-    const app = new Hono()
+    const app = new Luceo()
     app.all('/another-app/*', mount(anotherApp))
 
     it('Should handle Env and ExecuteContext', async () => {
@@ -477,7 +477,7 @@ describe('mount()', () => {
       })
     }
 
-    const app = new Hono()
+    const app = new Luceo()
     app.all(route, mount(anotherApp))
 
     it('Should return responses from AnotherApp - mount on `/`', async () => {
@@ -505,7 +505,7 @@ describe('mount()', () => {
       return new Response(null, { status: 404 })
     }
 
-    const app = new Hono()
+    const app = new Luceo()
     app.all(
       '/app/*',
       mount(anotherApp, {
@@ -529,7 +529,7 @@ describe('mount()', () => {
       return new Response(null, { status: 404 })
     }
 
-    const app = new Hono()
+    const app = new Luceo()
     app.all('/app/*', mount(anotherApp, { replaceRequest: false }))
 
     it('Should return 200 response with the correct path', async () => {
@@ -545,11 +545,11 @@ describe('mount()', () => {
       if (path === '/hello') {
         return new Response('Hello from AnotherApp')
       }
-      // Fall through to the Hono app
+      // Fall through to the Luceo app
       return undefined as unknown as Response
     }
 
-    const app = new Hono()
+    const app = new Luceo()
     app.use('/another-app/*', mount(anotherApp))
     app.get('/another-app/fallback', (c) => c.text('Fallback from App'))
 
@@ -559,7 +559,7 @@ describe('mount()', () => {
       expect(await res.text()).toBe('Hello from AnotherApp')
     })
 
-    it('Should fall through to the Hono app if AnotherApp returns nothing', async () => {
+    it('Should fall through to the Luceo app if AnotherApp returns nothing', async () => {
       const res = await app.request('/another-app/fallback')
       expect(res.status).toBe(200)
       expect(await res.text()).toBe('Fallback from App')

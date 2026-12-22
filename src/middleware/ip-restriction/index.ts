@@ -1,5 +1,5 @@
 /**
- * IP Restriction Middleware for Hono
+ * IP Restriction Middleware for Luceo
  * @module
  */
 
@@ -175,9 +175,9 @@ export interface IPRestrictionRules {
 }
 
 /**
- * IP Restriction Middleware for Hono.
+ * IP Restriction Middleware for Luceo.
  *
- * @see {@link https://hono.dev/docs/middleware/builtin/ip-restriction}
+ * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/ip-restriction}
  *
  * @param {GetConnInfo | ((c: Context) => string)} getIP - A function to retrieve the client IP address. Use `getConnInfo` from the appropriate runtime adapter.
  * @param {IPRestrictionRules} rules - An object with optional `denyList` and `allowList` arrays of IP rules. Each rule can be a static IP, a CIDR range, or a custom function.
@@ -186,11 +186,11 @@ export interface IPRestrictionRules {
  *
  * @example
  * ```ts
- * import { Hono } from 'hono'
- * import { ipRestriction } from 'hono/ip-restriction'
- * import { getConnInfo } from 'hono/cloudflare-workers'
+ * import { Luceo } from 'luceo'
+ * import { ipRestriction } from 'luceo/ip-restriction'
+ * import { getConnInfo } from 'luceo/cloudflare-workers'
  *
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.use(
  *   '*',

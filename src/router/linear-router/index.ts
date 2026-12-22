@@ -1,6 +1,6 @@
 /**
  * @module
- * LinearRouter for Hono.
+ * LinearRouter for Luceo.
  */
 
 export { LinearRouter } from './router'

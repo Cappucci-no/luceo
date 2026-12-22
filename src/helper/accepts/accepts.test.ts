@@ -1,4 +1,4 @@
-import { Hono } from '../..'
+import { Luceo } from '../..'
 import { parseAccept } from '../../utils/accept'
 import type { AcceptHeader } from '../../utils/headers'
 import type { Accept, acceptsConfig, acceptsOptions } from './accepts'
@@ -288,7 +288,7 @@ describe('Usage', () => {
     ['text/html;q=0.5, application/json;q=0.5', 'text/html'],
     ['*/*', 'application/json'],
   ])('negotiates %s using the most specific media range', async (header, expected) => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', (c) =>
       c.text(
         accepts(c, {
@@ -305,7 +305,7 @@ describe('Usage', () => {
   })
 
   test('a subtype wildcard can still select another supported type after an exact rejection', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', (c) =>
       c.text(
         accepts(c, {
@@ -323,7 +323,7 @@ describe('Usage', () => {
   })
 
   test('decide compression by Accept-Encoding header', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/compressed', async (c) => {
       const encoding = accepts(c, {
         header: 'Accept-Encoding',
@@ -364,7 +364,7 @@ describe('Usage', () => {
   })
 
   test('decide language by Accept-Language header', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const SUPPORTED_LANGS = ['en', 'ja', 'zh']
     app.get('/*', async (c) => {
       const lang = accepts(c, {

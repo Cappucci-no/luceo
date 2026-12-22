@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { stream, streamSSE } from '../..//src/helper/streaming'
 import { Context } from '../../src/context'
 import { env, getRuntimeKey } from '../../src/helper/adapter'
-import { Hono } from '../../src/index'
+import { Luceo } from '../../src/index'
 import type { PropsWithChildren } from '../../src/jsx'
 import { batch, computed, effect, signal } from '../../src/jsx/signal'
 import { basicAuth } from '../../src/middleware/basic-auth'
@@ -20,7 +20,7 @@ declare module '../../src/index' {
 Bun.env.NAME = 'Bun'
 
 describe('Basic', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/a/:foo', (c) => {
     c.header('x-param', c.req.param('foo'))
     c.header('x-query', c.req.query('q'))
@@ -50,10 +50,10 @@ describe('Environment Variables', () => {
 })
 
 describe('Basic Auth Middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
-  const username = 'hono-user-a'
-  const password = 'hono-password-a'
+  const username = 'luceo-user-a'
+  const password = 'luceo-password-a'
   app.use(
     '/auth/*',
     basicAuth({
@@ -72,7 +72,7 @@ describe('Basic Auth Middleware', () => {
   })
 
   it('Should authorize, return 200 Response', async () => {
-    const credential = 'aG9uby11c2VyLWE6aG9uby1wYXNzd29yZC1h'
+    const credential = 'bHVjZW8tdXNlci1hOmx1Y2VvLXBhc3N3b3JkLWE='
     const req = new Request('http://localhost/auth/a')
     req.headers.set('Authorization', `Basic ${credential}`)
     const res = await app.request(req)
@@ -84,7 +84,7 @@ describe('Basic Auth Middleware', () => {
 // Bun support WebCrypto since v0.2.2
 // So, JWT middleware works well.
 describe('JWT Auth Middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.use('/jwt/*', jwt({ secret: 'a-secret', alg: 'HS256' }))
   app.get('/jwt/a', (c) => c.text('auth'))
 
@@ -107,8 +107,8 @@ describe('JWT Auth Middleware', () => {
 })
 
 describe('JSX Signal', () => {
-  const app = new Hono()
-  const siteName = signal('<Hono>')
+  const app = new Luceo()
+  const siteName = signal('<Luceo>')
   let effectCount = 0
 
   const Page = ({ path }: { path: string }) => {
@@ -130,24 +130,24 @@ describe('JSX Signal', () => {
   it('Should render the current value of signals', async () => {
     const res = await app.request('http://localhost/top')
     expect(res.status).toBe(200)
-    expect(await res.text()).toBe('<p title="&lt;Hono&gt; - /top">&lt;Hono&gt; - /top 1</p>')
+    expect(await res.text()).toBe('<p title="&lt;Luceo&gt; - /top">&lt;Luceo&gt; - /top 1</p>')
   })
 
   it('Should not run the effect in a component', async () => {
     await app.request('http://localhost/top')
     batch(() => {
-      siteName.value = 'Hono'
+      siteName.value = 'Luceo'
     })
     expect(effectCount).toBe(0)
     const res = await app.request('http://localhost/about')
-    expect(await res.text()).toBe('<p title="&lt;Hono&gt; - /about">&lt;Hono&gt; - /about 1</p>')
+    expect(await res.text()).toBe('<p title="&lt;Luceo&gt; - /about">&lt;Luceo&gt; - /about 1</p>')
   })
 })
 
 // To enable JSX middleware,
-// set "jsxImportSource": "hono/jsx" in the tsconfig.json
+// set "jsxImportSource": "luceo/jsx" in the tsconfig.json
 describe('JSX Middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const Layout = (props: PropsWithChildren) => {
     return <html>{props.children}</html>
@@ -194,7 +194,7 @@ describe('JSX Middleware', () => {
 })
 
 describe('streaming', () => {
-  const app = new Hono()
+  const app = new Luceo()
   let server: ReturnType<typeof Bun.serve>
   let aborted = false
 
@@ -295,7 +295,7 @@ describe('streaming', () => {
 })
 
 describe('Buffers', () => {
-  const app = new Hono().get('/', async (c) => {
+  const app = new Luceo().get('/', async (c) => {
     return c.body(Buffer.from('hello'))
   })
 
@@ -307,7 +307,7 @@ describe('Buffers', () => {
 })
 
 describe('formData()', () => {
-  const app = new Hono().post('/', async (c) => {
+  const app = new Luceo().post('/', async (c) => {
     return c.text(String((await c.req.formData()).get('name')))
   })
 

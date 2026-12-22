@@ -1,10 +1,10 @@
-import { Hono } from 'hono'
+import { Luceo } from 'luceo'
 import { toSSG } from '../src/index.ts'
 import { assertEquals } from './assert.ts'
 
 Deno.test('toSSG', async () => {
   const dir = './test/.ssg-output'
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/', (c) => c.text('Hello, World!'))
   app.get('/about', (c) => c.text('About Page'))
   app.get('/about/some', (c) => c.text('About Page 2tier'))

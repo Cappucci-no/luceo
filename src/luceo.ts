@@ -1,29 +1,29 @@
-import { HonoBase } from './hono-base'
-import type { HonoOptions } from './hono-base'
+import { LuceoBase } from './luceo-base'
+import type { LuceoOptions } from './luceo-base'
 import { RegExpRouter } from './router/reg-exp-router'
 import { SmartRouter } from './router/smart-router'
 import { TrieRouter } from './router/trie-router'
 import type { BlankEnv, BlankSchema, Env, Schema } from './types'
 
 /**
- * The Hono class extends the functionality of the HonoBase class.
+ * The Luceo class extends the functionality of the LuceoBase class.
  * It sets up routing and allows for custom options to be passed.
  *
  * @template E - The environment type.
  * @template S - The schema type.
  * @template BasePath - The base path type.
  */
-export class Hono<
+export class Luceo<
   E extends Env = BlankEnv,
   S extends Schema = BlankSchema,
   BasePath extends string = '/',
-> extends HonoBase<E, S, BasePath> {
+> extends LuceoBase<E, S, BasePath> {
   /**
-   * Creates an instance of the Hono class.
+   * Creates an instance of the Luceo class.
    *
-   * @param options - Optional configuration options for the Hono instance.
+   * @param options - Optional configuration options for the Luceo instance.
    */
-  constructor(options: HonoOptions<E> = {}) {
+  constructor(options: LuceoOptions<E> = {}) {
     super(options)
     this.router =
       options.router ??

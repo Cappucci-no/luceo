@@ -1,12 +1,12 @@
 /**
  * @module
- * This module provides APIs for `hono/jsx/server`, which is compatible with `react-dom/server`.
+ * This module provides APIs for `luceo/jsx/server`, which is compatible with `react-dom/server`.
  */
 
 import type { HtmlEscapedString } from '../../utils/html'
 import { renderChildren } from '../base'
 import type { Child } from '../base'
-import { renderToReadableStream as renderToReadableStreamHono } from '../streaming'
+import { renderToReadableStream as renderToReadableStreamLuceo } from '../streaming'
 import version from './'
 
 export interface RenderToStringOptions {
@@ -65,7 +65,7 @@ const renderToReadableStream = async (
     element = element?.toString() ?? ''
   }
 
-  return renderToReadableStreamHono(element as HtmlEscapedString, options.onError)
+  return renderToReadableStreamLuceo(element as HtmlEscapedString, options.onError)
 }
 
 export { renderToString, renderToReadableStream, version }

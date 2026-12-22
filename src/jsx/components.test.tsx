@@ -372,7 +372,7 @@ describe('ErrorBoundary', () => {
 
       expect(chunks).toEqual([
         `<template id="E:${errorBoundaryCounter}"></template><!--E:${errorBoundaryCounter}-->`,
-        `<template data-hono-target="E:${errorBoundaryCounter}"><template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$--></template><script>
+        `<template data-luceo-target="E:${errorBoundaryCounter}"><template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$--></template><script>
 ((d,c) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('E:${errorBoundaryCounter}')
@@ -380,7 +380,7 @@ if(!d)return
 d.parentElement.insertBefore(c.content,d.nextSibling)
 })(document)
 </script>`,
-        `<template data-hono-target="H:${suspenseCounter}"><div>Hello</div></template><script>
+        `<template data-luceo-target="H:${suspenseCounter}"><div>Hello</div></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -423,7 +423,7 @@ d.remove()
 
       expect(chunks).toEqual([
         `<template id="E:${errorBoundaryCounter}"></template><!--E:${errorBoundaryCounter}-->`,
-        `<template data-hono-target="E:${errorBoundaryCounter}"><template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$--></template><script nonce="test-nonce">
+        `<template data-luceo-target="E:${errorBoundaryCounter}"><template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$--></template><script nonce="test-nonce">
 ((d,c) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('E:${errorBoundaryCounter}')
@@ -431,7 +431,7 @@ if(!d)return
 d.parentElement.insertBefore(c.content,d.nextSibling)
 })(document)
 </script>`,
-        `<template data-hono-target="H:${suspenseCounter}"><div>Hello</div></template><script nonce="test-nonce">
+        `<template data-luceo-target="H:${suspenseCounter}"><div>Hello</div></template><script nonce="test-nonce">
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -497,7 +497,7 @@ d.remove()
 
       expect(chunks).toEqual([
         `<template id="E:${errorBoundaryCounter}"></template><!--E:${errorBoundaryCounter}-->`,
-        `<template data-hono-target="E:${errorBoundaryCounter}"><template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$--></template><script nonce="test-nonce">
+        `<template data-luceo-target="E:${errorBoundaryCounter}"><template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$--></template><script nonce="test-nonce">
 ((d,c) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('E:${errorBoundaryCounter}')
@@ -505,7 +505,7 @@ if(!d)return
 d.parentElement.insertBefore(c.content,d.nextSibling)
 })(document)
 </script>`,
-        `<template data-hono-target="E:${errorBoundaryCounter}"><div>Out Of Service</div></template><script nonce="test-nonce">
+        `<template data-luceo-target="E:${errorBoundaryCounter}"><div>Out Of Service</div></template><script nonce="test-nonce">
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('E:${errorBoundaryCounter}')

@@ -17,7 +17,7 @@ import {
 import type { Context } from './context'
 import { domRenderers } from './intrinsic-element/common'
 import * as intrinsicElementTags from './intrinsic-element/components'
-import type { JSX as HonoJSX } from './intrinsic-elements'
+import type { JSX as LuceoJSX } from './intrinsic-elements'
 import {
   isValidAttributeName,
   isValidTagName,
@@ -35,9 +35,9 @@ export type FC<P = Props> = {
   defaultProps?: Partial<P> | undefined
   displayName?: string | undefined
 }
-export type DOMAttributes = HonoJSX.HTMLAttributes
+export type DOMAttributes = LuceoJSX.HTMLAttributes
 
-// The shape of a signal created by `hono/jsx/signal`. The renderers depend only on this shape.
+// The shape of a signal created by `luceo/jsx/signal`. The renderers depend only on this shape.
 export type SignalLike<T = unknown> = {
   readonly value: T
   peek(): T
@@ -53,7 +53,7 @@ type WithSignal<T> = {
     : T[K] | SignalLike<T[K]>
 }
 type IntrinsicElementsWithSignal = {
-  [K in keyof HonoJSX.IntrinsicElements]: WithSignal<HonoJSX.IntrinsicElements[K]>
+  [K in keyof LuceoJSX.IntrinsicElements]: WithSignal<LuceoJSX.IntrinsicElements[K]>
 }
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -63,7 +63,7 @@ export namespace JSX {
   export interface ElementChildrenAttribute {
     children: Child
   }
-  // `HonoJSX.IntrinsicElements`, not the top-level alias: the bundled dts emit renames the namespace
+  // `LuceoJSX.IntrinsicElements`, not the top-level alias: the bundled dts emit renames the namespace
   // import correctly but drops an import alias that collides with this member name (TS2310).
   export interface IntrinsicElements extends IntrinsicElementsWithSignal {
     [tagName: string]: Props
@@ -565,4 +565,4 @@ export const cloneElement = <T extends JSXNode | JSX.Element>(
   ) as T
 }
 
-export const reactAPICompatVersion = '19.0.0-hono-jsx'
+export const reactAPICompatVersion = '19.0.0-luceo-jsx'

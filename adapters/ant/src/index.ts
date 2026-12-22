@@ -1,6 +1,6 @@
 /**
  * @module
- * Ant Adapter for Hono.
+ * Ant Adapter for Luceo.
  */
 
 export { serveStatic } from './serve-static'

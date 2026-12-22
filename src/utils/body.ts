@@ -3,7 +3,7 @@
  * Body utility.
  */
 
-import type { HonoRequest } from '../request'
+import type { LuceoRequest } from '../request'
 import { bufferToFormData } from './buffer'
 
 const MAX_NESTING_DEPTH = 32
@@ -77,28 +77,28 @@ export type ParseBodyOptions = {
   dot: boolean
 }
 
-const isRawRequest = (request: HonoRequest | Request): request is Request => 'headers' in request // 'headers' method exists only on Request, not on HonoRequest.
+const isRawRequest = (request: LuceoRequest | Request): request is Request => 'headers' in request // 'headers' method exists only on Request, not on LuceoRequest.
 
 /**
  * Parses the body of a request based on the provided options.
  *
  * @template T - The type of the parsed body data.
- * @param {HonoRequest | Request} request - The request object to parse.
+ * @param {LuceoRequest | Request} request - The request object to parse.
  * @param {Partial<ParseBodyOptions>} [options] - Options for parsing the body.
  * @returns {Promise<T>} The parsed body data.
  */
 interface ParseBody {
   <Options extends Partial<ParseBodyOptions>, T extends BodyData<Options>>(
-    request: HonoRequest | Request,
+    request: LuceoRequest | Request,
     options?: Options
   ): Promise<T>
   <T extends BodyData>(
-    request: HonoRequest | Request,
+    request: LuceoRequest | Request,
     options?: Partial<ParseBodyOptions>
   ): Promise<T>
 }
 export const parseBody: ParseBody = async (
-  request: HonoRequest | Request,
+  request: LuceoRequest | Request,
   options = Object.create(null)
 ) => {
   const { all = false, dot = false } = options
@@ -119,12 +119,12 @@ export const parseBody: ParseBody = async (
  * Parses form data from a request.
  *
  * @template T - The type of the parsed body data.
- * @param {HonoRequest | Request} request - The request object containing form data.
+ * @param {LuceoRequest | Request} request - The request object containing form data.
  * @param {ParseBodyOptions} options - Options for parsing the form data.
  * @returns {Promise<T>} The parsed body data.
  */
 async function parseFormData<T extends BodyData>(
-  request: HonoRequest | Request,
+  request: LuceoRequest | Request,
   options: ParseBodyOptions
 ): Promise<T> {
   if (!isRawRequest(request) && request.bodyCache.formData) {

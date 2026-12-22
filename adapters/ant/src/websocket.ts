@@ -1,5 +1,5 @@
-import type { UpgradeWebSocket, WSMessageReceive, WSReadyState } from 'hono/ws'
-import { createWSMessageEvent, defineWebSocketHelper, WSContext } from 'hono/ws'
+import type { UpgradeWebSocket, WSMessageReceive, WSReadyState } from 'luceo/ws'
+import { createWSMessageEvent, defineWebSocketHelper, WSContext } from 'luceo/ws'
 import { getAntServer } from './server'
 
 /**

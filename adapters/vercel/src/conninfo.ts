@@ -1,4 +1,4 @@
-import type { GetConnInfo } from 'hono/conninfo'
+import type { GetConnInfo } from 'luceo/conninfo'
 
 export const getConnInfo: GetConnInfo = (c) => ({
   remote: {

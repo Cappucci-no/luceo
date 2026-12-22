@@ -58,7 +58,7 @@ describe('Context', () => {
   })
 
   it('c.text()', async () => {
-    const res = c.text('text in c', 201, { 'X-Custom': 'Message' })
+    const res = c.text('text in c', 201, { 'X-Custom': 'Message' }).toResponse()
     expect(res.status).toBe(201)
     expect(res.headers.get('Content-Type')).toMatch(/^text\/plain/)
     expect(await res.text()).toBe('text in c')
@@ -67,22 +67,24 @@ describe('Context', () => {
 
   it('c.text() with c.status()', async () => {
     c.status(404)
-    const res = c.text('not found')
+    const res = c.text('not found').toResponse()
     expect(res.status).toBe(404)
     expect(res.headers.get('Content-Type')).toMatch(/^text\/plain/)
     expect(await res.text()).toBe('not found')
   })
 
   it('c.json() - not JSON serializable', () => {
-    expect(() => c.json(undefined)).toThrow(new TypeError('Value is not JSON serializable'))
-    expect(() => c.json(() => {})).toThrow(TypeError)
-    expect(() => c.json(Symbol('s'))).toThrow(TypeError)
-    const res = c.json({ a: undefined, b: null })
+    expect(() => c.json(undefined).toResponse()).toThrow(
+      new TypeError('Value is not JSON serializable')
+    )
+    expect(() => c.json(() => {}).toResponse()).toThrow(TypeError)
+    expect(() => c.json(Symbol('s')).toResponse()).toThrow(TypeError)
+    const res = c.json({ a: undefined, b: null }).toResponse()
     expect(res.status).toBe(200)
   })
 
   it('c.json()', async () => {
-    const res = c.json({ message: 'Hello' }, 201, { 'X-Custom': 'Message' })
+    const res = c.json({ message: 'Hello' }, 201, { 'X-Custom': 'Message' }).toResponse()
     expect(res.status).toBe(201)
     expect(res.headers.get('Content-Type')).toMatch('application/json')
     const text = await res.text()
@@ -91,39 +93,39 @@ describe('Context', () => {
   })
 
   it('c.html()', async () => {
-    const res: Response = c.html('<h1>Hello! Hono!</h1>', 201, { 'X-Custom': 'Message' })
+    const res = c.html('<h1>Hello! Luceo!</h1>', 201, { 'X-Custom': 'Message' }).toResponse()
     expect(res.status).toBe(201)
     expect(res.headers.get('Content-Type')).toMatch('text/html')
-    expect(await res.text()).toBe('<h1>Hello! Hono!</h1>')
+    expect(await res.text()).toBe('<h1>Hello! Luceo!</h1>')
     expect(res.headers.get('X-Custom')).toBe('Message')
   })
 
   it('c.html() with async', async () => {
-    const resPromise: Promise<Response> = c.html(
-      new Promise<string>((resolve) => setTimeout(() => resolve('<h1>Hello! Hono!</h1>'), 0)),
+    const resPromise = c.html(
+      new Promise<string>((resolve) => setTimeout(() => resolve('<h1>Hello! Luceo!</h1>'), 0)),
       201,
       {
         'X-Custom': 'Message',
       }
     )
-    const res = await resPromise
+    const res = (await resPromise).toResponse()
     expect(res.status).toBe(201)
     expect(res.headers.get('Content-Type')).toMatch('text/html')
-    expect(await res.text()).toBe('<h1>Hello! Hono!</h1>')
+    expect(await res.text()).toBe('<h1>Hello! Luceo!</h1>')
     expect(res.headers.get('X-Custom')).toBe('Message')
   })
 
   it('c.redirect()', async () => {
-    let res = c.redirect('/destination')
+    let res = c.redirect('/destination').toResponse()
     expect(res.status).toBe(302)
     expect(res.headers.get('Location')).toBe('/destination')
-    res = c.redirect('https://example.com/destination')
+    res = c.redirect('https://example.com/destination').toResponse()
     expect(res.status).toBe(302)
     expect(res.headers.get('Location')).toBe('https://example.com/destination')
   })
 
   it('c.redirect() w/ URL', async () => {
-    const res = c.redirect(new URL('/destination', 'https://example.com'))
+    const res = c.redirect(new URL('/destination', 'https://example.com')).toResponse()
     expect(res.status).toBe(302)
     expect(res.headers.get('Location')).toBe('https://example.com/destination')
   })
@@ -268,17 +270,17 @@ describe('Context', () => {
 
   it('c.status()', async () => {
     c.status(201)
-    const res = c.body('Hi')
+    const res = c.body('Hi').toResponse()
     expect(res.status).toBe(201)
   })
 
   it('Complex pattern', async () => {
     c.status(404)
-    const res = c.json({ hono: 'great app' })
-    expect(res.status).toBe(404)
+    const res = c.json({ luceo: 'great app' })
+    expect(res.toResponse().status).toBe(404)
     expect(res.headers.get('Content-Type')).toMatch('application/json')
     const obj: { [key: string]: string } = await res.json()
-    expect(obj['hono']).toBe('great app')
+    expect(obj['luceo']).toBe('great app')
   })
 
   it('Has headers and status', async () => {
@@ -331,13 +333,13 @@ describe('Context', () => {
   })
 
   it('Should return 200 response', async () => {
-    const res = c.text('Text')
+    const res = c.text('Text').toResponse()
     expect(res.status).toBe(200)
   })
 
   it('Should return 204 response', async () => {
     c.status(204)
-    const res = c.body(null)
+    const res = c.body(null).toResponse()
     expect(res.status).toBe(204)
     expect(await res.text()).toBe('')
   })
@@ -576,7 +578,7 @@ describe('Pass a ResponseInit to respond methods', () => {
       },
       originalResponse
     )
-    expect(res.status).toBe(401)
+    expect(res.toResponse().status).toBe(401)
     expect(res.headers.get('content-type')).toMatch(/^application\/json/)
     expect(res.headers.get('x-custom')).toBe('custom message')
     expect(await res.json()).toEqual({

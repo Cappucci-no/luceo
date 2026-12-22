@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { Hono } from 'hono'
+import type { Luceo } from 'luceo'
 
 export const handle = (
-  app: Hono<any, any>
+  app: Luceo<any, any>
 ): ((req: Request, context: any) => Response | Promise<Response>) => {
   return (req: Request, context: any) => {
     return app.fetch(req, { context })

@@ -1,5 +1,5 @@
 import type { Context } from '../../context'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 import { csrf } from '../../middleware/csrf'
 
 const simplePostHandler = vi.fn(async (c: Context) => {
@@ -20,7 +20,7 @@ const buildSimplePostRequestData = (options: { origin?: string; secFetchSite?: s
     options?.origin ? { origin: options.origin } : {},
     options?.secFetchSite ? { 'sec-fetch-site': options.secFetchSite } : {}
   ) as Record<string, string>,
-  body: 'name=hono',
+  body: 'name=luceo',
 })
 
 describe('CSRF by Middleware', () => {
@@ -29,7 +29,7 @@ describe('CSRF by Middleware', () => {
   })
 
   describe('simple usage', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('*', csrf())
     app.get('/form', (c) => c.html('<form></form>'))
@@ -68,7 +68,7 @@ describe('CSRF by Middleware', () => {
     describe('POST /form', async () => {
       it('should be 200 for local request', async () => {
         /*
-         * <form action="/form" method="POST"><input name="name" value="hono" /></form>
+         * <form action="/form" method="POST"><input name="name" value="luceo" /></form>
          * or
          * <script>
          * fetch('/form', {
@@ -76,7 +76,7 @@ describe('CSRF by Middleware', () => {
          *   headers: {
          *     'content-type': 'application/x-www-form-urlencoded',
          *   },
-         *   body: 'name=hono',
+         *   body: 'name=luceo',
          * });
          * </script>
          */
@@ -86,7 +86,7 @@ describe('CSRF by Middleware', () => {
         )
 
         expect(res.status).toBe(200)
-        expect(await res.text()).toBe('hono')
+        expect(await res.text()).toBe('luceo')
       })
 
       it('should be 403 for "application/x-www-form-urlencoded" cross origin', async () => {
@@ -94,7 +94,7 @@ describe('CSRF by Middleware', () => {
          * via http://example.com
          *
          * <form action="http://localhost/form" method="POST">
-         *   <input name="name" value="hono" />
+         *   <input name="name" value="luceo" />
          * </form>
          * or
          * <script>
@@ -103,7 +103,7 @@ describe('CSRF by Middleware', () => {
          *   headers: {
          *     'content-type': 'application/x-www-form-urlencoded',
          *   },
-         *   body: 'name=hono',
+         *   body: 'name=luceo',
          * });
          * </script>
          */
@@ -122,7 +122,7 @@ describe('CSRF by Middleware', () => {
        * via http://example.com
        *
        * <form action="http://localhost/form" method="POST" enctype="multipart/form-data">
-       *   <input name="name" value="hono" />
+       *   <input name="name" value="luceo" />
        * </form>
        * or
        * <script>
@@ -131,7 +131,7 @@ describe('CSRF by Middleware', () => {
        *   headers: {
        *     'content-type': 'multipart/form-data',
        *   },
-       *   body: 'name=hono',
+       *   body: 'name=luceo',
        * });
        * </script>
        */
@@ -149,7 +149,7 @@ describe('CSRF by Middleware', () => {
        * via http://example.com
        *
        * <form action="http://localhost/form" method="POST" enctype="text/plain">
-       *   <input name="name" value="hono" />
+       *   <input name="name" value="luceo" />
        * </form>
        * or
        * <script>
@@ -158,7 +158,7 @@ describe('CSRF by Middleware', () => {
        *   headers: {
        *     'content-type': 'text/plain',
        *   },
-       *   body: 'name=hono',
+       *   body: 'name=luceo',
        * });
        * </script>
        */
@@ -189,7 +189,7 @@ describe('CSRF by Middleware', () => {
        *   headers: {
        *     'content-type': 'application/json',
        *   },
-       *   body: JSON.stringify({ name: 'hono' }),
+       *   body: JSON.stringify({ name: 'luceo' }),
        * });
        * </script>
        */
@@ -199,11 +199,11 @@ describe('CSRF by Middleware', () => {
           'content-type': 'application/json',
           origin: 'http://example.com',
         },
-        body: JSON.stringify({ name: 'hono' }),
+        body: JSON.stringify({ name: 'luceo' }),
       })
 
       expect(res.status).toBe(200)
-      expect(await res.text()).toBe('hono')
+      expect(await res.text()).toBe('luceo')
     })
 
     it('should be 403 for "Application/x-www-form-urlencoded" cross origin', async () => {
@@ -212,7 +212,7 @@ describe('CSRF by Middleware', () => {
         headers: Object.assign({
           'content-type': 'Application/x-www-form-urlencoded',
         }),
-        body: 'name=hono',
+        body: 'name=luceo',
       })
       expect(res.status).toBe(403)
       expect(simplePostHandler).not.toHaveBeenCalled()
@@ -229,7 +229,7 @@ describe('CSRF by Middleware', () => {
   })
 
   describe('hyperlink auditing', () => {
-    const app = new Hono()
+    const app = new Luceo()
     const handler = vi.fn((c: Context) => c.text('OK'))
 
     app.use('*', csrf())
@@ -276,7 +276,7 @@ describe('CSRF by Middleware', () => {
 
   describe('with origin option', () => {
     describe('string', () => {
-      const app = new Hono()
+      const app = new Luceo()
 
       app.use(
         '*',
@@ -305,20 +305,20 @@ describe('CSRF by Middleware', () => {
     })
 
     describe('string[]', () => {
-      const app = new Hono()
+      const app = new Luceo()
 
       app.use(
         '*',
         csrf({
-          origin: ['https://example.com', 'https://hono.example.com'],
+          origin: ['https://example.com', 'https://luceo.example.com'],
         })
       )
       app.post('/form', simplePostHandler)
 
       it('should be 200 for allowed origin', async () => {
         let res = await app.request(
-          'https://hono.example.com/form',
-          buildSimplePostRequestData({ origin: 'https://hono.example.com' })
+          'https://luceo.example.com/form',
+          buildSimplePostRequestData({ origin: 'https://luceo.example.com' })
         )
         expect(res.status).toBe(200)
 
@@ -340,7 +340,7 @@ describe('CSRF by Middleware', () => {
     })
 
     describe('IsAllowedOriginHandler', () => {
-      const app = new Hono()
+      const app = new Luceo()
 
       app.use(
         '*',
@@ -352,8 +352,8 @@ describe('CSRF by Middleware', () => {
 
       it('should be 200 for allowed origin', async () => {
         let res = await app.request(
-          'https://hono.example.com/form',
-          buildSimplePostRequestData({ origin: 'https://hono.example.com' })
+          'https://luceo.example.com/form',
+          buildSimplePostRequestData({ origin: 'https://luceo.example.com' })
         )
         expect(res.status).toBe(200)
 
@@ -366,7 +366,7 @@ describe('CSRF by Middleware', () => {
 
       it('should be 403 for not allowed origin', async () => {
         let res = await app.request(
-          'http://honojs.hono.example.jp/form',
+          'http://luceo.example.jp/form',
           buildSimplePostRequestData({ origin: 'http://example.jp' })
         )
         expect(res.status).toBe(403)
@@ -382,7 +382,7 @@ describe('CSRF by Middleware', () => {
     })
 
     describe('async IsAllowedOriginHandler', () => {
-      const app = new Hono()
+      const app = new Luceo()
 
       app.use(
         '*',
@@ -397,8 +397,8 @@ describe('CSRF by Middleware', () => {
 
       it('should be 200 for allowed origin with async handler', async () => {
         let res = await app.request(
-          'https://hono.example.com/form',
-          buildSimplePostRequestData({ origin: 'https://hono.example.com' })
+          'https://luceo.example.com/form',
+          buildSimplePostRequestData({ origin: 'https://luceo.example.com' })
         )
         expect(res.status).toBe(200)
 
@@ -411,7 +411,7 @@ describe('CSRF by Middleware', () => {
 
       it('should be 403 for not allowed origin with async handler', async () => {
         let res = await app.request(
-          'http://honojs.hono.example.jp/form',
+          'http://luceo.example.jp/form',
           buildSimplePostRequestData({ origin: 'http://example.jp' })
         )
         expect(res.status).toBe(403)
@@ -429,7 +429,7 @@ describe('CSRF by Middleware', () => {
 
   describe('with secFetchSite option', () => {
     describe('string', () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('*', csrf({ secFetchSite: 'same-origin' }))
       app.post('/form', simplePostHandler)
 
@@ -459,7 +459,7 @@ describe('CSRF by Middleware', () => {
     })
 
     describe('string[]', () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use('*', csrf({ secFetchSite: ['same-origin', 'none'] }))
       app.post('/form', simplePostHandler)
 
@@ -489,7 +489,7 @@ describe('CSRF by Middleware', () => {
     })
 
     describe('IsAllowedSecFetchSiteHandler', () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use(
         '*',
         csrf({
@@ -533,7 +533,7 @@ describe('CSRF by Middleware', () => {
     })
 
     describe('async IsAllowedSecFetchSiteHandler', () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.use(
         '*',
         csrf({

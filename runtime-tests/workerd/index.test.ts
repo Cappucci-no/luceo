@@ -7,7 +7,7 @@ describe('workerd', () => {
   beforeAll(async () => {
     worker = await unstable_dev('./runtime-tests/workerd/index.ts', {
       vars: {
-        NAME: 'Hono',
+        NAME: 'Luceo',
       },
       compatibilityDate: '2026-07-01',
       experimental: { disableExperimentalWarning: true },
@@ -27,7 +27,7 @@ describe('workerd', () => {
   it('Should return 200 response with the environment variable', async () => {
     const res = await worker.fetch('/env')
     expect(res.status).toBe(200)
-    expect(await res.text()).toBe('Hono')
+    expect(await res.text()).toBe('Luceo')
   })
 
   it('Should return 200 response with the true message', async () => {

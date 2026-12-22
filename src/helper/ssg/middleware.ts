@@ -2,8 +2,8 @@ import type { Context } from '../../context'
 import type { Env, MiddlewareHandler } from '../../types'
 import { isDynamicRoute } from './utils'
 
-export const SSG_CONTEXT = 'HONO_SSG_CONTEXT'
-export const X_HONO_DISABLE_SSG_HEADER_KEY = 'x-hono-disable-ssg'
+export const SSG_CONTEXT = 'LUCEO_SSG_CONTEXT'
+export const X_LUCEO_DISABLE_SSG_HEADER_KEY = 'x-luceo-disable-ssg'
 
 interface SSGParam {
   [key: string]: string
@@ -47,7 +47,7 @@ export const isSSGContext = (c: Context): boolean => !!c.env?.[SSG_CONTEXT]
 export const disableSSG = (): MiddlewareHandler =>
   async function disableSSG(c, next) {
     if (isSSGContext(c)) {
-      c.header(X_HONO_DISABLE_SSG_HEADER_KEY, 'true')
+      c.header(X_LUCEO_DISABLE_SSG_HEADER_KEY, 'true')
       return c.notFound()
     }
     await next()

@@ -1,21 +1,21 @@
-# @hono/lambda-edge
+# @luceo/lambda-edge
 
-Lambda@Edge adapter for [Hono](https://hono.dev).
+Lambda@Edge adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
 
 ```sh
-npm i @hono/lambda-edge
+npm i @luceo/lambda-edge
 ```
 
-## Migrating from `hono/lambda-edge`
+## Migrating from `luceo/lambda-edge`
 
 The exports are the same. Change the import path:
 
 ```diff
-- import { handle } from 'hono/lambda-edge'
-+ import { handle } from '@hono/lambda-edge'
+- import { handle } from 'luceo/lambda-edge'
++ import { handle } from '@luceo/lambda-edge'
 ```
 
-`hono/lambda-edge` is deprecated and will be removed in Hono v5.
+`luceo/lambda-edge` is deprecated and will be removed in Luceo v5.
 
 ## License
 

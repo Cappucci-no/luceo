@@ -153,4 +153,4 @@ export type JWTPayload = {
   aud?: string | string[]
 }
 
-export type { HonoJsonWebKey } from './jws'
+export type { LuceoJsonWebKey } from './jws'

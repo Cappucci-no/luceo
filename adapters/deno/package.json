@@ -1,7 +1,7 @@
 {
-  "name": "@hono/deno",
+  "name": "@luceo/deno",
   "version": "1.0.6",
-  "description": "Deno adapter for Hono",
+  "description": "Deno adapter for Luceo",
   "type": "module",
   "types": "./dist/index.d.ts",
   "files": [
@@ -21,19 +21,19 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/honojs/hono.git",
+    "url": "git+https://github.com/Cappucci-no/luceo-ts.git",
     "directory": "adapters/deno"
   },
-  "homepage": "https://hono.dev",
+  "homepage": "https://github.com/Cappucci-no/luceo-ts",
   "author": "Yusuke Wada <yusuke@kamawada.com> (https://github.com/yusukebe)",
   "peerDependencies": {
-    "hono": ">=4.13.9 || ^5.0.0-0"
+    "luceo": ">=4.13.9 || ^5.0.0-0"
   },
   "engines": {
     "node": ">=16.9.0"
   },
   "devDependencies": {
-    "hono": "workspace:*",
+    "luceo": "workspace:*",
     "@types/node": "^24.3.0"
   }
 }

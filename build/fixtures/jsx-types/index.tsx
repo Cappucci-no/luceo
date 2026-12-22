@@ -1,6 +1,6 @@
-import type { JSX } from 'hono/jsx'
+import type { JSX } from 'luceo/jsx'
 
-declare module 'hono/jsx' {
+declare module 'luceo/jsx' {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace JSX {
     interface IntrinsicElements {

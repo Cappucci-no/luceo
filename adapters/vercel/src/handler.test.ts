@@ -1,9 +1,9 @@
-import { Hono } from 'hono'
+import { Luceo } from 'luceo'
 import { handle } from './handler'
 
 describe('Adapter for Next.js', () => {
   it('Should return 200 response', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/api/author/:name', async (c) => {
       const name = c.req.param('name')
       return c.json({
@@ -12,17 +12,17 @@ describe('Adapter for Next.js', () => {
       })
     })
     const handler = handle(app)
-    const req = new Request('http://localhost/api/author/hono')
+    const req = new Request('http://localhost/api/author/luceo')
     const res = await handler(req)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({
       path: '/api/author/:name',
-      name: 'hono',
+      name: 'luceo',
     })
   })
 
   it('Should not use `route()` if path argument is not passed', async () => {
-    const app = new Hono().basePath('/api')
+    const app = new Luceo().basePath('/api')
 
     app.onError((e) => {
       throw e

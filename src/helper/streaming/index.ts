@@ -1,6 +1,6 @@
 /**
  * @module
- * Streaming Helper for Hono.
+ * Streaming Helper for Luceo.
  */
 
 export { stream } from './stream'

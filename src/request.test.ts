@@ -1,5 +1,5 @@
 import { HTTPException } from './http-exception'
-import { cloneRawRequest, HonoRequest } from './request'
+import { cloneRawRequest, LuceoRequest } from './request'
 import type { RouterRoute } from './types'
 
 type RecursiveRecord<K extends string, T> = {
@@ -9,7 +9,7 @@ type RecursiveRecord<K extends string, T> = {
 describe('Query', () => {
   test('req.query() and req.queries()', () => {
     const rawRequest = new Request('http://localhost?page=2&tag=A&tag=B')
-    const req = new HonoRequest(rawRequest)
+    const req = new LuceoRequest(rawRequest)
 
     const page = req.query('page')
     expect(page).not.toBeUndefined()
@@ -27,7 +27,7 @@ describe('Query', () => {
   })
 
   test('query() preserves the order of encoded and unencoded duplicate keys', () => {
-    const req = new HonoRequest(new Request('http://localhost?item%5B%5D=first&item[]=second'))
+    const req = new LuceoRequest(new Request('http://localhost?item%5B%5D=first&item[]=second'))
 
     expect(req.query('item[]')).toBe('first')
     expect(req.query()).toEqual({ 'item[]': 'first' })
@@ -35,11 +35,13 @@ describe('Query', () => {
   })
 
   test('decode special chars', () => {
-    const rawRequest = new Request('http://localhost?mail=framework%40hono.dev&tag=%401&tag=%402')
-    const req = new HonoRequest(rawRequest)
+    const rawRequest = new Request(
+      'http://localhost?mail=framework%40github.com/honojs/hono&tag=%401&tag=%402'
+    )
+    const req = new LuceoRequest(rawRequest)
 
     const mail = req.query('mail')
-    expect(mail).toBe('framework@hono.dev')
+    expect(mail).toBe('framework@github.com/honojs/hono')
 
     const tags = req.queries('tag')
     expect(tags).toEqual(['@1', '@2'])
@@ -48,7 +50,7 @@ describe('Query', () => {
 
 describe('Param', () => {
   test('req.param() on an unmatched request', () => {
-    const req = new HonoRequest(new Request('http://localhost/'))
+    const req = new LuceoRequest(new Request('http://localhost/'))
 
     expect(req.param('id')).toBeUndefined()
     expect(req.param()).toEqual({})
@@ -57,7 +59,7 @@ describe('Param', () => {
   test('req.param() should return empty string for zero-length match', () => {
     // Simulate a route like '/:remaining{.*}' matching '/'
     const rawRequest = new Request('http://localhost/')
-    const req = new HonoRequest<'/:remaining{.*}'>(rawRequest, '/', [
+    const req = new LuceoRequest<'/:remaining{.*}'>(rawRequest, '/', [
       [[[undefined, {} as RouterRoute], { remaining: 0 }]],
       [''], // ParamStash with empty string for remaining
     ])
@@ -71,7 +73,7 @@ describe('Param', () => {
   })
   test('req.param() with ParamStash', () => {
     const rawRequest = new Request('http://localhost?page=2&tag=A&tag=B')
-    const req = new HonoRequest<'/:id/:name'>(rawRequest, '/123/key', [
+    const req = new LuceoRequest<'/:id/:name'>(rawRequest, '/123/key', [
       [
         [[undefined, {} as RouterRoute], { id: 0 }],
         [[undefined, {} as RouterRoute], { id: 0, name: 1 }],
@@ -89,7 +91,7 @@ describe('Param', () => {
 
   test('req.param() without ParamStash', () => {
     const rawRequest = new Request('http://localhost?page=2&tag=A&tag=B')
-    const req = new HonoRequest<'/:id/:name'>(rawRequest, '/123/key', [
+    const req = new LuceoRequest<'/:id/:name'>(rawRequest, '/123/key', [
       [
         [[undefined, {} as RouterRoute], { id: '123' }],
         [[undefined, {} as RouterRoute], { id: '456', name: 'key' }],
@@ -106,7 +108,7 @@ describe('Param', () => {
 
   test('req.param() returns empty string for missing param', () => {
     const rawRequest = new Request('http://localhost')
-    const req = new HonoRequest<'/:remaining'>(rawRequest, '/', [
+    const req = new LuceoRequest<'/:remaining'>(rawRequest, '/', [
       [[[undefined, {} as RouterRoute], { remaining: 0 }]],
       [''],
     ])
@@ -115,7 +117,7 @@ describe('Param', () => {
 
   test('req.param() without argument returns object with empty string for missing param', () => {
     const rawRequest = new Request('http://localhost')
-    const req = new HonoRequest<'/:remaining'>(rawRequest, '/', [
+    const req = new LuceoRequest<'/:remaining'>(rawRequest, '/', [
       [[[undefined, {} as RouterRoute], { remaining: 0 }]],
       [''],
     ])
@@ -127,7 +129,7 @@ describe('Param', () => {
       // When middleware uses Context without an explicit path type, P defaults to any.
       // param(key) should return string | undefined, not string.
       const rawRequest = new Request('http://localhost/users/123')
-      const req = new HonoRequest<any>(rawRequest, '/users/123', [
+      const req = new LuceoRequest<any>(rawRequest, '/users/123', [
         [[[undefined, {} as RouterRoute], { id: '123' }]],
       ])
       expectTypeOf(req.param('id')).toEqualTypeOf<string | undefined>()
@@ -136,7 +138,7 @@ describe('Param', () => {
     it('param() returns string when P is a known route string', () => {
       // When P is a concrete route, named params should still return string (non-optional).
       const rawRequest = new Request('http://localhost/123')
-      const req = new HonoRequest<'/:id'>(rawRequest, '/123', [
+      const req = new LuceoRequest<'/:id'>(rawRequest, '/123', [
         [[[undefined, {} as RouterRoute], { id: '123' }]],
       ])
       expectTypeOf(req.param('id')).toEqualTypeOf<string>()
@@ -146,7 +148,7 @@ describe('Param', () => {
 
 describe('Stricter types', () => {
   test('query() and queries() may return undefined for an absent key', () => {
-    const req = new HonoRequest(new Request('http://localhost?q=hono'))
+    const req = new LuceoRequest(new Request('http://localhost?q=luceo'))
     expectTypeOf(req.query()).toEqualTypeOf<Record<string, string | undefined>>()
     expectTypeOf(req.queries()).toEqualTypeOf<Record<string, string[] | undefined>>()
     expectTypeOf(req.query('q')).toEqualTypeOf<string | undefined>()
@@ -155,8 +157,8 @@ describe('Stricter types', () => {
 
 describe('json()', () => {
   test('returns unknown by default', async () => {
-    const req = new HonoRequest(
-      new Request('http://localhost', { method: 'POST', body: '{"name":"hono"}' })
+    const req = new LuceoRequest(
+      new Request('http://localhost', { method: 'POST', body: '{"name":"luceo"}' })
     )
     expectTypeOf(await req.json()).toEqualTypeOf<unknown>()
     expectTypeOf(await req.json<{ name: string }>()).toEqualTypeOf<{ name: string }>()
@@ -175,14 +177,14 @@ describe('req.addValidatedData() and req.data()', () => {
   }
 
   test('add data - json', () => {
-    const req = new HonoRequest<'/', { json: typeof payload }>(rawRequest)
+    const req = new LuceoRequest<'/', { json: typeof payload }>(rawRequest)
     req.addValidatedData('json', payload)
     const data = req.valid('json')
     expect(data).toEqual(payload)
   })
 
   test('replace data - json', () => {
-    const req = new HonoRequest<'/', { json: typeof payload }>(rawRequest)
+    const req = new LuceoRequest<'/', { json: typeof payload }>(rawRequest)
     req.addValidatedData('json', payload)
     req.addValidatedData('json', {
       tag: ['sport', 'music'],
@@ -202,13 +204,13 @@ describe('req.addValidatedData() and req.data()', () => {
 
 describe('headers', () => {
   test('empty string is a valid header value', () => {
-    const req = new HonoRequest(new Request('http://localhost', { headers: { foo: '' } }))
+    const req = new LuceoRequest(new Request('http://localhost', { headers: { foo: '' } }))
     const foo = req.header('foo')
     expect(foo).toEqual('')
   })
 
   test('Keys of the arguments for req.header() are not case-sensitive', () => {
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         headers: {
           'Content-Type': 'application/json',
@@ -222,7 +224,9 @@ describe('headers', () => {
   })
 
   test('req.header() is not affected by a `__proto__` header name', () => {
-    const req = new HonoRequest(new Request('http://localhost', { headers: { __proto__: 'evil' } }))
+    const req = new LuceoRequest(
+      new Request('http://localhost', { headers: { __proto__: 'evil' } })
+    )
     const headers = req.header()
     expect(Object.getPrototypeOf(headers)).toBeNull()
   })
@@ -234,7 +238,7 @@ const buffer = new TextEncoder().encode('{"foo":"bar"}').buffer
 
 describe('Body methods with caching', () => {
   test('req.text()', async () => {
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body: text,
@@ -252,7 +256,7 @@ describe('Body methods with caching', () => {
   })
 
   test('req.json()', async () => {
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body: '{"foo":"bar"}',
@@ -271,7 +275,7 @@ describe('Body methods with caching', () => {
 
   test('req.json() should keep the content as is', async () => {
     const text = '{ "foo" : "bar" }'
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body: text,
@@ -283,7 +287,7 @@ describe('Body methods with caching', () => {
 
   test('req.arrayBuffer()', async () => {
     const buffer = new TextEncoder().encode('{"foo":"bar"}').buffer
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body: buffer,
@@ -302,7 +306,7 @@ describe('Body methods with caching', () => {
 
   test('req.bytes()', async () => {
     const bytes = new TextEncoder().encode('{"foo":"bar"}')
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body: bytes,
@@ -325,7 +329,7 @@ describe('Body methods with caching', () => {
     const blob = new Blob(['{"foo":"bar"}'], {
       type: 'application/json',
     })
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body: blob,
@@ -341,7 +345,7 @@ describe('Body methods with caching', () => {
   test('req.formData()', async () => {
     const data = new FormData()
     data.append('foo', 'bar')
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body: data,
@@ -357,7 +361,7 @@ describe('Body methods with caching', () => {
   test('req.formData() returns an externally cached value without reading the body', async () => {
     const data = new FormData()
     data.append('foo', 'bar')
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body: data,
@@ -374,7 +378,7 @@ describe('Body methods with caching', () => {
 
     for (const first of ['text', 'arrayBuffer', 'bytes', 'blob'] as const) {
       test(`req.formData() after req.${first}()`, async () => {
-        const req = new HonoRequest(
+        const req = new LuceoRequest(
           new Request('http://localhost', {
             method: 'POST',
             headers: { 'Content-Type': urlencoded },
@@ -389,13 +393,13 @@ describe('Body methods with caching', () => {
     }
 
     test('req.formData() after req.text() for multipart/form-data', async () => {
-      const boundary = '----hono-test-boundary'
+      const boundary = '----luceo-test-boundary'
       const multipart =
         `--${boundary}\r\n` +
         'Content-Disposition: form-data; name="foo"\r\n\r\n' +
         'bar\r\n' +
         `--${boundary}--\r\n`
-      const req = new HonoRequest(
+      const req = new LuceoRequest(
         new Request('http://localhost', {
           method: 'POST',
           headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
@@ -407,7 +411,7 @@ describe('Body methods with caching', () => {
     })
 
     test('the cached representation is still returned unchanged', async () => {
-      const req = new HonoRequest(
+      const req = new LuceoRequest(
         new Request('http://localhost', {
           method: 'POST',
           headers: { 'Content-Type': urlencoded },
@@ -421,7 +425,7 @@ describe('Body methods with caching', () => {
 
     // https://github.com/honojs/hono/issues/5631
     test('req.text() after req.formData() returns the original body', async () => {
-      const req = new HonoRequest(
+      const req = new LuceoRequest(
         new Request('http://localhost', {
           method: 'POST',
           headers: { 'Content-Type': urlencoded },
@@ -438,7 +442,7 @@ describe('Body methods with caching', () => {
     it('should parse form data', async () => {
       const data = new FormData()
       data.append('foo', 'bar')
-      const req = new HonoRequest(
+      const req = new LuceoRequest(
         new Request('http://localhost', {
           method: 'POST',
           body: data,
@@ -455,7 +459,7 @@ describe('Body methods with caching', () => {
       const data = new FormData()
       data.append('foo', 'bar')
       data.append('file', new File(['hello'], 't.txt', { type: 'text/plain' }))
-      const req = new HonoRequest(
+      const req = new LuceoRequest(
         new Request('http://localhost', {
           method: 'POST',
           body: data,
@@ -469,7 +473,7 @@ describe('Body methods with caching', () => {
 
     describe('should not break body methods after parseBody() with non-form content-type', () => {
       const createReq = () =>
-        new HonoRequest(
+        new LuceoRequest(
           new Request('http://localhost', {
             method: 'POST',
             body: JSON.stringify({ event: 'push' }),
@@ -516,11 +520,11 @@ describe('Body methods with caching', () => {
     })
 
     describe('Return type', () => {
-      let req: HonoRequest
+      let req: LuceoRequest
       beforeEach(() => {
         const data = new FormData()
         data.append('foo', 'bar')
-        req = new HonoRequest(
+        req = new LuceoRequest(
           new Request('http://localhost', {
             method: 'POST',
             body: data,
@@ -564,7 +568,7 @@ describe('Body methods with caching', () => {
 
 describe('cloneRawRequest', () => {
   test('clones unconsumed request object', async () => {
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         headers: {
@@ -601,7 +605,7 @@ describe('cloneRawRequest', () => {
   })
 
   test('clones consumed request object', async () => {
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         headers: {
@@ -630,7 +634,7 @@ describe('cloneRawRequest', () => {
     const data = new FormData()
     data.append('foo', 'bar')
     data.append('file', new File(['hello'], 't.txt', { type: 'text/plain' }))
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body: data,
@@ -660,7 +664,7 @@ describe('cloneRawRequest', () => {
       `--${boundary}--`,
       '',
     ].join('\r\n')
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         headers: {
@@ -683,7 +687,7 @@ describe('cloneRawRequest', () => {
   })
 
   test('throws when external code populated bodyCache without the bytes', async () => {
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         headers: {
@@ -699,12 +703,12 @@ describe('cloneRawRequest', () => {
   })
 
   test('bodyCache has no json slot', () => {
-    const req = new HonoRequest(new Request('http://localhost'))
+    const req = new LuceoRequest(new Request('http://localhost'))
     expectTypeOf(req.bodyCache).not.toHaveProperty('json')
   })
 
   test('clones GET request without body', async () => {
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'GET',
         headers: {
@@ -728,8 +732,8 @@ describe('cloneRawRequest', () => {
     expect(req.raw, 'cloned request should contain the same properties').toMatchObject(clonedReq)
   })
 
-  test('clones request when raw body was consumed directly without HonoRequest methods', async () => {
-    const req = new HonoRequest(
+  test('clones request when raw body was consumed directly without LuceoRequest methods', async () => {
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         headers: {
@@ -739,7 +743,7 @@ describe('cloneRawRequest', () => {
       })
     )
 
-    // Consume the raw request body directly, bypassing HonoRequest methods
+    // Consume the raw request body directly, bypassing LuceoRequest methods
     // This means bodyCache will be empty
     await req.raw.text()
 
@@ -765,7 +769,7 @@ describe('cloneRawRequest', () => {
 describe('Body cache built from text', () => {
   const encoder = new TextEncoder()
   const createRequest = (body: string | Uint8Array<ArrayBuffer>) =>
-    new HonoRequest(
+    new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body,
@@ -843,7 +847,7 @@ describe('Body cache built from text', () => {
   test.each(['application/octet-stream', 'image/png', 'text/plain; charset=shift_jis', undefined])(
     'arrayBuffer() after text() keeps the original bytes for %s',
     async (contentType) => {
-      const req = new HonoRequest(
+      const req = new LuceoRequest(
         new Request('http://localhost', {
           method: 'POST',
           body: binary,
@@ -858,7 +862,7 @@ describe('Body cache built from text', () => {
   test('formData() after text() keeps the bytes of a multipart body', async () => {
     const data = new FormData()
     data.append('file', new Blob([binary]), 'x.bin')
-    const req = new HonoRequest(new Request('http://localhost', { method: 'POST', body: data }))
+    const req = new LuceoRequest(new Request('http://localhost', { method: 'POST', body: data }))
     await req.text()
 
     const file = (await req.formData()).get('file') as File
@@ -872,7 +876,7 @@ describe('Body cache built from text', () => {
     'application/x-www-form-urlencoded',
     'text/plain;charset=UTF-8',
   ])('text() is the source for %s', async (contentType) => {
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', {
         method: 'POST',
         body: 'a=1',
@@ -884,7 +888,7 @@ describe('Body cache built from text', () => {
   })
 
   test('arrayBuffer() after text() returns the UTF-8 bytes', async () => {
-    const req = new HonoRequest(
+    const req = new LuceoRequest(
       new Request('http://localhost', { method: 'POST', body: 'こんにちは' })
     )
     expect(await req.text()).toBe('こんにちは')

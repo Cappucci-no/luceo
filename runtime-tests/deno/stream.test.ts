@@ -1,9 +1,9 @@
 import { assertEquals } from '@std/assert'
 import { stream, streamSSE } from '../../src/helper/streaming/index.ts'
-import { Hono } from '../../src/hono.ts'
+import { Luceo } from '../../src/luceo.ts'
 
 Deno.test('Should call onAbort via stream', async () => {
-  const app = new Hono()
+  const app = new Luceo()
   let streamStarted = false
   let aborted = false
   app.get('/stream', (c) => {
@@ -39,7 +39,7 @@ Deno.test('Should call onAbort via stream', async () => {
 })
 
 Deno.test('Should not call onAbort via stream if already closed', async () => {
-  const app = new Hono()
+  const app = new Luceo()
   let aborted = false
   app.get('/stream', (c) => {
     return stream(c, async (stream) => {
@@ -59,7 +59,7 @@ Deno.test('Should not call onAbort via stream if already closed', async () => {
 })
 
 Deno.test('Should call onAbort via streamSSE', async () => {
-  const app = new Hono()
+  const app = new Luceo()
   let streamStarted = false
   let aborted = false
   app.get('/stream', (c) => {
@@ -95,7 +95,7 @@ Deno.test('Should call onAbort via streamSSE', async () => {
 })
 
 Deno.test('Should not call onAbort via streamSSE if already closed', async () => {
-  const app = new Hono()
+  const app = new Luceo()
   let aborted = false
   app.get('/stream', (c) => {
     return streamSSE(c, async (stream) => {

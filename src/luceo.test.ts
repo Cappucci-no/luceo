@@ -5,8 +5,8 @@ import { hc } from './client'
 import type { Context, ExecutionContext } from './context'
 import { routePath } from './helper/route'
 import { stream } from './helper/streaming'
-import { Hono } from './hono'
 import { HTTPException } from './http-exception'
+import { Luceo } from './luceo'
 import { logger } from './middleware/logger'
 import { poweredBy } from './middleware/powered-by'
 import { RegExpRouter } from './router/reg-exp-router'
@@ -52,19 +52,19 @@ describe('GET Request', () => {
   describe('without middleware', () => {
     // In other words, this is a test for cases that do not use `compose()`
 
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
 
     app.get('/hello', async () => {
       return new Response('hello', {
         status: 200,
-        statusText: 'Hono is OK',
+        statusText: 'Luceo is OK',
       })
     })
 
     app.get('/hello-with-shortcuts', (c) => {
-      c.header('X-Custom', 'This is Hono')
+      c.header('X-Custom', 'This is Luceo')
       c.status(201)
-      return c.html('<h1>Hono!!!</h1>')
+      return c.html('<h1>Luceo!!!</h1>')
     })
 
     app.get('/hello-env', (c) => {
@@ -79,7 +79,7 @@ describe('GET Request', () => {
       const res = await app.request('http://localhost/hello')
       expect(res).not.toBeNull()
       expect(res.status).toBe(200)
-      expect(res.statusText).toBe('Hono is OK')
+      expect(res.statusText).toBe('Luceo is OK')
       expect(await res.text()).toBe('hello')
     })
 
@@ -92,7 +92,7 @@ describe('GET Request', () => {
       const res = await app.request('/hello')
       expect(res).not.toBeNull()
       expect(res.status).toBe(200)
-      expect(res.statusText).toBe('Hono is OK')
+      expect(res.statusText).toBe('Luceo is OK')
       expect(await res.text()).toBe('hello')
     })
 
@@ -100,7 +100,7 @@ describe('GET Request', () => {
       const res = await app.request('hello')
       expect(res).not.toBeNull()
       expect(res.status).toBe(200)
-      expect(res.statusText).toBe('Hono is OK')
+      expect(res.statusText).toBe('Luceo is OK')
       expect(await res.text()).toBe('hello')
     })
 
@@ -108,9 +108,9 @@ describe('GET Request', () => {
       const res = await app.request('http://localhost/hello-with-shortcuts')
       expect(res).not.toBeNull()
       expect(res.status).toBe(201)
-      expect(res.headers.get('X-Custom')).toBe('This is Hono')
+      expect(res.headers.get('X-Custom')).toBe('This is Luceo')
       expect(res.headers.get('Content-Type')).toMatch(/text\/html/)
-      expect(await res.text()).toBe('<h1>Hono!!!</h1>')
+      expect(await res.text()).toBe('<h1>Luceo!!!</h1>')
     })
 
     it('GET / is not found', async () => {
@@ -143,7 +143,7 @@ describe('GET Request', () => {
   describe('with middleware', () => {
     // when using `compose()`
 
-    const app = new Hono<Env>()
+    const app = new Luceo<Env>()
 
     app.use('*', async (ctx, next) => {
       await next()
@@ -152,14 +152,14 @@ describe('GET Request', () => {
     app.get('/hello', async () => {
       return new Response('hello', {
         status: 200,
-        statusText: 'Hono is OK',
+        statusText: 'Luceo is OK',
       })
     })
 
     app.get('/hello-with-shortcuts', (c) => {
-      c.header('X-Custom', 'This is Hono')
+      c.header('X-Custom', 'This is Luceo')
       c.status(201)
-      return c.html('<h1>Hono!!!</h1>')
+      return c.html('<h1>Luceo!!!</h1>')
     })
 
     app.get('/hello-env', (c) => {
@@ -174,7 +174,7 @@ describe('GET Request', () => {
       const res = await app.request('http://localhost/hello')
       expect(res).not.toBeNull()
       expect(res.status).toBe(200)
-      expect(res.statusText).toBe('Hono is OK')
+      expect(res.statusText).toBe('Luceo is OK')
       expect(await res.text()).toBe('hello')
     })
 
@@ -187,7 +187,7 @@ describe('GET Request', () => {
       const res = await app.request('/hello')
       expect(res).not.toBeNull()
       expect(res.status).toBe(200)
-      expect(res.statusText).toBe('Hono is OK')
+      expect(res.statusText).toBe('Luceo is OK')
       expect(await res.text()).toBe('hello')
     })
 
@@ -195,7 +195,7 @@ describe('GET Request', () => {
       const res = await app.request('hello')
       expect(res).not.toBeNull()
       expect(res.status).toBe(200)
-      expect(res.statusText).toBe('Hono is OK')
+      expect(res.statusText).toBe('Luceo is OK')
       expect(await res.text()).toBe('hello')
     })
 
@@ -203,9 +203,9 @@ describe('GET Request', () => {
       const res = await app.request('http://localhost/hello-with-shortcuts')
       expect(res).not.toBeNull()
       expect(res.status).toBe(201)
-      expect(res.headers.get('X-Custom')).toBe('This is Hono')
+      expect(res.headers.get('X-Custom')).toBe('This is Luceo')
       expect(res.headers.get('Content-Type')).toMatch(/text\/html/)
-      expect(await res.text()).toBe('<h1>Hono!!!</h1>')
+      expect(await res.text()).toBe('<h1>Luceo!!!</h1>')
     })
 
     it('GET / is not found', async () => {
@@ -238,7 +238,7 @@ describe('GET Request', () => {
 
 describe('Register handlers without a path', () => {
   describe('No basePath', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get((c) => {
       return c.text('Hello')
@@ -257,7 +257,7 @@ describe('Register handlers without a path', () => {
   })
 
   describe('With specifying basePath', () => {
-    const app = new Hono().basePath('/about')
+    const app = new Luceo().basePath('/about')
 
     app.get((c) => {
       return c.text('About')
@@ -276,7 +276,7 @@ describe('Register handlers without a path', () => {
   })
 
   describe('With chaining', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.post('/books').get((c) => {
       return c.text('Books')
@@ -298,11 +298,11 @@ describe('Register handlers without a path', () => {
 describe('Options', () => {
   describe('router option', () => {
     it('Should be SmartRouter', () => {
-      const app = new Hono()
+      const app = new Luceo()
       expect(app.router instanceof SmartRouter).toBe(true)
     })
     it('Should be RegExpRouter', () => {
-      const app = new Hono({
+      const app = new Luceo({
         router: new RegExpRouter(),
       })
       expect(app.router instanceof RegExpRouter).toBe(true)
@@ -311,7 +311,7 @@ describe('Options', () => {
 
   describe('strict parameter', () => {
     describe('strict is true with not slash', () => {
-      const app = new Hono()
+      const app = new Luceo()
 
       app.get('/hello', (c) => {
         return c.text('/hello')
@@ -328,7 +328,7 @@ describe('Options', () => {
     })
 
     describe('strict is true with slash', () => {
-      const app = new Hono()
+      const app = new Luceo()
 
       app.get('/hello/', (c) => {
         return c.text('/hello/')
@@ -345,7 +345,7 @@ describe('Options', () => {
     })
 
     describe('strict is false', () => {
-      const app = new Hono({ strict: false })
+      const app = new Luceo({ strict: false })
 
       app.get('/hello', (c) => {
         return c.text('/hello')
@@ -362,7 +362,7 @@ describe('Options', () => {
     })
 
     describe('strict is false with `getPath` option', () => {
-      const app = new Hono({
+      const app = new Luceo({
         strict: false,
         // @ts-expect-error `getPath` is not used when `strict` is false
         getPath: getPath,
@@ -386,20 +386,20 @@ describe('Options', () => {
   it('Should not modify the options passed to it', () => {
     const options = { strict: true }
     const clone = structuredClone(options)
-    const app = new Hono(clone)
+    const app = new Luceo(clone)
     expect(clone).toEqual(options)
   })
 })
 
 describe('Destruct functions in context', () => {
   it('Should return 200 response - text', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/text', ({ text }) => text('foo'))
     const res = await app.request('http://localhost/text')
     expect(res.status).toBe(200)
   })
   it('Should return 200 response - json', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/json', ({ json }) => json({ foo: 'bar' }))
     const res = await app.request('http://localhost/json')
     expect(res.status).toBe(200)
@@ -408,7 +408,7 @@ describe('Destruct functions in context', () => {
 
 describe('Routing', () => {
   it('Return it self', async () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     const app2 = app.get('/', () => new Response('get /'))
     expect(app2).not.toBeUndefined()
@@ -426,7 +426,7 @@ describe('Routing', () => {
   })
 
   it('Nested route', async () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     const book = app.basePath('/book')
     book.get('/', (c) => c.text('get /book'))
@@ -477,8 +477,8 @@ describe('Routing', () => {
   })
 
   it('Should match a suffix wildcard after falling back to TrieRouter', async () => {
-    const app = new Hono()
-    const sub = new Hono()
+    const app = new Luceo()
+    const sub = new Luceo()
     sub.post('/items', (c) => c.text('items'))
     sub.post('/:slug', (c) => c.text('slug'))
     app.route('/api', sub)
@@ -491,8 +491,8 @@ describe('Routing', () => {
   })
 
   it('Nested route - subApp with basePath', async () => {
-    const app = new Hono()
-    const book = new Hono().basePath('/book')
+    const app = new Luceo()
+    const book = new Luceo().basePath('/book')
     book.get('/', (c) => c.text('get /book'))
     app.route('/api', book)
 
@@ -503,8 +503,8 @@ describe('Routing', () => {
 
   describe('Nested route - basePath of the mounted routes', () => {
     it('Should set basePath to the mount path', () => {
-      const app = new Hono()
-      const sub = new Hono()
+      const app = new Luceo()
+      const sub = new Luceo()
       sub.get('/posts/:id', (c) => c.text('post'))
       app.route('/:sub', sub)
 
@@ -519,9 +519,9 @@ describe('Routing', () => {
     })
 
     it('Should accumulate basePath through nested route() calls', () => {
-      const app = new Hono()
-      const sub1 = new Hono()
-      const sub2 = new Hono()
+      const app = new Luceo()
+      const sub1 = new Luceo()
+      const sub2 = new Luceo()
       sub2.get('/posts/:id', (c) => c.text('post'))
       sub1.route('/:sub2', sub2)
       app.route('/:sub1', sub1)
@@ -537,8 +537,8 @@ describe('Routing', () => {
     })
 
     it('Should merge the basePath of a subApp created with basePath()', () => {
-      const app = new Hono()
-      const sub = new Hono().basePath('/book')
+      const app = new Luceo()
+      const sub = new Luceo().basePath('/book')
       sub.get('/:id', (c) => c.text('book'))
       app.route('/api', sub)
 
@@ -554,12 +554,12 @@ describe('Routing', () => {
   })
 
   it('Multiple route', async () => {
-    const app = new Hono()
+    const app = new Luceo()
 
-    const book = new Hono()
+    const book = new Luceo()
     book.get('/hello', (c) => c.text('get /book/hello'))
 
-    const user = new Hono()
+    const user = new Luceo()
     user.get('/hello', (c) => c.text('get /user/hello'))
 
     app.route('/book', book).route('/user', user)
@@ -574,21 +574,21 @@ describe('Routing', () => {
   })
 
   describe('Nested route with middleware', () => {
-    const api = new Hono()
+    const api = new Luceo()
     const api2 = api.use('*', async (_c, next) => await next())
 
     it('Should mount routes with no type errors', () => {
-      const app = new Hono().route('/api', api2)
+      const app = new Luceo().route('/api', api2)
     })
   })
 
   describe('Grouped route', () => {
-    let one: Hono, two: Hono, three: Hono
+    let one: Luceo, two: Luceo, three: Luceo
 
     beforeEach(() => {
-      one = new Hono()
-      two = new Hono()
-      three = new Hono()
+      one = new Luceo()
+      two = new Luceo()
+      three = new Luceo()
     })
 
     it('only works with correct order', async () => {
@@ -647,11 +647,11 @@ describe('Routing', () => {
   })
 
   it('routing with hostname', async () => {
-    const app = new Hono({
+    const app = new Luceo({
       getPath: (req) => req.url.replace(/^https?:\/(.+?)$/, '$1'),
     })
 
-    const sub = new Hono()
+    const sub = new Luceo()
     sub.get('/', (c) => c.text('hello sub'))
     sub.get('/foo', (c) => c.text('hello sub foo'))
 
@@ -688,12 +688,12 @@ describe('Routing', () => {
   })
 
   it('routing with request header', async () => {
-    const app = new Hono({
+    const app = new Luceo({
       getPath: (req) =>
         '/' + req.headers.get('host') + req.url.replace(/^https?:\/\/[^/]+(\/[^?]*)/, '$1'),
     })
 
-    const sub = new Hono()
+    const sub = new Luceo()
     sub.get('/', (c) => c.text('hello sub'))
     sub.get('/foo', (c) => c.text('hello sub foo'))
 
@@ -751,7 +751,7 @@ describe('Routing', () => {
   })
 
   describe('routing with the bindings value', () => {
-    const app = new Hono<{ Bindings: { host: string } }>({
+    const app = new Luceo<{ Bindings: { host: string } }>({
       getPath: (req, options) => {
         const url = new URL(req.url)
         const host = options?.env?.host
@@ -778,7 +778,7 @@ describe('Routing', () => {
   })
 
   describe('Chained route', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app
       .get('/chained/:abc', (c) => {
@@ -806,9 +806,9 @@ describe('Routing', () => {
   })
 
   describe('Encoded path', () => {
-    let app: Hono
+    let app: Luceo
     beforeEach(() => {
-      app = new Hono()
+      app = new Luceo()
     })
 
     it('should decode path parameter', async () => {
@@ -822,9 +822,9 @@ describe('Routing', () => {
     it('should decode "/"', async () => {
       app.get('/users/:id', (c) => c.text(`id is ${c.req.param('id')}`))
 
-      const res = await app.request('http://localhost/users/hono%2Fposts') // %2F is '/'
+      const res = await app.request('http://localhost/users/luceo%2Fposts') // %2F is '/'
       expect(res.status).toBe(200)
-      expect(await res.text()).toBe('id is hono/posts')
+      expect(await res.text()).toBe('id is luceo/posts')
     })
 
     it('should decode alphabets', async () => {
@@ -866,9 +866,9 @@ describe('Routing', () => {
 })
 
 describe('param and query', () => {
-  const apps: Record<string, Hono> = {}
+  const apps: Record<string, Luceo> = {}
   apps['get by name'] = (() => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get('/entry/:id', (c) => {
       const id = c.req.param('id')
@@ -900,7 +900,7 @@ describe('param and query', () => {
   })()
 
   apps['get all as an object'] = (() => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get('/entry/:id', (c) => {
       const { id } = c.req.param()
@@ -985,7 +985,7 @@ describe('param and query', () => {
   })
 
   describe('param with undefined', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/foo/:foo', (c) => {
       const bar = c.req.param('bar')
       return c.json({ foo: bar })
@@ -999,7 +999,7 @@ describe('param and query', () => {
 })
 
 describe('c.req.path', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/', (c) => c.text(c.req.path))
   app.get('/search', (c) => c.text(c.req.path))
 
@@ -1010,14 +1010,14 @@ describe('c.req.path', () => {
   })
 
   it('Should get the path `/search` correctly with a query', async () => {
-    const res = await app.request('/search?query=hono')
+    const res = await app.request('/search?query=luceo')
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('/search')
   })
 })
 
 describe('Header', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   app.get('/text', (c) => {
     return c.text('Hello')
@@ -1046,7 +1046,7 @@ describe('Header', () => {
 
 describe('Middleware', () => {
   describe('Basic', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     // Custom Logger
     app.use('*', async (c, next) => {
@@ -1143,7 +1143,7 @@ describe('Middleware', () => {
   })
 
   describe('Chained route', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app
       .use('/chained/*', async (c, next) => {
         c.req.raw.headers.append('x-before', 'abc')
@@ -1168,7 +1168,7 @@ describe('Middleware', () => {
   })
 
   describe('Multiple handler', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app
       .use(
         '/multiple/*',
@@ -1196,7 +1196,7 @@ describe('Middleware', () => {
   })
 
   describe('Overwrite the response from middleware after next()', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('/normal', async (c, next) => {
       await next()
@@ -1227,7 +1227,7 @@ describe('Middleware', () => {
 })
 
 describe('Builtin Middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.use('/abc', poweredBy())
   app.use('/def', async (c, next) => {
     const middleware = poweredBy()
@@ -1238,18 +1238,18 @@ describe('Builtin Middleware', () => {
 
   it('"powered-by" middleware', async () => {
     const res = await app.request('http://localhost/abc')
-    expect(res.headers.get('x-powered-by')).toBe('Hono')
+    expect(res.headers.get('x-powered-by')).toBe('Luceo')
   })
 
   it('"powered-by" middleware in a handler', async () => {
     const res = await app.request('http://localhost/def')
-    expect(res.headers.get('x-powered-by')).toBe('Hono')
+    expect(res.headers.get('x-powered-by')).toBe('Luceo')
   })
 })
 
 describe('Middleware with app.HTTP_METHOD', () => {
   describe('Basic', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.all('*', async (c, next) => {
       c.header('x-before-dispatch', 'foo')
@@ -1292,7 +1292,7 @@ describe('Middleware with app.HTTP_METHOD', () => {
   })
 
   describe('With builtin middleware', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/abc', poweredBy(), (c) => {
       return c.text('GET /abc')
     })
@@ -1300,13 +1300,13 @@ describe('Middleware with app.HTTP_METHOD', () => {
       const res = await app.request('http://localhost/abc')
       expect(res.status).toBe(200)
       expect(await res.text()).toBe('GET /abc')
-      expect(res.headers.get('x-powered-by')).toBe('Hono')
+      expect(res.headers.get('x-powered-by')).toBe('Luceo')
     })
   })
 })
 
 describe('Not Found', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   app.notFound((c) => {
     return c.text('Custom 404 Not Found', 404)
@@ -1331,7 +1331,7 @@ describe('Not Found', () => {
   })
 
   describe('Not Found with a middleware', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get('/', (c) => c.text('hello'))
     app.use('*', async (c, next) => {
@@ -1350,7 +1350,7 @@ describe('Not Found', () => {
   })
 
   describe('Not Found with some middleware', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get('/', (c) => c.text('hello'))
     app.use('*', async (c, next) => {
@@ -1373,7 +1373,7 @@ describe('Not Found', () => {
   })
 
   describe('No response from a handler', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get('/', (c) => c.text('hello'))
     app.get('/not-found', async (c) => undefined)
@@ -1389,7 +1389,7 @@ describe('Not Found', () => {
   })
 
   describe('Custom 404 Not Found with a middleware like Compress Middleware', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     // Custom Middleware which creates a new Response object after `next()`.
     app.use('*', async (c, next) => {
@@ -1410,7 +1410,7 @@ describe('Not Found', () => {
 })
 
 describe('Redirect', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/redirect', (c) => {
     return c.redirect('/')
   })
@@ -1424,7 +1424,7 @@ describe('Redirect', () => {
 
 describe('Error handle', () => {
   describe('Basic', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get('/error', () => {
       throw new Error('This is Error')
@@ -1466,7 +1466,7 @@ describe('Error handle', () => {
   it.each(['sync', 'async'])(
     'Should pass a non-Error value thrown from a %s handler to onError as an Error cause',
     async (mode) => {
-      const app = new Hono()
+      const app = new Luceo()
       const handler = () => {
         throw null
       }
@@ -1490,7 +1490,7 @@ describe('Error handle', () => {
   )
 
   it('Should return a default 500 response for a non-Error throw', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', () => {
       throw { message: 'Unexpected error' }
     })
@@ -1502,7 +1502,7 @@ describe('Error handle', () => {
   })
 
   it('Should resume middleware after a non-Error throw', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(async (c, next) => {
       await next()
       c.header('x-after-next', 'executed')
@@ -1519,8 +1519,8 @@ describe('Error handle', () => {
   })
 
   it('Should use the sub-app onError for a non-Error throw', async () => {
-    const app = new Hono()
-    const sub = new Hono()
+    const app = new Luceo()
+    const sub = new Luceo()
     const value = { message: 'Sub-app error' }
     const onError = vi.fn((_error: Error, c: Context) => c.text('Parent error', 500))
     const subOnError = vi.fn((_error: Error, c: Context) => c.text('Sub-app error', 500))
@@ -1549,7 +1549,7 @@ describe('Error handle', () => {
   })
 
   it('Should handle a non-Error throw from notFound', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(async () => {})
     app.notFound(() => {
       throw 'Not Found error'
@@ -1563,7 +1563,7 @@ describe('Error handle', () => {
   })
 
   it('Should set c.error when notFound throws with no matched route', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const error = new Error('This is Error')
     app.notFound(() => {
       throw error
@@ -1581,7 +1581,7 @@ describe('Error handle', () => {
   })
 
   describe('Async custom handler', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get('/error', () => {
       throw new Error('This is Error')
@@ -1616,7 +1616,7 @@ describe('Error handle', () => {
   })
 
   describe('Handle HTTPException', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get('/exception', () => {
       throw new HTTPException(401, {
@@ -1630,7 +1630,7 @@ describe('Error handle', () => {
       expect(await res.text()).toBe('Unauthorized')
     })
 
-    const app2 = new Hono()
+    const app2 = new Luceo()
 
     app2.get('/exception', () => {
       throw new HTTPException(401)
@@ -1651,7 +1651,7 @@ describe('Error handle', () => {
   })
 
   describe('Handle HTTPException like object', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     class CustomError extends Error {
       getResponse() {
@@ -1671,7 +1671,7 @@ describe('Error handle', () => {
   })
 
   describe('HTTPException with finally block', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(async (c) => {
       try {
         throw new Error()
@@ -1693,7 +1693,7 @@ describe('Error handle', () => {
 })
 
 describe('Error handling in middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   app.get('/handle-error-in-middleware', async (c, next) => {
     await next()
@@ -1739,7 +1739,7 @@ describe('Error handling in middleware', () => {
   })
 
   describe('Default route app.use', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app
       .use(async (c, next) => {
         c.header('x-default-use', 'abc')
@@ -1757,7 +1757,7 @@ describe('Error handling in middleware', () => {
   })
 
   describe('Error in `notFound()`', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('*', async () => {})
 
@@ -1778,7 +1778,7 @@ describe('Error handling in middleware', () => {
 })
 
 describe('Request methods with custom middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   app.use('*', async (c, next) => {
     const query = c.req.query('foo')
@@ -1799,7 +1799,7 @@ describe('Request methods with custom middleware', () => {
     c.header('X-Query', query ?? throwExpression('missing `X-Query` header'))
     c.header('X-Param', param)
     c.header('X-Header', header ?? throwExpression('missing `X-Header` header'))
-    return c.body('Hono')
+    return c.body('Luceo')
   })
 
   it('query', async () => {
@@ -1821,7 +1821,7 @@ describe('Request methods with custom middleware', () => {
 })
 
 describe('Middleware + c.json(0, requestInit)', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.use('/', async (c, next) => {
     await next()
   })
@@ -1840,11 +1840,11 @@ describe('Middleware + c.json(0, requestInit)', () => {
   })
 })
 
-describe('Hono with `app.route`', () => {
+describe('Luceo with `app.route`', () => {
   describe('Basic', () => {
-    const app = new Hono()
-    const api = new Hono()
-    const middleware = new Hono()
+    const app = new Luceo()
+    const api = new Luceo()
+    const middleware = new Luceo()
 
     api.use('*', async (c, next) => {
       await next()
@@ -1907,10 +1907,10 @@ describe('Hono with `app.route`', () => {
     })
 
     describe('With app.get(...handler)', () => {
-      const app = new Hono()
-      const about = new Hono()
+      const app = new Luceo()
+      const about = new Luceo()
       about.get((c) => c.text('me'))
-      const subApp = new Hono()
+      const subApp = new Luceo()
       subApp.route('/about', about)
       app.route('/', subApp)
 
@@ -1927,8 +1927,8 @@ describe('Hono with `app.route`', () => {
     })
 
     describe('With app.get(...handler) and app.basePath()', () => {
-      const app = new Hono()
-      const about = new Hono().basePath('/about')
+      const app = new Luceo()
+      const about = new Luceo().basePath('/about')
       about.get((c) => c.text('me'))
       app.route('/', about)
 
@@ -1946,8 +1946,8 @@ describe('Hono with `app.route`', () => {
   })
 
   describe('Chaining', () => {
-    const app = new Hono()
-    const route = new Hono()
+    const app = new Luceo()
+    const route = new Luceo()
     route.get('/post', (c) => c.text('GET /POST v2')).post((c) => c.text('POST /POST v2'))
     app.route('/v2', route)
 
@@ -1970,9 +1970,9 @@ describe('Hono with `app.route`', () => {
   })
 
   describe('Nested', () => {
-    const app = new Hono()
-    const api = new Hono()
-    const book = new Hono()
+    const app = new Luceo()
+    const api = new Luceo()
+    const book = new Luceo()
 
     book.get('/', (c) => c.text('list books'))
     book.get('/:id', (c) => c.text(`book ${c.req.param('id')}`))
@@ -2009,8 +2009,8 @@ describe('Hono with `app.route`', () => {
   })
 
   describe('onError', () => {
-    const app = new Hono()
-    const sub = new Hono()
+    const app = new Luceo()
+    const sub = new Luceo()
 
     app.use('*', async (c, next) => {
       await next()
@@ -2063,8 +2063,8 @@ describe('Hono with `app.route`', () => {
   })
 
   describe('onError for a single handler', () => {
-    const app = new Hono()
-    const sub = new Hono()
+    const app = new Luceo()
+    const sub = new Luceo()
 
     sub.get('/ok', (c) => c.text('OK'))
 
@@ -2091,8 +2091,8 @@ describe('Hono with `app.route`', () => {
   })
 
   describe('notFound', () => {
-    const app = new Hono()
-    const sub = new Hono()
+    const app = new Luceo()
+    const sub = new Luceo()
 
     app.get('/explicit-404', async (c) => {
       c.header('explicit', '1')
@@ -2148,7 +2148,7 @@ describe('Hono with `app.route`', () => {
 
 describe('Using other methods with `app.on`', () => {
   it('Should handle PURGE method with RegExpRouter', async () => {
-    const app = new Hono({ router: new RegExpRouter() })
+    const app = new Luceo({ router: new RegExpRouter() })
 
     app.on('PURGE', '/purge', (c) => c.text('Accepted', 202))
 
@@ -2161,7 +2161,7 @@ describe('Using other methods with `app.on`', () => {
   })
 
   it('Should handle PURGE method with TrieRouter', async () => {
-    const app = new Hono({ router: new TrieRouter() })
+    const app = new Luceo({ router: new TrieRouter() })
 
     app.on('PURGE', '/purge', (c) => c.text('Accepted', 202))
 
@@ -2175,7 +2175,7 @@ describe('Using other methods with `app.on`', () => {
 })
 
 describe('Multiple methods with `app.on`', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.on(['PUT', 'DELETE'], '/posts/:id', (c) => {
     return c.json({
       postId: c.req.param('id'),
@@ -2218,7 +2218,7 @@ describe('Multiple methods with `app.on`', () => {
 
 describe('Using QUERY with `app.query` and `app.on`', () => {
   it('Should handle QUERY method with app.query()', async () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.query('/query', (c) => c.text('Accepted', 202))
 
@@ -2231,7 +2231,7 @@ describe('Using QUERY with `app.query` and `app.on`', () => {
   })
 
   it('Should handle QUERY method with RegExpRouter', async () => {
-    const app = new Hono({ router: new RegExpRouter() })
+    const app = new Luceo({ router: new RegExpRouter() })
 
     app.on('QUERY', '/query', (c) => c.text('Accepted', 202))
 
@@ -2244,7 +2244,7 @@ describe('Using QUERY with `app.query` and `app.on`', () => {
   })
 
   it('Should handle QUERY method with TrieRouter', async () => {
-    const app = new Hono({ router: new TrieRouter() })
+    const app = new Luceo({ router: new TrieRouter() })
 
     app.on('QUERY', '/query', (c) => c.text('Accepted', 202))
 
@@ -2258,7 +2258,7 @@ describe('Using QUERY with `app.query` and `app.on`', () => {
 })
 
 describe('Multiple paths with one handler', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const paths = ['/hello', '/ja/hello', '/en/hello']
   app.on('GET', paths, (c) => {
@@ -2283,7 +2283,7 @@ describe('Multiple paths with one handler', () => {
 
 describe('Multiple handler', () => {
   describe('handler + handler', () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.get('/posts/:id', (c) => {
       const id = c.req.param('id')
@@ -2307,7 +2307,7 @@ describe('Multiple handler', () => {
 
   describe('Duplicate param name', () => {
     describe('basic', () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/:type/:url', (c) => {
         return c.text(`type: ${c.req.param('type')}, url: ${c.req.param('url')}`)
       })
@@ -2328,7 +2328,7 @@ describe('Multiple handler', () => {
     })
 
     describe('self', () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/:id/:id', (c) => {
         const id = c.req.param('id')
         return c.text(`id is ${id}`)
@@ -2342,13 +2342,13 @@ describe('Multiple handler', () => {
 
     describe('self with trailing static is stable across SmartRouter fallback', () => {
       it('Should return the first id whether or not an unrelated route is registered', async () => {
-        const a = new Hono()
+        const a = new Luceo()
         a.get('/:id/:id/x', (c) => c.text(c.req.param('id')))
         const resA = await a.request('/123/456/x')
         expect(resA.status).toBe(200)
         expect(await resA.text()).toBe('123')
 
-        const b = new Hono()
+        const b = new Luceo()
         b.get('/:id/:id/x', (c) => c.text(c.req.param('id')))
         b.get('/a', (c) => c.text('a'))
         const resB = await b.request('/123/456/x')
@@ -2359,7 +2359,7 @@ describe('Multiple handler', () => {
     })
 
     describe('hierarchy', () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/posts/:id/comments/:comment_id', (c) => {
         return c.text(`post: ${c.req.param('id')}, comment: ${c.req.param('comment_id')}`)
       })
@@ -2379,7 +2379,7 @@ describe('Multiple handler', () => {
     })
 
     describe('different regular expression', () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/:id/:action{create|update}', (c) => {
         return c.text(`id: ${c.req.param('id')}, action: ${c.req.param('action')}`)
       })
@@ -2408,7 +2408,7 @@ describe('Multiple handler', () => {
 
 describe('Multiple handler - async', () => {
   describe('handler + handler', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/posts/:id', async (c) => {
       await new Promise((resolve) => setTimeout(resolve, 1))
       c.header('foo2', 'bar2')
@@ -2433,7 +2433,7 @@ describe('Multiple handler - async', () => {
 })
 
 describe('Lack returning response with a single handler', () => {
-  const app = new Hono()
+  const app = new Luceo()
   // @ts-expect-error it should return Response to type it
   app.get('/sync', () => {})
   app.get('/async', async () => {})
@@ -2451,7 +2451,7 @@ describe('Lack returning response with a single handler', () => {
 
 describe('Context is not finalized', () => {
   it('should throw error - lack `await next()`', async () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     // @ts-ignore
     app.use('*', () => {})
@@ -2467,7 +2467,7 @@ describe('Context is not finalized', () => {
   })
 
   it('should throw error - lack `returning Response`', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', async (_c, next) => {
       await next()
     })
@@ -2484,7 +2484,7 @@ describe('Context is not finalized', () => {
 })
 
 describe('Parse Body', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   app.post('/json', async (c) => {
     return c.json<{}, 200>(await c.req.parseBody(), 200)
@@ -2496,7 +2496,7 @@ describe('Parse Body', () => {
   it('POST with JSON', async () => {
     const req = new Request('http://localhost/json', {
       method: 'POST',
-      body: JSON.stringify({ message: 'hello hono' }),
+      body: JSON.stringify({ message: 'hello luceo' }),
       headers: new Headers({ 'Content-Type': 'application/json' }),
     })
     const res = await app.request(req)
@@ -2538,7 +2538,7 @@ describe('Parse Body', () => {
 
 describe('Both two middleware returning response', () => {
   it('Should return correct Content-Type`', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', async (c, next) => {
       await next()
       return c.html('Foo')
@@ -2559,7 +2559,7 @@ describe('Count of logger called', () => {
   let count = 0
   let log = ''
 
-  const app = new Hono()
+  const app = new Luceo()
 
   const logFn = (str: string) => {
     count++
@@ -2595,7 +2595,7 @@ describe('Context set/get variables', () => {
     title: string
   }
 
-  const app = new Hono<{ Variables: Variables }>()
+  const app = new Luceo<{ Variables: Variables }>()
 
   it('Should set and get variables with correct types', async () => {
     app.use('*', async (c, next) => {
@@ -2624,7 +2624,7 @@ describe('Context binding variables', () => {
     USER_NAME: string
   }
 
-  const app = new Hono<{ Bindings: Bindings }>()
+  const app = new Luceo<{ Bindings: Bindings }>()
 
   it('Should get binding variables with correct types', async () => {
     app.get('/', (c) => {
@@ -2637,7 +2637,7 @@ describe('Context binding variables', () => {
 })
 
 describe('Handler as variables', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   it('Should be typed correctly', async () => {
     const handler: Handler = (c) => {
@@ -2653,7 +2653,7 @@ describe('Handler as variables', () => {
 })
 
 describe('json', () => {
-  const api = new Hono()
+  const api = new Luceo()
 
   api.get('/message', (c) => {
     return c.json({
@@ -2668,7 +2668,7 @@ describe('json', () => {
   })
 
   describe('Single handler', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.route('/api', api)
 
     it('Should return 200 response', async () => {
@@ -2689,7 +2689,7 @@ describe('json', () => {
   })
 
   describe('With middleware', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use('*', async (_c, next) => {
       await next()
     })
@@ -2714,7 +2714,7 @@ describe('json', () => {
 })
 
 describe('Optional parameters', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/api/:version/animal/:type?', (c) => {
     const type1 = c.req.param('type')
     expectTypeOf(type1).toEqualTypeOf<string | undefined>()
@@ -2744,7 +2744,7 @@ describe('Optional parameters', () => {
   })
 
   it('Should have a correct type with an optional parameter in a regexp path', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/url/:url{.*}?', (c) => {
       const url = c.req.param('url')
       expectTypeOf(url).toEqualTypeOf<string | undefined>()
@@ -2754,7 +2754,7 @@ describe('Optional parameters', () => {
 })
 
 describe('HEAD method', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   app.get('/page', (c) => {
     c.header('X-Message', 'Foo')
@@ -2782,10 +2782,10 @@ describe('HEAD method', () => {
   })
 
   describe('With a streaming body', () => {
-    const head = (app: Hono, path: string) => app.request(path, { method: 'HEAD' })
+    const head = (app: Luceo, path: string) => app.request(path, { method: 'HEAD' })
 
     it('Should cancel the body of the GET response', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const cancel = vi.fn()
       app.get('/stream', (c) => {
         c.header('X-Message', 'Foo')
@@ -2800,7 +2800,7 @@ describe('HEAD method', () => {
     })
 
     it('Should not cancel the body of a GET request', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const cancel = vi.fn()
       app.get('/stream', (c) => c.body(new ReadableStream({ cancel })))
 
@@ -2811,7 +2811,7 @@ describe('HEAD method', () => {
     })
 
     it('Should return the response if cancel() never settles', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const cancel = vi.fn(() => new Promise<void>(() => {}))
       app.get('/stream', (c) => c.body(new ReadableStream({ cancel })))
 
@@ -2822,7 +2822,7 @@ describe('HEAD method', () => {
     })
 
     it('Should return the response if cancel() fails', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const cancel = vi.fn(() => {
         throw new Error('cancel failed')
       })
@@ -2835,7 +2835,7 @@ describe('HEAD method', () => {
     })
 
     it('Should abort the stream of the streaming helper', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const onAbort = vi.fn()
       app.get('/stream', (c) =>
         stream(c, async (stream) => {
@@ -2854,7 +2854,7 @@ describe('HEAD method', () => {
     })
 
     it('Should return the response if the body is locked', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       app.get('/stream', () => {
         const res = new Response(new ReadableStream())
         res.body!.getReader()
@@ -2876,7 +2876,7 @@ declare module './context' {
 
 describe('app.request()', () => {
   it('Should return response with Request and RequestInit as args', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/foo', (c) => {
       return c.json(c.req.header('x-message'))
     })
@@ -2892,7 +2892,7 @@ describe('app.request()', () => {
 })
 
 describe('Context render and setRenderer', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/default', (c) => {
     return c.render('<h1>content</h1>', { title: 'dummy ' })
   })
@@ -2924,7 +2924,7 @@ describe('Context render and setRenderer', () => {
 })
 
 describe('c.var - with testing types', () => {
-  const app = new Hono<{
+  const app = new Luceo<{
     Bindings: {
       Token: string
     }
@@ -3569,7 +3569,7 @@ describe('c.var - with testing types', () => {
   })
 
   it('Should not throw type errors', () => {
-    const app = new Hono<{
+    const app = new Luceo<{
       Variables: {
         hello: () => string
       }
@@ -3599,7 +3599,7 @@ describe('c.var - with testing types', () => {
   })
 
   it('Should not throw a type error', (c) => {
-    const app = new Hono<{
+    const app = new Luceo<{
       Bindings: {
         TOKEN: string
       }
@@ -3634,21 +3634,21 @@ describe('c.var - with testing types', () => {
   })
 })
 
-describe('Compatible with extended Hono classes, such Zod OpenAPI Hono.', () => {
-  class ExtendedHono extends Hono {
+describe('Compatible with extended Luceo classes, such Zod OpenAPI Luceo.', () => {
+  class ExtendedLuceo extends Luceo {
     // @ts-ignore
-    route(path: string, app?: Hono) {
+    route(path: string, app?: Luceo) {
       // @ts-ignore
       super.route(path, app)
       return this
     }
     // @ts-ignore
     basePath(path: string) {
-      return new ExtendedHono(super.basePath(path))
+      return new ExtendedLuceo(super.basePath(path))
     }
   }
-  const a = new ExtendedHono()
-  const sub = new Hono()
+  const a = new ExtendedLuceo()
+  const sub = new Luceo()
   sub.get('/foo', (c) => c.text('foo'))
   a.route('/sub', sub)
 
@@ -3665,11 +3665,11 @@ describe('Generics for Bindings and Variables', () => {
 
   it('Should not throw type errors', () => {
     // @ts-expect-error Bindings should extend object
-    new Hono<{
+    new Luceo<{
       Bindings: number
     }>()
 
-    const appWithInterface = new Hono<{
+    const appWithInterface = new Luceo<{
       Bindings: CloudflareBindings
     }>()
 
@@ -3678,7 +3678,7 @@ describe('Generics for Bindings and Variables', () => {
       return c.text('/')
     })
 
-    const appWithType = new Hono<{
+    const appWithType = new Luceo<{
       Bindings: {
         foo: string
       }
@@ -3686,13 +3686,13 @@ describe('Generics for Bindings and Variables', () => {
 
     appWithType.get('/', (c) => {
       expectTypeOf(c.env.foo).toMatchTypeOf<string>()
-      return c.text('Hello Hono!')
+      return c.text('Hello Luceo!')
     })
   })
 })
 
 describe('app.basePath() with the internal #clone()', () => {
-  const app = new Hono()
+  const app = new Luceo()
     .notFound((c) => {
       return c.text('Custom not found', 404)
     })
@@ -3719,7 +3719,7 @@ describe('app.basePath() with the internal #clone()', () => {
 
 describe('Catch-all route with empty segment', () => {
   it('Should return empty string for empty catch-all param', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/:remaining{.*}', (c) => {
       const remaining = c.req.param('remaining')
       return c.json({ type: typeof remaining, value: remaining })
@@ -3732,7 +3732,7 @@ describe('Catch-all route with empty segment', () => {
 })
 
 describe('Param pattern that matches an empty string', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/api/:id{[0-9]?}', (c) => c.text(`id=${c.req.param('id')}`))
 
   it('Should match an empty segment', async () => {
@@ -3755,7 +3755,7 @@ describe('Param pattern that matches an empty string', () => {
 
 describe('A parameter named __proto__', () => {
   it('Should not reach the handler', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const handler = vi.fn((c: Context) => c.json(c.req.param()))
     app.get('/:__proto__', handler)
     await expect(async () => app.request('/x')).rejects.toThrowError()
@@ -3765,7 +3765,7 @@ describe('A parameter named __proto__', () => {
 
 describe('A regex parameter that starts with ^', () => {
   it('Should match with the default router', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/:x{^[0-9]+$}', (c) => c.text(c.req.param('x')))
     const res = await app.request('/123')
     expect(res.status).toBe(200)
@@ -3775,7 +3775,7 @@ describe('A regex parameter that starts with ^', () => {
 
 describe('A regex parameter that has a named group', () => {
   it('Should match with the default router', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/:x{(?<n>[0-9]+)}', (c) => c.text(c.req.param('x')))
     const res = await app.request('/123')
     expect(res.status).toBe(200)

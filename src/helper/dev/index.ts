@@ -1,9 +1,9 @@
 /**
  * @module
- * Dev Helper for Hono.
+ * Dev Helper for Luceo.
  */
 
-import type { Hono } from '../../hono'
+import type { Luceo } from '../../luceo'
 import type { Env, RouterRoute } from '../../types'
 import { getColorEnabled } from '../../utils/color'
 import { findTargetHandler, isMiddleware } from '../../utils/handler'
@@ -24,8 +24,8 @@ const handlerName = (handler: Function): string => {
   return handler.name || (isMiddleware(handler) ? '[middleware]' : '[handler]')
 }
 
-export const inspectRoutes = <E extends Env>(hono: Hono<E>): RouteData[] => {
-  return hono.routes.map(({ path, method, handler }: RouterRoute) => {
+export const inspectRoutes = <E extends Env>(luceo: Luceo<E>): RouteData[] => {
+  return luceo.routes.map(({ path, method, handler }: RouterRoute) => {
     const targetHandler = findTargetHandler(handler)
     return {
       path,
@@ -36,13 +36,13 @@ export const inspectRoutes = <E extends Env>(hono: Hono<E>): RouteData[] => {
   })
 }
 
-export const showRoutes = <E extends Env>(hono: Hono<E>, opts?: ShowRoutesOptions): void => {
+export const showRoutes = <E extends Env>(luceo: Luceo<E>, opts?: ShowRoutesOptions): void => {
   const colorEnabled = opts?.colorize ?? getColorEnabled()
   const routeData: Record<string, RouteData[]> = {}
   let maxMethodLength = 0
   let maxPathLength = 0
 
-  inspectRoutes(hono)
+  inspectRoutes(luceo)
     .filter(({ isMiddleware }) => opts?.verbose || !isMiddleware)
     .map((route) => {
       const key = `${route.method}-${route.path}`
@@ -73,7 +73,7 @@ export const showRoutes = <E extends Env>(hono: Hono<E>, opts?: ShowRoutesOption
     })
 }
 
-export const getRouterName = <E extends Env>(app: Hono<E>): string => {
+export const getRouterName = <E extends Env>(app: Luceo<E>): string => {
   app.router.match('GET', '/')
   return app.router.name
 }

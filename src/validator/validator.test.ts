@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import * as z from 'zod'
 import type { Context } from '../context'
-import { Hono } from '../hono'
 import { HTTPException } from '../http-exception'
+import { Luceo } from '../luceo'
 import { cloneRawRequest } from '../request'
 import type {
   ErrorHandler,
@@ -61,7 +61,7 @@ const zodValidator = <
 }
 
 describe('Basic', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const route = app.get(
     '/search',
@@ -124,7 +124,7 @@ const onErrorHandler: ErrorHandler = (e, c) => {
 }
 
 describe('JSON', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.post(
     '/post',
     validator('json', (value) => value),
@@ -249,7 +249,7 @@ describe('JSON', () => {
 })
 
 describe('Malformed JSON', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.post(
     '/post',
     validator('json', (value) => value),
@@ -273,7 +273,7 @@ describe('Malformed JSON', () => {
 })
 
 describe('FormData', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.post(
     '/post',
     validator('form', (value) => value),
@@ -412,7 +412,7 @@ describe('FormData', () => {
 })
 
 describe('Malformed FormData request', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.post(
     '/post',
     validator('form', (value) => value),
@@ -465,7 +465,7 @@ describe('Malformed FormData request', () => {
 })
 
 describe('JSON and FormData', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.post(
     '/',
     validator('json', (value) => value),
@@ -507,7 +507,7 @@ describe('JSON and FormData', () => {
 })
 
 describe('Content-Type with several media types', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.post(
     '/json',
     validator('json', (value) => value),
@@ -579,7 +579,7 @@ describe('Content-Type with several media types', () => {
 
 describe('Cached contents', () => {
   describe('json', () => {
-    const app = new Hono()
+    const app = new Luceo()
     const bodyTypes = ['json', 'text', 'arrayBuffer', 'blob']
 
     for (const type of bodyTypes) {
@@ -620,7 +620,7 @@ describe('Cached contents', () => {
   })
 
   describe('Cached content', () => {
-    const app = new Hono()
+    const app = new Luceo()
     const bodyTypes = ['formData', 'text', 'arrayBuffer', 'blob']
 
     for (const type of bodyTypes) {
@@ -660,7 +660,7 @@ describe('Cached contents', () => {
 })
 
 describe('Validator middleware with a custom validation function', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const validationFunction: ValidationFunction<{ id: string }, { id: number }> = (v) => {
     return {
@@ -732,7 +732,7 @@ describe('Validator middleware with a custom validation function', () => {
 })
 
 describe('Validator middleware with Zod validates JSON', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const schema = z.object({
     id: z.number(),
@@ -825,7 +825,7 @@ describe('Validator middleware with Zod validates JSON', () => {
 })
 
 describe('Validator middleware with Zod validates Form data', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const schema = z.object({
     id: z.string(),
@@ -865,7 +865,7 @@ describe('Validator middleware with Zod validates Form data', () => {
 })
 
 describe('Validator middleware with Zod validates query params', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const schema = z.object({
     page: z
@@ -904,7 +904,7 @@ describe('Validator middleware with Zod validates query params', () => {
 })
 
 describe('Validator middleware with Zod validates param', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const schema = z.object({
     id: z
@@ -941,7 +941,7 @@ describe('Validator middleware with Zod validates param', () => {
 })
 
 describe('Validator middleware with Zod validates header values', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const schema = z.object({
     'x-request-id': z.string().uuid(),
@@ -979,7 +979,7 @@ describe('Validator middleware with Zod validates header values', () => {
 })
 
 describe('Validator middleware with Zod validates cookies', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const schema = z.object({
     debug: z.enum(['0', '1']),
@@ -1016,7 +1016,7 @@ describe('Validator middleware with Zod validates cookies', () => {
 })
 
 describe('Validator middleware with Zod multiple validators', () => {
-  const app = new Hono<{ Variables: { id: number } }>()
+  const app = new Luceo<{ Variables: { id: number } }>()
   const route = app.post(
     '/posts',
     zodValidator(
@@ -1114,7 +1114,7 @@ describe('Validator middleware with Zod multiple validators', () => {
 })
 
 it('With path parameters', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const route = app.put(
     '/posts/:id',
@@ -1157,7 +1157,7 @@ it('With path parameters', () => {
 })
 
 it('`on`', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const route = app.on(
     'PURGE',
@@ -1205,7 +1205,7 @@ it('`on`', () => {
 })
 
 it('`app.on`', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   const route = app
     .get(
@@ -1249,7 +1249,7 @@ it('`app.on`', () => {
 
 describe('Clone Request object', () => {
   describe('json', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.post(
       '/',
       validator('json', () => {
@@ -1284,7 +1284,7 @@ describe('Clone Request object', () => {
   })
 
   describe('form', () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.post(
       '/',
       validator('form', () => {
@@ -1349,7 +1349,7 @@ describe('Clone Request object', () => {
 })
 
 describe('Async validator function', () => {
-  const app = new Hono()
+  const app = new Luceo()
 
   app.get(
     '/posts',
@@ -1380,7 +1380,7 @@ describe('Validator with using Zod directly', () => {
       age: z.number(),
       type: z.enum(['a']),
     })
-    const app = new Hono()
+    const app = new Luceo()
 
     const route = app.post(
       '/posts',
@@ -1445,7 +1445,7 @@ describe('Validator with using Zod directly', () => {
 
 describe('Transform', () => {
   it('Should be number when the type is transformed', () => {
-    const route = new Hono().get(
+    const route = new Luceo().get(
       '/',
       validator('query', async () => {
         return {
@@ -1484,7 +1484,7 @@ describe('Transform', () => {
   })
 
   it('Should be number and union when the type is transformed', () => {
-    const app = new Hono()
+    const app = new Luceo()
     const route = app.get(
       '/',
       validator('query', () => {
@@ -1537,7 +1537,7 @@ describe('Transform', () => {
 
 describe('Raw Request cloning after validation', () => {
   it('Should allow the `cloneRawRequest` util to clone the request object after validation', async () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.post(
       '/json-validation',
@@ -1606,7 +1606,7 @@ describe('Raw Request cloning after validation', () => {
 
 describe('Form validator prototype pollution prevention', () => {
   it('should store __proto__ as data and not misdetect inherited keys', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.post(
       '/form',
       validator('form', (value) => value),

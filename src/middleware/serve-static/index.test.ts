@@ -1,9 +1,9 @@
 import { serveStatic as baseServeStatic } from '.'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 
 describe('Serve Static Middleware with a Blob body', () => {
   it('Should serve content returned as a Blob', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.use(
       '/static/*',
       baseServeStatic({
@@ -17,7 +17,7 @@ describe('Serve Static Middleware with a Blob body', () => {
 })
 
 describe('Serve Static Middleware', () => {
-  const app = new Hono()
+  const app = new Luceo()
   const getContent = vi.fn(async (path) => {
     if (path.endsWith('not-found.txt')) {
       return null
@@ -48,7 +48,7 @@ describe('Serve Static Middleware', () => {
   it.each(['GET', 'HEAD'])(
     'Should serve files for %s requests registered with use()',
     async (method) => {
-      const app = new Hono().use('/static/*', serveStatic)
+      const app = new Luceo().use('/static/*', serveStatic)
 
       const res = await app.request('/static/hello.html', { method })
 
@@ -66,7 +66,7 @@ describe('Serve Static Middleware', () => {
       const rewriteRequestPath = vi.fn((path: string) => path)
       const onFound = vi.fn()
       const onNotFound = vi.fn()
-      const app = new Hono().use(
+      const app = new Luceo().use(
         '/static/*',
         baseServeStatic({ getContent, isDir, rewriteRequestPath, onFound, onNotFound })
       )
@@ -87,7 +87,7 @@ describe('Serve Static Middleware', () => {
   it.each(['/static/hello.html', '/static/not-found.txt'])(
     'Should return 404 for an unhandled POST request regardless of file existence - %s',
     async (path) => {
-      const app = new Hono().use('/static/*', serveStatic)
+      const app = new Luceo().use('/static/*', serveStatic)
 
       const res = await app.request(path, { method: 'POST' })
 
@@ -134,7 +134,7 @@ describe('Serve Static Middleware', () => {
     'Should skip paths containing percent signs by default - %s',
     async (path) => {
       const onNotFound = vi.fn()
-      const app = new Hono().use('*', baseServeStatic({ getContent, onNotFound }))
+      const app = new Luceo().use('*', baseServeStatic({ getContent, onNotFound }))
 
       const res = await app.request(path)
 
@@ -149,7 +149,7 @@ describe('Serve Static Middleware', () => {
     ['/static/100%25/hello.txt', 'static/100%/hello.txt'],
     ['/static/%2Fadmin/secret.txt', 'static/%2Fadmin/secret.txt'],
   ])('Should allow percent signs when opted in - %s', async (url, path) => {
-    const app = new Hono().use('*', baseServeStatic({ getContent, allowPercentInPath: true }))
+    const app = new Luceo().use('*', baseServeStatic({ getContent, allowPercentInPath: true }))
 
     const res = await app.request(url)
 
@@ -158,7 +158,7 @@ describe('Serve Static Middleware', () => {
   })
 
   it('Should not bypass authentication through a second decode', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/static/admin/*', (c) => c.text('Unauthorized', 401))
     app.use('/static/*', baseServeStatic({ getContent }))
 
@@ -175,7 +175,7 @@ describe('Serve Static Middleware', () => {
     '/static/%6%31dmin/secret.txt',
     '/static/%%361dmin/secret.txt',
   ])('Should not bypass authentication through a second decode when opted in - %s', async (url) => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/static/admin/*', (c) => c.text('Unauthorized', 401))
     app.use('/static/*', baseServeStatic({ getContent, allowPercentInPath: true }))
 
@@ -199,7 +199,7 @@ describe('Serve Static Middleware', () => {
 
   it('Should return 200 response for empty string content - /static/empty.txt', async () => {
     const onNotFound = vi.fn()
-    const app = new Hono().use(
+    const app = new Luceo().use(
       '*',
       baseServeStatic({
         getContent: async () => '',
@@ -235,7 +235,7 @@ describe('Serve Static Middleware', () => {
     'Should not serve a rewritten path with a dot-dot segment or a backslash - %s',
     async (rewritten) => {
       const onNotFound = vi.fn()
-      const app = new Hono().use(
+      const app = new Luceo().use(
         '/static/*',
         baseServeStatic({ getContent, rewriteRequestPath: () => rewritten, onNotFound })
       )
@@ -252,7 +252,7 @@ describe('Serve Static Middleware', () => {
     ['./.static/hello.txt', '.static/hello.txt'],
     ['/assets/..hello.txt', 'assets/..hello.txt'],
   ])('Should serve a rewritten path - %s', async (rewritten, path) => {
-    const app = new Hono().use(
+    const app = new Luceo().use(
       '/static/*',
       baseServeStatic({ getContent, rewriteRequestPath: () => rewritten })
     )
@@ -264,7 +264,7 @@ describe('Serve Static Middleware', () => {
   })
 
   it('Should return a pre-compressed zstd response - /static/hello.html', async () => {
-    const app = new Hono().use(
+    const app = new Luceo().use(
       '*',
       baseServeStatic({
         getContent,
@@ -284,7 +284,7 @@ describe('Serve Static Middleware', () => {
   })
 
   it('Should return a pre-compressed brotli response - /static/hello.html', async () => {
-    const app = new Hono().use(
+    const app = new Luceo().use(
       '*',
       baseServeStatic({
         getContent,
@@ -304,7 +304,7 @@ describe('Serve Static Middleware', () => {
   })
 
   it('Should return a pre-compressed brotli response - /static/hello.unknown', async () => {
-    const app = new Hono().use(
+    const app = new Luceo().use(
       '*',
       baseServeStatic({
         getContent,
@@ -324,7 +324,7 @@ describe('Serve Static Middleware', () => {
   })
 
   it('Should return a pre-compressed response when Accept-Encoding has q-values', async () => {
-    const app = new Hono().use(
+    const app = new Luceo().use(
       '*',
       baseServeStatic({
         getContent,
@@ -343,7 +343,7 @@ describe('Serve Static Middleware', () => {
   })
 
   it('Should not return a pre-compressed response - /static/not-found.txt', async () => {
-    const app = new Hono().use(
+    const app = new Luceo().use(
       '*',
       baseServeStatic({
         getContent,
@@ -363,7 +363,7 @@ describe('Serve Static Middleware', () => {
   })
 
   it('Should not return a pre-compressed response - /static/hello.html', async () => {
-    const app = new Hono().use(
+    const app = new Luceo().use(
       '*',
       baseServeStatic({
         getContent,
@@ -383,7 +383,7 @@ describe('Serve Static Middleware', () => {
   })
 
   it('Should not find pre-compressed files - /static/hello.jpg', async () => {
-    const app = new Hono().use(
+    const app = new Luceo().use(
       '*',
       baseServeStatic({
         getContent,
@@ -405,7 +405,7 @@ describe('Serve Static Middleware', () => {
   it('Should return response object content as-is', async () => {
     const body = new ReadableStream()
     const response = new Response(body)
-    const app = new Hono().use(
+    const app = new Luceo().use(
       '*',
       baseServeStatic({
         getContent: async () => {
@@ -424,22 +424,22 @@ describe('Serve Static Middleware', () => {
 
   describe('Changing root path', () => {
     it('Should return the content with absolute root path', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const serveStatic = baseServeStatic({
         getContent,
-        root: '/home/hono/child',
+        root: '/home/luceo/child',
       })
       app.get('/static/*', serveStatic)
 
       const res = await app.request('/static/html/hello.html')
-      expect(await res.text()).toBe('Hello in /home/hono/child/static/html/hello.html')
+      expect(await res.text()).toBe('Hello in /home/luceo/child/static/html/hello.html')
     })
 
     it('Should traverse the directories with absolute root path', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const serveStatic = baseServeStatic({
         getContent,
-        root: '/home/hono/../parent',
+        root: '/home/luceo/../parent',
       })
       app.get('/static/*', serveStatic)
 
@@ -448,19 +448,19 @@ describe('Serve Static Middleware', () => {
     })
 
     it('Should treat the root path includes .. as relative path', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const serveStatic = baseServeStatic({
         getContent,
-        root: '../home/hono',
+        root: '../home/luceo',
       })
       app.get('/static/*', serveStatic)
 
       const res = await app.request('/static/html/hello.html')
-      expect(await res.text()).toBe('Hello in ../home/hono/static/html/hello.html')
+      expect(await res.text()).toBe('Hello in ../home/luceo/static/html/hello.html')
     })
 
     it('Should not allow directory traversal with . as relative path', async () => {
-      const app = new Hono()
+      const app = new Luceo()
       const serveStatic = baseServeStatic({
         getContent,
         root: '.',
@@ -472,7 +472,7 @@ describe('Serve Static Middleware', () => {
     })
 
     it('Should not allow bypass via path mismatch between middleware and serveStatic', async () => {
-      const app = new Hono()
+      const app = new Luceo()
 
       app.use('/admin/*', async (c, next) => {
         c.header('X-Authorized', 'true')

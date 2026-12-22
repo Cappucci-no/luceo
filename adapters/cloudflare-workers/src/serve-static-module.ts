@@ -1,5 +1,5 @@
 // For ES module mode
-import type { Env, MiddlewareHandler } from 'hono/types'
+import type { Env, MiddlewareHandler } from 'luceo/types'
 import type { ServeStaticOptions } from './serve-static'
 import { serveStatic } from './serve-static'
 

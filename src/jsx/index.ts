@@ -1,6 +1,6 @@
 /**
  * @module
- * JSX for Hono.
+ * JSX for Luceo.
  */
 
 import { Fragment, cloneElement, isValidElement, jsx, memo, reactAPICompatVersion } from './base'

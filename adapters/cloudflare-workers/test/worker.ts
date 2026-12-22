@@ -1,7 +1,7 @@
-import { Hono } from 'hono'
+import { Luceo } from 'luceo'
 import { upgradeWebSocket } from '../src/index'
 
-const app = new Hono()
+const app = new Luceo()
 
 app.get(
   '/ws',

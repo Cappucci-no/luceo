@@ -3,10 +3,10 @@
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Hono } from '../../hono'
+import { Luceo } from '../../luceo'
 import { poweredBy } from '../../middleware/powered-by'
 import {
-  X_HONO_DISABLE_SSG_HEADER_KEY,
+  X_LUCEO_DISABLE_SSG_HEADER_KEY,
   disableSSG,
   isSSGContext,
   onlySSG,
@@ -45,13 +45,13 @@ const resolveRoutesContent = async (res: ReturnType<typeof fetchRoutesContent>) 
 }
 
 describe('toSSG function', () => {
-  let app: Hono
+  let app: Luceo
   let fsMock: FileSystemModule
 
   const postParams = [{ post: '1' }, { post: '2' }]
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
     app.all('/', (c) => c.html('Hello, World!'))
     app.get('/about', (c) => c.html('About Page'))
     app.get('/about/some', (c) => c.text('About Page 2tier'))
@@ -112,7 +112,7 @@ describe('toSSG function', () => {
       mkdir: vi.fn(() => Promise.resolve()),
     }
   })
-  it('Should correctly generate static HTML files for Hono routes', async () => {
+  it('Should correctly generate static HTML files for Luceo routes', async () => {
     const writtenFiles: Record<string, string> = {}
     const fsMock: FileSystemModule = {
       writeFile: (path, data) => {
@@ -166,7 +166,7 @@ describe('toSSG function', () => {
   })
 
   it('Should reject consecutive parent segments from ssgParams', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/:id', ssgParams([{ id: 'a/b/../../../pwned' }]), (c) =>
       c.text('attacker-controlled-body')
     )
@@ -185,7 +185,7 @@ describe('toSSG function', () => {
   })
 
   it('Should generate files when dir is the current directory', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', (c) => c.html('Hello, World!'))
     app.get('/about/some', (c) => c.text('About Page 2tier'))
     const fsMock: FileSystemModule = {
@@ -203,7 +203,7 @@ describe('toSSG function', () => {
   })
 
   it('Should reject absolute Windows paths when dir is the current directory', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get(
       '/:drive/:dir/:file',
       ssgParams([{ drive: 'C:', dir: 'Windows', file: 'pwned' }]),
@@ -223,7 +223,7 @@ describe('toSSG function', () => {
   })
 
   it('Should reject drive-relative Windows paths when dir is the current directory', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/:id', ssgParams([{ id: 'C:pwned' }]), (c) => c.text('pwned'))
     const fsMock: FileSystemModule = {
       writeFile: vi.fn(() => Promise.resolve()),
@@ -239,7 +239,7 @@ describe('toSSG function', () => {
   })
 
   it('Should reject a drive-relative Windows output root', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', (c) => c.text('Hello, World!'))
     const fsMock: FileSystemModule = {
       writeFile: vi.fn(() => Promise.resolve()),
@@ -255,7 +255,7 @@ describe('toSSG function', () => {
   })
 
   it('Should preserve a UNC output directory', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', (c) => c.html('Hello, World!'))
     const fsMock: FileSystemModule = {
       writeFile: vi.fn(() => Promise.resolve()),
@@ -273,7 +273,7 @@ describe('toSSG function', () => {
   })
 
   it('Should normalize redundant leading separators in a POSIX output directory', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/', (c) => c.html('Hello, World!'))
     const fsMock: FileSystemModule = {
       writeFile: vi.fn(() => Promise.resolve()),
@@ -288,7 +288,7 @@ describe('toSSG function', () => {
   })
 
   it('Should create the output directories again on a later run', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/about/team', (c) => c.html('Hello, World!'))
     const createFsMock = (): FileSystemModule => ({
       writeFile: vi.fn(() => Promise.resolve()),
@@ -309,7 +309,7 @@ describe('toSSG function', () => {
 
   it('Should correctly generate files with the expected paths', async () => {
     app.get('/data', (c) =>
-      c.text(JSON.stringify({ title: 'hono' }), 200, {
+      c.text(JSON.stringify({ title: 'luceo' }), 200, {
         'Content-Type': 'text/x-foo',
       })
     )
@@ -444,7 +444,7 @@ describe('toSSG function', () => {
     }
 
     const signalAddEventListener = vi.fn(() => {})
-    const app = new Hono()
+    const app = new Luceo()
     app.get('/post/:post', ssgParams([{ post: '1' }, { post: '2' }]), (c) =>
       c.html(<h1>{c.req.param('post')}</h1>)
     )
@@ -464,10 +464,10 @@ describe('toSSG function', () => {
 })
 
 describe('fetchRoutesContent function', () => {
-  let app: Hono
+  let app: Luceo
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
     app.get('/text', (c) => c.text('Text Response'))
     app.get('/text-utf8', (c) => {
       return c.text('Text Response', 200, { 'Content-Type': 'text/plain;charset=UTF-8' })
@@ -797,7 +797,7 @@ describe('saveContentToFile with symlinks', () => {
   }
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'hono-ssg-'))
+    root = await mkdtemp(join(tmpdir(), 'luceo-ssg-'))
     await mkdir(join(root, 'out'))
     await mkdir(join(root, 'outside'))
   })
@@ -874,9 +874,9 @@ describe('saveContentToFile with symlinks', () => {
 })
 
 describe('Dynamic route handling', () => {
-  let app: Hono
+  let app: Luceo
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
     app.get('/shops/:id', (c) => c.html('Shop Page'))
     app.get('/shops/:id/:comments([0-9]+)', (c) => c.html('Comments Page'))
     app.get('/foo/*', (c) => c.html('Foo Page'))
@@ -905,7 +905,7 @@ describe('Dynamic route handling', () => {
 })
 
 describe('isSSGContext()', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/', (c) => c.html(<h1>{isSSGContext(c) ? 'SSG' : 'noSSG'}</h1>))
 
   const fsMock: FileSystemModule = {
@@ -925,11 +925,11 @@ describe('isSSGContext()', () => {
 })
 
 describe('disableSSG/onlySSG middlewares', () => {
-  const app = new Hono()
+  const app = new Luceo()
   app.get('/', (c) => c.html(<h1>Hello</h1>))
   app.get('/api', disableSSG(), (c) => c.text('an-api'))
   app.get('/disable-by-response', (c) =>
-    c.text('', 404, { [X_HONO_DISABLE_SSG_HEADER_KEY]: 'true' })
+    c.text('', 404, { [X_LUCEO_DISABLE_SSG_HEADER_KEY]: 'true' })
   )
   app.get('/static-page', onlySSG(), (c) => c.html(<h1>Welcome to my site</h1>))
 
@@ -957,7 +957,7 @@ describe('disableSSG/onlySSG middlewares', () => {
 
 describe('isSSGContext with disableSSG', () => {
   it('Should work correctly when used together', async () => {
-    const app = new Hono()
+    const app = new Luceo()
 
     app.use('*', async (c, next) => {
       if (!isSSGContext(c)) {
@@ -980,7 +980,7 @@ describe('isSSGContext with disableSSG', () => {
 })
 
 describe('Request hooks - filterPathsBeforeRequestHook and denyPathsBeforeRequestHook', () => {
-  let app: Hono
+  let app: Luceo
   let fsMock: FileSystemModule
 
   const filterPathsBeforeRequestHook = (allowedPaths: string | string[]): BeforeRequestHook => {
@@ -1011,7 +1011,7 @@ describe('Request hooks - filterPathsBeforeRequestHook and denyPathsBeforeReques
   }
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
     app.get('/allowed-path', (c) => c.html('Allowed Path Page'))
     app.get('/denied-path', (c) => c.html('Denied Path Page'))
     app.get('/other-path', (c) => c.html('Other Path Page'))
@@ -1050,7 +1050,7 @@ describe('Request hooks - filterPathsBeforeRequestHook and denyPathsBeforeReques
 })
 
 describe('Combined Response hooks - modify response content', () => {
-  let app: Hono
+  let app: Luceo
   let fsMock: FileSystemModule
 
   const prependContentAfterResponseHook = (prefix: string): AfterResponseHook => {
@@ -1068,7 +1068,7 @@ describe('Combined Response hooks - modify response content', () => {
   }
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
     app.get('/content-path', (c) => c.text('Original Content'))
 
     fsMock = {
@@ -1098,7 +1098,7 @@ describe('Combined Response hooks - modify response content', () => {
 })
 
 describe('Combined Generate hooks - AfterGenerateHook', () => {
-  let app: Hono
+  let app: Luceo
   let fsMock: FileSystemModule
 
   const logResultAfterGenerateHook = (): AfterGenerateHook => {
@@ -1122,7 +1122,7 @@ describe('Combined Generate hooks - AfterGenerateHook', () => {
   }
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
     app.get('/path', (c) => c.text('Page Content'))
 
     fsMock = {
@@ -1153,11 +1153,11 @@ describe('Combined Generate hooks - AfterGenerateHook', () => {
 })
 
 describe('SSG Plugin System', () => {
-  let app: Hono
+  let app: Luceo
   let fsMock: FileSystemModule
 
   beforeEach(() => {
-    app = new Hono()
+    app = new Luceo()
     app.get('/', (c) => c.html('<h1>Home</h1>'))
     app.get('/about', (c) => c.html('<h1>About</h1>'))
     app.get('/blog', (c) => c.html('<h1>Blog</h1>'))
@@ -1265,7 +1265,7 @@ describe('SSG Plugin System', () => {
 
 describe('ssgParams', () => {
   it('should invoke callback only once', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const cb = vi.fn(() => [{ post: '1' }, { post: '2' }])
     app.get('/post/:post', ssgParams(cb), (c) => c.html(<h1>{c.req.param('post')}</h1>))
     const fsMock: FileSystemModule = {
@@ -1278,7 +1278,7 @@ describe('ssgParams', () => {
   })
 
   it('should not invoke handler after ssgParams for dynamic route request', async () => {
-    const app = new Hono()
+    const app = new Luceo()
     const log = vi.fn()
     app.get(
       '/shops/:id',

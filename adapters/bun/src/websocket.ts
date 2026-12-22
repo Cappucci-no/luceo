@@ -1,5 +1,5 @@
-import type { UpgradeWebSocket, WSEvents, WSMessageReceive } from 'hono/ws'
-import { createWSMessageEvent, defineWebSocketHelper, WSContext } from 'hono/ws'
+import type { UpgradeWebSocket, WSEvents, WSMessageReceive } from 'luceo/ws'
+import { createWSMessageEvent, defineWebSocketHelper, WSContext } from 'luceo/ws'
 import { getBunServer } from './server'
 
 /**
@@ -131,7 +131,7 @@ export const websocket: BunWebSocketHandler<BunWebSocketData> = {
 }
 
 /**
- * @deprecated Import `upgradeWebSocket` and `websocket` directly from `@hono/bun` instead.
+ * @deprecated Import `upgradeWebSocket` and `websocket` directly from `@luceo/bun` instead.
  * @returns A function to create a Bun WebSocket handler.
  */
 export const createBunWebSocket = <T>(): CreateWebSocket<T> => ({

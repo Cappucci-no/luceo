@@ -1,21 +1,21 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Hono } from 'hono'
+import { Luceo } from 'luceo'
 import { serveStatic } from '../src/serve-static'
 
 describe('ServeStatic Middleware', () => {
   let root: string
-  const app = new Hono()
+  const app = new Luceo()
   const onNotFound = vi.fn(() => {})
   const onFound = vi.fn(() => {})
 
   beforeAll(async () => {
-    root = await mkdtemp(join(tmpdir(), 'hono-ant-static-'))
+    root = await mkdtemp(join(tmpdir(), 'luceo-ant-static-'))
     await mkdir(join(root, 'static', 'top'), { recursive: true })
     await mkdir(join(root, '.static'), { recursive: true })
     await writeFile(join(root, 'static', 'plain.txt'), 'This is plain.txt')
-    await writeFile(join(root, 'static', 'hono.html'), '<h1>Hono!</h1>')
+    await writeFile(join(root, 'static', 'luceo.html'), '<h1>Luceo!</h1>')
     await writeFile(join(root, 'static', 'top', 'index.html'), '<h1>Top</h1>')
     await writeFile(join(root, '.static', 'plain.txt'), 'In the dot')
 
@@ -47,10 +47,10 @@ describe('ServeStatic Middleware', () => {
     expect(onNotFound).not.toHaveBeenCalled()
   })
 
-  it('Should return hono.html', async () => {
-    const res = await app.request('http://localhost/static/hono.html')
+  it('Should return luceo.html', async () => {
+    const res = await app.request('http://localhost/static/luceo.html')
     expect(res.status).toBe(200)
-    expect(await res.text()).toBe('<h1>Hono!</h1>')
+    expect(await res.text()).toBe('<h1>Luceo!</h1>')
     expect(res.headers.get('Content-Type')).toBe('text/html; charset=utf-8')
   })
 

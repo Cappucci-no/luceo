@@ -82,7 +82,7 @@ describe('Streaming', () => {
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`
     )
     expect(chunks[1]).toContain(
-      `<template data-hono-target="H:${suspenseCounter}"><h1>Hello</h1><h2>World</h2></template>`
+      `<template data-luceo-target="H:${suspenseCounter}"><h1>Hello</h1><h2>World</h2></template>`
     )
   })
 
@@ -124,7 +124,7 @@ describe('Streaming', () => {
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}"><h1>Hello</h1></template><script>
+      `<template data-luceo-target="H:${suspenseCounter}"><h1>Hello</h1></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -190,7 +190,7 @@ d.replaceWith(c.content)
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}"><h1>Hello</h1></template><script nonce="test-nonce">
+      `<template data-luceo-target="H:${suspenseCounter}"><h1>Hello</h1></template><script nonce="test-nonce">
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -238,7 +238,7 @@ d.replaceWith(c.content)
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}"><p>thrown a promise then resolved</p></template><script>
+      `<template data-luceo-target="H:${suspenseCounter}"><p>thrown a promise then resolved</p></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -362,7 +362,7 @@ d.replaceWith(c.content)
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}"><h1>Hello</h1></template><script>
+      `<template data-luceo-target="H:${suspenseCounter}"><h1>Hello</h1></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -426,7 +426,7 @@ d.replaceWith(c.content)
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}"><h1>Hello</h1></template><script>
+      `<template data-luceo-target="H:${suspenseCounter}"><h1>Hello</h1></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -446,7 +446,7 @@ d.replaceWith(c.content)
     const Content1 = () =>
       new Promise<HtmlEscapedString>((resolve) => setTimeout(() => resolve(<h1>Hello</h1>), 10))
     const Content2 = () =>
-      new Promise<HtmlEscapedString>((resolve) => setTimeout(() => resolve(<h2>Hono</h2>), 10))
+      new Promise<HtmlEscapedString>((resolve) => setTimeout(() => resolve(<h2>Luceo</h2>), 10))
 
     const stream = renderToReadableStream(
       <Suspense fallback={<p>Loading...</p>}>
@@ -466,7 +466,7 @@ d.replaceWith(c.content)
     }
 
     expect(replacementResult(`<html><body>${chunks.join('')}</body></html>`)).toEqual(
-      '<h1>Hello</h1><h2>Hono</h2>'
+      '<h1>Hello</h1><h2>Luceo</h2>'
     )
 
     suspenseCounter += 2
@@ -481,7 +481,7 @@ d.replaceWith(c.content)
         <Suspense fallback={<p>Loading sub content1...</p>}>
           <Content1 />
         </Suspense>
-        Hono
+        Luceo
       </Suspense>
     )
 
@@ -492,7 +492,7 @@ d.replaceWith(c.content)
     }
 
     expect(replacementResult(`<html><body>${chunks.join('')}</body></html>`)).toEqual(
-      '<h1>Hello</h1>Hono'
+      '<h1>Hello</h1>Luceo'
     )
 
     suspenseCounter += 1
@@ -518,7 +518,7 @@ d.replaceWith(c.content)
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}"><p></p></template><script>
+      `<template data-luceo-target="H:${suspenseCounter}"><p></p></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -552,7 +552,7 @@ d.replaceWith(c.content)
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}"><p></p></template><script>
+      `<template data-luceo-target="H:${suspenseCounter}"><p></p></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -587,7 +587,7 @@ d.replaceWith(c.content)
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}">${expected}</template><script>
+      `<template data-luceo-target="H:${suspenseCounter}">${expected}</template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -714,7 +714,7 @@ d.replaceWith(c.content)
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}"><h1>Hello</h1><h2>World</h2></template><script>
+      `<template data-luceo-target="H:${suspenseCounter}"><h1>Hello</h1><h2>World</h2></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -760,7 +760,7 @@ d.replaceWith(c.content)
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template>Loading<span>...</span><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}"><h1>Hello</h1></template><script>
+      `<template data-luceo-target="H:${suspenseCounter}"><h1>Hello</h1></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')
@@ -843,7 +843,7 @@ d.replaceWith(c.content)
 
     expect(chunks).toEqual([
       `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-      `<template data-hono-target="H:${suspenseCounter}"><h1>Hello</h1><template id=\"H:${
+      `<template data-luceo-target="H:${suspenseCounter}"><h1>Hello</h1><template id=\"H:${
         suspenseCounter + 1
       }\"></template><p>Loading sub content...</p><!--/$--></template><script>
 ((d,c,n) => {
@@ -854,7 +854,7 @@ do{n=d.nextSibling;n.remove()}while(n.nodeType!=8||n.nodeValue!='/$')
 d.replaceWith(c.content)
 })(document)
 </script>`,
-      `<template data-hono-target="H:${suspenseCounter + 1}"><h2>World</h2></template><script>
+      `<template data-luceo-target="H:${suspenseCounter + 1}"><h2>World</h2></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter + 1}')
@@ -1030,7 +1030,7 @@ d.replaceWith(c.content)
 
       expect(chunks).toEqual([
         `<template id="H:${suspenseCounter}"></template><p>Loading...</p><!--/$-->`,
-        `<template data-hono-target="H:${suspenseCounter}"><h1>Hello from use()</h1></template><script>
+        `<template data-luceo-target="H:${suspenseCounter}"><h1>Hello from use()</h1></template><script>
 ((d,c,n) => {
 c=d.currentScript.previousSibling
 d=d.getElementById('H:${suspenseCounter}')

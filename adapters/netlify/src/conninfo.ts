@@ -1,5 +1,5 @@
-import type { Context } from 'hono'
-import type { GetConnInfo } from 'hono/conninfo'
+import type { Context } from 'luceo'
+import type { GetConnInfo } from 'luceo/conninfo'
 
 /**
  * Netlify context type
@@ -37,10 +37,10 @@ type Env = {
  * @returns Connection information including remote address
  * @example
  * ```ts
- * import { Hono } from 'hono'
- * import { handle, getConnInfo } from '@hono/netlify'
+ * import { Luceo } from 'luceo'
+ * import { handle, getConnInfo } from '@luceo/netlify'
  *
- * const app = new Hono()
+ * const app = new Luceo()
  *
  * app.get('/', (c) => {
  *   const info = getConnInfo(c)

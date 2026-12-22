@@ -1,6 +1,6 @@
 {
-  "name": "hono",
-  "version": "5.0.5",
+  "name": "luceo",
+  "version": "0.0.1",
   "description": "Web framework built on Web Standards",
   "main": "dist/index.js",
   "type": "module",
@@ -8,6 +8,7 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist",
+    "NOTICE",
     "!dist/**/*.tsbuildinfo"
   ],
   "scripts": {
@@ -49,9 +50,9 @@
       "types": "./dist/types.d.ts",
       "default": "./dist/types.js"
     },
-    "./hono-base": {
-      "types": "./dist/hono-base.d.ts",
-      "default": "./dist/hono-base.js"
+    "./luceo-base": {
+      "types": "./dist/luceo-base.d.ts",
+      "default": "./dist/luceo-base.js"
     },
     "./tiny": {
       "types": "./dist/preset/tiny.d.ts",
@@ -322,14 +323,14 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/honojs/hono.git"
+    "url": "git+https://github.com/Cappucci-no/luceo-ts.git"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org"
   },
-  "homepage": "https://hono.dev",
+  "homepage": "https://github.com/Cappucci-no/luceo-ts",
   "keywords": [
-    "hono",
+    "luceo",
     "web",
     "app",
     "http",
@@ -346,7 +347,7 @@
     "nodejs"
   ],
   "devDependencies": {
-    "@hono/node-server": "^2.0.12",
+    "@luceo/node-server": "npm:@hono/node-server@^2.0.12",
     "@types/jsdom": "^21.1.7",
     "@types/node": "^24.3.0",
     "@types/ws": "^8.18.1",

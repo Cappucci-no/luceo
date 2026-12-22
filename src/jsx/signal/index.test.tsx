@@ -47,7 +47,7 @@ describe('signal', () => {
   it('should be marked with the shared symbol', () => {
     expect(signal(0)[SIGNAL]).toBe(true)
     expect(computed(() => 0)[SIGNAL]).toBe(true)
-    expect(SIGNAL).toBe(Symbol.for('hono.signal'))
+    expect(SIGNAL).toBe(Symbol.for('luceo.signal'))
   })
 
   it('should not track the value read by peek()', async () => {
@@ -249,7 +249,7 @@ describe('computed', () => {
   })
 
   it('should not be referenced by the dependencies without subscribers', async () => {
-    const config = signal({ siteName: 'Hono' })
+    const config = signal({ siteName: 'Luceo' })
     const create = () => {
       const captured = {}
       const title = computed(() => [config.value.siteName, captured])
@@ -772,7 +772,7 @@ describe('SSR', () => {
   })
 
   it('should not keep the computed in a component after the render', async () => {
-    const config = signal({ siteName: 'Hono' })
+    const config = signal({ siteName: 'Luceo' })
     const refs: WeakRef<object>[] = []
     const Page = ({ path }: { path: string }) => {
       const captured = {}
@@ -780,7 +780,7 @@ describe('SSR', () => {
       const title = computed(() => [config.value.siteName, path, captured][0] as string)
       return <title>{title}</title>
     }
-    expect((<Page path='/' />).toString()).toBe('<title>Hono</title>')
+    expect((<Page path='/' />).toString()).toBe('<title>Luceo</title>')
     expect(await isCollected(refs[0])).toBe(true)
   })
 

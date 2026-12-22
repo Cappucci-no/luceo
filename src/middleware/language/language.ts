@@ -1,6 +1,6 @@
 /**
  * @module
- * Language module for Hono.
+ * Language module for Luceo.
  */
 import type { Context } from '../../context'
 import { setCookie, getCookie } from '../../helper/cookie'
@@ -274,12 +274,12 @@ const detectLanguage = (c: Context, options: DetectorOptions): string => {
 /**
  * Language detector middleware factory
  * @param userOptions Configuration options for the language detector
- * @returns Hono middleware function
+ * @returns Luceo middleware function
  *
  * @example
  * ```ts
  * type Variables = LanguageVariables
- * const app = new Hono<{ Variables: Variables }>()
+ * const app = new Luceo<{ Variables: Variables }>()
  *
  * app.use(
  *   languageDetector({

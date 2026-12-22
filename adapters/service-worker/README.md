@@ -1,21 +1,21 @@
-# @hono/service-worker
+# @luceo/service-worker
 
-Service Worker adapter for [Hono](https://hono.dev).
+Service Worker adapter for [Luceo](https://github.com/Cappucci-no/luceo-ts).
 
 ```sh
-npm i @hono/service-worker
+npm i @luceo/service-worker
 ```
 
-## Migrating from `hono/service-worker`
+## Migrating from `luceo/service-worker`
 
 The exports are the same. Change the import path:
 
 ```diff
-- import { handle } from 'hono/service-worker'
-+ import { handle } from '@hono/service-worker'
+- import { handle } from 'luceo/service-worker'
++ import { handle } from '@luceo/service-worker'
 ```
 
-`hono/service-worker` is deprecated and will be removed in Hono v5.
+`luceo/service-worker` is deprecated and will be removed in Luceo v5.
 
 ## License
 

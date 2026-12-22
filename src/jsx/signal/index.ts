@@ -1,9 +1,9 @@
 /**
  * @module
- * Signals for Hono JSX.
+ * Signals for Luceo JSX.
  *
  * @experimental
- * `hono/jsx/signal` is an experimental feature.
+ * `luceo/jsx/signal` is an experimental feature.
  * The behavior in a component might be changed.
  */
 

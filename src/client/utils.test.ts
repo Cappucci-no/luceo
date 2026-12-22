@@ -1,6 +1,6 @@
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
-import { Hono } from '../hono'
+import { Luceo } from '../luceo'
 import type { Expect, Equal } from '../utils/types'
 import { hc } from './client'
 import {
@@ -259,12 +259,12 @@ describe('deepMerge', () => {
   it('should merge two objects with object properties', () => {
     expect(
       deepMerge(
-        { headers: { hono: '1' }, timeout: 2, params: {} },
-        { headers: { hono: '2', demo: 2 }, params: undefined }
+        { headers: { luceo: '1' }, timeout: 2, params: {} },
+        { headers: { luceo: '2', demo: 2 }, params: undefined }
       )
     ).toStrictEqual({
       params: undefined,
-      headers: { hono: '2', demo: 2 },
+      headers: { luceo: '2', demo: 2 },
       timeout: 2,
     })
   })
@@ -285,7 +285,7 @@ describe('deepMerge', () => {
 })
 
 describe('parseResponse', async () => {
-  const _app = new Hono()
+  const _app = new Luceo()
     .get('/text', (c) => c.text('hi'))
     .get('/json', (c) => c.json({ message: 'hi' }))
     .get('/json-ows', (c) =>
@@ -316,7 +316,7 @@ describe('parseResponse', async () => {
     })
     .get('/rawBuffer', (c) => {
       c.header('content-type', 'x/custom-type')
-      return c.body(new TextEncoder().encode('hono'))
+      return c.body(new TextEncoder().encode('luceo'))
     })
 
   const client = hc<typeof _app>('http://localhost')
@@ -370,7 +370,7 @@ describe('parseResponse', async () => {
       })
     }),
     http.get('http://localhost/rawBuffer', () => {
-      return HttpResponse.arrayBuffer(new TextEncoder().encode('hono').buffer, {
+      return HttpResponse.arrayBuffer(new TextEncoder().encode('luceo').buffer, {
         headers: {
           'content-type': 'x/custom-type',
         },
@@ -423,7 +423,7 @@ describe('parseResponse', async () => {
     }),
     it('should parse as unknown string for raw buffer responses with unknown content-type header', async () => {
       const result = await parseResponse(client.rawBuffer.$get())
-      expect(result).toMatchInlineSnapshot('"hono"')
+      expect(result).toMatchInlineSnapshot('"luceo"')
       type _verify = Expect<Equal<typeof result, string>>
     }),
     it('should throw error matching snapshots', async () => {

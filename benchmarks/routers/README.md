@@ -10,8 +10,8 @@ Tested routes:
 - [koa-tree-router](https://github.com/steambap/koa-tree-router)
 - [trek-router](https://www.npmjs.com/package/trek-router)
 - [@medley/router](https://www.npmjs.com/package/@medley/router)
-- [Hono RegExpRouter](https://github.com/honojs/hono)
-- [Hono TrieRouter](https://github.com/honojs/hono)
+- [Luceo RegExpRouter](https://github.com/Cappucci-no/luceo-ts)
+- [Luceo TrieRouter](https://github.com/Cappucci-no/luceo-ts)
 
 Install:
 

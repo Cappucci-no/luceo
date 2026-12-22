@@ -23,7 +23,7 @@ describe('renderToString', () => {
   })
 
   it('Should be able to render string', () => {
-    expect(renderToString('Hono')).toBe('Hono')
+    expect(renderToString('Luceo')).toBe('Luceo')
   })
 
   it('Should escape a string root', () => {
@@ -67,7 +67,7 @@ describe('renderToString', () => {
   })
 
   it('Should omit options', () => {
-    expect(renderToString('Hono', { identifierPrefix: 'test' })).toBe('Hono')
+    expect(renderToString('Luceo', { identifierPrefix: 'test' })).toBe('Luceo')
   })
 
   it('Should raise error for async component', async () => {
@@ -114,7 +114,7 @@ describe('renderToReadableStream', () => {
   })
 
   it('Should be able to render string', async () => {
-    expect(await getStringFromStream(await renderToReadableStream('Hono'))).toBe('Hono')
+    expect(await getStringFromStream(await renderToReadableStream('Luceo'))).toBe('Luceo')
   })
 
   it('Should escape a string root', async () => {
@@ -182,16 +182,16 @@ describe('renderToReadableStream', () => {
 
   it('Should not be called `onError` if there is no error', async () => {
     const onError = vi.fn(() => 'error')
-    expect(await getStringFromStream(await renderToReadableStream('Hono', { onError }))).toBe(
-      'Hono'
+    expect(await getStringFromStream(await renderToReadableStream('Luceo', { onError }))).toBe(
+      'Luceo'
     )
     expect(onError).toBeCalledTimes(0)
   })
 
   it('Should omit options, except onError', async () => {
     expect(
-      await getStringFromStream(await renderToReadableStream('Hono', { identifierPrefix: 'test' }))
-    ).toBe('Hono')
+      await getStringFromStream(await renderToReadableStream('Luceo', { identifierPrefix: 'test' }))
+    ).toBe('Luceo')
   })
 
   it('Should be able to render async component', async () => {
