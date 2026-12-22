@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   publish:
-    if: github.repository == 'Cappucci-no/luceo-ts' && (github.ref == 'refs/heads/main' || contains(github.event.pull_request.labels.*.name, 'cr-tracked'))
+    if: github.repository == 'Cappucci-no/luceo' && (github.ref == 'refs/heads/main' || contains(github.event.pull_request.labels.*.name, 'cr-tracked'))
     runs-on: ubuntu-latest
     name: 'Publish: pkg.pr.new'
     permissions:

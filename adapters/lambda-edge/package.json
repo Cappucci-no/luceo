@@ -1,6 +1,6 @@
 {
   "name": "@luceo/lambda-edge",
-  "version": "1.0.3",
+  "version":"0.1.0",
   "description": "Lambda@Edge adapter for Luceo",
   "type": "module",
   "types": "./dist/index.d.ts",
@@ -20,11 +20,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Cappucci-no/luceo-ts.git",
+    "url": "git+https://github.com/Cappucci-no/luceo.git",
     "directory": "adapters/lambda-edge"
   },
-  "homepage": "https://github.com/Cappucci-no/luceo-ts",
-  "author": "Yusuke Wada <yusuke@kamawada.com> (https://github.com/yusukebe)",
+  "homepage": "https://github.com/Cappucci-no/luceo",
+  "author": "Cappucci-no",
   "peerDependencies": {
     "luceo": ">=4.13.9 || ^5.0.0-0"
   },

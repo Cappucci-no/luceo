@@ -12,7 +12,7 @@ permissions:
 jobs:
   npm:
     name: publish-to-npm
-    if: startsWith(github.ref_name, 'v')
+    if: github.repository == 'Cappucci-no/luceo' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
 
     permissions:
@@ -39,7 +39,7 @@ jobs:
       - run: pnpm run build
       - name: Publish to npm
         run: |
-          # A release candidate (e.g. v5.0.0-rc.0) goes to the `next` dist-tag.
+          # A release candidate (e.g. v0.1.0-rc.0) goes to the `next` dist-tag.
           # Any other prerelease is not published.
           case "$GITHUB_REF_NAME" in
             v*-rc.*) tag=next ;;
@@ -50,7 +50,7 @@ jobs:
 
   jsr:
     name: publish-to-jsr
-    if: startsWith(github.ref_name, 'v')
+    if: github.repository == 'Cappucci-no/luceo' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
 
     permissions:
@@ -69,7 +69,7 @@ jobs:
 
   adapter:
     name: publish-adapter-to-npm
-    if: startsWith(github.ref_name, '@luceo/')
+    if: github.repository == 'Cappucci-no/luceo' && startsWith(github.ref_name, '@luceo/')
     runs-on: ubuntu-latest
 
     permissions:
@@ -113,8 +113,8 @@ jobs:
       - name: Publish to JSR
         if: hashFiles(format('{0}/deno.json', steps.pkg.outputs.dir)) != ''
         working-directory: ${{ steps.pkg.outputs.dir }}
-        # deno.json keeps version 0.0.0 in the repo; write the version from the tag before publishing,
-        # like publish-on-tag does for luceo's jsr.json
+        # Write the version from the tag before publishing. This also works when the
+        # checked-in deno.json version has moved ahead of the latest released adapter.
         run: |
           jq --arg version "${GITHUB_REF_NAME##*@}" '.version = $version' deno.json > deno.json.tmp
           mv deno.json.tmp deno.json

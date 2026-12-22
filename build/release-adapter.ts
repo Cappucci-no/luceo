@@ -43,7 +43,7 @@ try {
 const range = previousTag ? `${previousTag}..HEAD` : 'HEAD'
 const changes = capture(`git log ${range} --pretty=format:"- %s" -- ${dir}`)
   .split('\n')
-  .filter((line) => line && !line.startsWith('- chore(adapters): release '))
+  .filter((line) => line && !/^- (🔖 )?chore\(adapters\): release /.test(line))
 
 run(`npm version ${bump} --no-git-tag-version`, dir)
 
@@ -51,12 +51,12 @@ const version: string = JSON.parse(readFileSync(pkgPath, 'utf8')).version
 const tag = `${pkgName}@${version}`
 
 run(`git add ${pkgPath}`)
-run(`git commit -m "chore(adapters): release ${tag}"`)
+run(`git commit -m "🔖 chore(adapters): release ${tag}"`)
 run(`git tag -a ${tag} -m ${tag}`)
 run(`git push origin HEAD ${tag}`)
 
 const notes = ["## What's Changed", '', ...changes].join('\n')
-const releaseUrl = new URL('https://github.com/Cappucci-no/luceo-ts/releases/new')
+const releaseUrl = new URL('https://github.com/Cappucci-no/luceo/releases/new')
 releaseUrl.searchParams.set('tag', tag)
 releaseUrl.searchParams.set('title', tag)
 releaseUrl.searchParams.set('body', notes)
