@@ -21,6 +21,10 @@ git push origin v0.1.0
 
 Review the staged npm version and approve it on npm before relying on the release. Adapter releases use the separate process below.
 
+### Preview packages
+
+The `cr` workflow is opt-in. After installing the [pkg.pr.new GitHub App](https://github.com/apps/pkg-pr-new) on this repository, create an Actions repository variable named `PKG_PR_NEW_ENABLED` with value `true`. Until then, the preview job is skipped.
+
 ### Layout
 
 ```
