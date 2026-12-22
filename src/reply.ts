@@ -140,7 +140,7 @@ export class Reply<
     return this.toResponse().statusText
   }
 
-  get body(): ReadableStream<Uint8Array<ArrayBuffer>> | null {
+  get body(): Response['body'] {
     return this.toResponse().body
   }
 
@@ -176,7 +176,7 @@ export class Reply<
     return this.toResponse().blob()
   }
 
-  bytes(): Promise<Uint8Array<ArrayBuffer>> {
+  bytes(): ReturnType<Response['bytes']> {
     return this.toResponse().bytes()
   }
 
