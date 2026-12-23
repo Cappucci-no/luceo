@@ -1,5 +1,6 @@
 /** @jsxImportSource ../ */
 import { JSDOM } from 'jsdom'
+
 // run tests by old style jsx default
 // luceo/jsx/jsx-runtime and luceo/jsx/dom/jsx-runtime are tested in their respective settings
 import { render } from '.'

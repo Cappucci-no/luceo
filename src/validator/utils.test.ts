@@ -1,4 +1,5 @@
 import { expectTypeOf } from 'vitest'
+
 import type { InferInput, IsLiteralUnion } from './utils'
 
 describe('IsLiteralUnion', () => {

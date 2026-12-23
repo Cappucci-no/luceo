@@ -12,34 +12,19 @@ import type {
   ValidationTargets,
 } from '../../types'
 import type { HtmlEscaped } from '../../utils/html'
-import type { ContentfulStatusCode } from '../../utils/http-status'
 import type { JSONParsed } from '../../utils/types'
+import {
+  bodyTarget,
+  getValidationTarget,
+  validateTarget,
+  validationError,
+} from '../../validator/target'
+import type { StandardSchema, SchemaFailure } from '../../validator/target'
 import type { InferInput } from '../../validator/utils'
-import { getValidationTarget, isFormContentType } from '../../validator/validator'
 import { composeHandlers } from './compose-handlers'
 import type { AnyMiddleware, MiddlewareEnvs } from './compose-handlers'
 
-type StandardSchemaIssue = {
-  readonly message: string
-  readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> | undefined
-}
-
-type StandardSchemaResult<Output> =
-  | { readonly value: Output; readonly issues?: undefined }
-  | { readonly issues: ReadonlyArray<StandardSchemaIssue> }
-
-/**
- * The part of the Standard Schema interface used by `defineHandler()`.
- * @see {@link https://standardschema.dev/}
- */
-export type StandardSchema<Input = unknown, Output = Input> = {
-  readonly '~standard': {
-    readonly validate: (
-      value: unknown
-    ) => StandardSchemaResult<Output> | Promise<StandardSchemaResult<Output>>
-    readonly types?: { readonly input: Input; readonly output: Output } | undefined
-  }
-}
+export type { StandardSchema, ValidationIssue, ValidationFailure } from '../../validator/target'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyStandardSchema = StandardSchema<any, any>
@@ -93,10 +78,20 @@ type ValidatedInput<T extends Targets> = {
   out: { [K in Exclude<ValidatedTarget<T>, 'body'>]: OutputOf<T[K]> }
 }
 
-/** The validated values, passed to the handler as the second argument */
-type HandlerInput<T extends Targets> = { [K in ValidatedTarget<T>]: OutputOf<T[K]> }
+type OtherHandlerInput<T extends Targets> = {
+  [K in Exclude<ValidatedTarget<T>, 'body' | 'json' | 'form'>]: OutputOf<T[K]>
+}
 
-type JSONResponseOf<T> = Response & TypedResponse<JSONParsed<T>, ContentfulStatusCode, 'json'>
+type BodyHandlerInput<T extends Targets> =
+  | ([T['json']] extends [never] ? never : { json: OutputOf<T['json']> })
+  | ([T['form']] extends [never] ? never : { form: OutputOf<T['form']> })
+  | ([T['body']] extends [never] ? never : { body: OutputOf<T['body']> })
+
+/** The validated values, passed to the handler as the second argument. */
+type HandlerInput<T extends Targets> = OtherHandlerInput<T> &
+  ([T['json'] | T['form'] | T['body']] extends [never] ? {} : BodyHandlerInput<T>)
+
+type JSONResponseOf<T> = Response & TypedResponse<JSONParsed<T>, 200, 'json'>
 
 /** The Response that `toResponse()` converts a returned value to */
 type ConvertedResponse<R> = [unknown] extends [R]
@@ -110,15 +105,6 @@ type ConvertedResponse<R> = [unknown] extends [R]
         : R extends string | HtmlEscaped
           ? Response
           : JSONResponseOf<R>
-
-/**
- * An issue in the failure response. `path` is dot-joined, e.g. `user.email`.
- * The input value is not included.
- */
-export type ValidationIssue = { message: string; path?: string }
-
-/** The issues of one validation target in the failure response */
-export type ValidationFailure = { slot: Target | 'response'; issues: ValidationIssue[] }
 
 type ValidatedHandlerOptions<
   Param,
@@ -145,25 +131,6 @@ const requestTargets: Target[] = ['param', 'query', 'header', 'cookie', 'form', 
 
 const isStandardSchema = (v: unknown): v is AnyStandardSchema =>
   (typeof v === 'object' || typeof v === 'function') && v !== null && '~standard' in v
-
-const toValidationIssues = (issues: ReadonlyArray<StandardSchemaIssue>): ValidationIssue[] =>
-  issues.map(({ message, path }) =>
-    path
-      ? { message, path: path.map((p) => String(typeof p === 'object' ? p.key : p)).join('.') }
-      : { message }
-  )
-
-const bodyTargetOf = (c: Context): 'form' | 'json' =>
-  isFormContentType(c.req.header('Content-Type')) ? 'form' : 'json'
-
-type Validator = {
-  target: Target
-  schema?: AnyStandardSchema['~standard']['validate']
-  fn?: (value: unknown, c: Context) => unknown
-}
-
-const toValidator = (target: Target, v: Validation<unknown, unknown>): Validator =>
-  isStandardSchema(v) ? { target, schema: v['~standard'].validate } : { target, fn: v }
 
 type ResponseValue<R> = R extends AnyReply ? Response : Extract<R, AnyResponse>
 
@@ -265,7 +232,7 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
     return result.toResponse()
   }
   if (result === null || result === undefined) {
-    return c.body(null, 204).toResponse()
+    return c.body(null).status(204).toResponse()
   }
   // JSX and `html` tagged templates are HtmlEscaped objects
   if (typeof result === 'string' || (result as HtmlEscaped).isEscaped) {
@@ -280,12 +247,11 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
 /**
  * `defineHandler()` defines a handler. A value returned from the handler is converted to a
  * Response: an object is returned as JSON, a string or JSX as HTML, and `null` or `undefined`
- * as `204 No Content`. A `Response` is returned as is. The status is set with `c.status()`, and
- * it is not in the types. Return `c.json()` to have the status in the types.
+ * as `204 No Content`. A `Response` is returned as is. Use `c.json(value).status(201)` for a typed status.
  *
  * With options, each request target (`param`, `query`, `json`, `form`, `header`, `cookie`)
  * is validated before the handler runs. The validated values are passed to the handler as
- * the second argument, and are also available through `c.req.valid()`.
+ * the second argument, and are also available through `c.req.validated`.
  * `body` is the request body as JSON or as a form, read by `Content-Type`. It accepts a form
  * from another site, so use the CSRF middleware with it.
  * A value returned from the handler is validated with `response` and returned as JSON.
@@ -298,7 +264,7 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
  * `handler.respondWith(fn)` returns the same handler, but `fn` converts the value to a Response.
  *
  * Middleware passed before the handler runs first, around the validation. Its Env flows into
- * the handler, so `c.get()` is typed. Otherwise, use `createFactory<Env>().defineHandler`, or
+ * the handler, so `c.var` is typed. Otherwise, use `createFactory<Env>().defineHandler`, or
  * pass the Env and the path as type arguments.
  *
  * @see {@link https://github.com/honojs/hono/tree/main/docs/helpers/factory#definehandler}
@@ -310,7 +276,7 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
  * @example
  * ```ts
  * app.get('/ping', defineHandler(() => ({ pong: true })))
- * app.get('/me', defineHandler(auth, (c) => c.get('user')))
+ * app.get('/me', defineHandler(auth, (c) => c.var.user))
  *
  * app.post(
  *   '/users/:id',
@@ -319,7 +285,6 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
  *     json: BodySchema,
  *     response: UserSchema,
  *   })(async (c, { param, json }) => {
- *     c.status(201)
  *     return { id: param.id, ...json }
  *   })
  * )
@@ -343,58 +308,47 @@ export const defineHandler: DefineHandler<any, any> = ((
     )
   }
   const options = args[0]
-  const validators = requestTargets
-    .filter((target) => options[target])
-    .map((target) => toValidator(target, options[target]))
-  const response = options.response && toValidator('json', options.response)
+  const validators = requestTargets.filter((target) => options[target])
+  const hasBodyValidation = validators.some(
+    (target) => target === 'json' || target === 'form' || target === 'body'
+  )
+
+  const response = options.response
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (...args: any[]) => {
     const handler: (c: Context, input: unknown) => unknown = args[args.length - 1]
     const run = async (c: Context, respond: Respond): Promise<Response | AnyReply> => {
       const input: Record<string, unknown> = {}
-      const failures: ValidationFailure[] = []
-      const issues: { slot: string; issues: ReadonlyArray<StandardSchemaIssue> }[] = []
-
-      for (const { target, schema, fn } of validators) {
-        const read = target === 'body' ? bodyTargetOf(c) : target
-        let value = getValidationTarget(c, read)
-        if (value instanceof Promise) {
-          value = await value
+      const failures: SchemaFailure[] = []
+      const actualBody = hasBodyValidation ? bodyTarget(c.req) : undefined
+      for (const target of validators) {
+        if (
+          actualBody &&
+          (target === 'json' || target === 'form') &&
+          target !== actualBody &&
+          (options[actualBody] !== undefined || options.body !== undefined)
+        ) {
+          continue
         }
-        if (schema) {
-          let result = schema(value)
-          if (result instanceof Promise) {
-            result = await result
-          }
+        const validator = options[target]
+        if (isStandardSchema(validator)) {
+          const { target: read, result } = await validateTarget(c.req, validator, target)
           if (result.issues) {
-            failures.push({ slot: target, issues: toValidationIssues(result.issues) })
-            issues.push({ slot: target, issues: result.issues })
+            failures.push({ slot: target, issues: result.issues })
             continue
           }
-          value = result.value
+          input[target] = result.value
+          c.req.addValidatedData(read, result.value)
         } else {
-          value = fn!(value, c)
-          if (value instanceof Promise) {
-            value = await value
-          }
-          if (value instanceof Response) {
-            return value
-          }
-          if (isReply(value)) {
-            return value.toResponse()
-          }
+          const { target: read, value } = await getValidationTarget(c.req, target)
+          const result = await validator(value, c)
+          if (result instanceof Response || isReply(result)) return result
+          input[target] = result
+          c.req.addValidatedData(read, result)
         }
-        c.req.addValidatedData(read, value as never)
-        input[target] = value
       }
-
-      if (failures.length) {
-        throw new HTTPException(400, {
-          res: c.json({ error: 'Validation failed', issues: failures }, 400).toResponse(),
-          cause: { issues },
-        })
-      }
+      if (failures.length) throw validationError(failures)
 
       let result: unknown = handler(c, input)
       if (result instanceof Promise) {
@@ -408,23 +362,17 @@ export const defineHandler: DefineHandler<any, any> = ((
       }
 
       if (response) {
-        if (response.schema) {
-          let validated = response.schema(result)
-          if (validated instanceof Promise) {
-            validated = await validated
-          }
+        if (isStandardSchema(response)) {
+          const validated = await response['~standard'].validate(result)
           if (validated.issues) {
             throw new HTTPException(500, {
-              res: c.json({ error: 'Response validation failed' }, 500).toResponse(),
+              res: c.json({ error: 'Response validation failed' }).status(500).toResponse(),
               cause: { issues: [{ slot: 'response', issues: validated.issues }] },
             })
           }
           result = validated.value
         } else {
-          result = response.fn!(result, c)
-          if (result instanceof Promise) {
-            result = await result
-          }
+          result = await response(result, c)
         }
       }
       return respond(c, result)

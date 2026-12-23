@@ -78,14 +78,16 @@ describe('JSON pretty by Middleware', () => {
     const app = new Luceo()
     app.use('*', prettyJSON({ force: true }))
     app.get('/problem', (c) => {
-      return c.newResponse(JSON.stringify({ type: 'about:blank', title: 'Bad Request' }), 400, {
-        'Content-Type': 'application/problem+json',
-      })
+      return c
+        .body(JSON.stringify({ type: 'about:blank', title: 'Bad Request' }))
+        .status(400)
+        .header('Content-Type', 'application/problem+json')
     })
     app.get('/jsonapi', (c) => {
-      return c.newResponse(JSON.stringify({ data: { id: '1', type: 'articles' } }), 200, {
-        'Content-Type': 'application/vnd.api+json',
-      })
+      return c
+        .body(JSON.stringify({ data: { id: '1', type: 'articles' } }))
+        .status(200)
+        .header('Content-Type', 'application/vnd.api+json')
     })
 
     const problemRes = await app.request('http://localhost/problem')
@@ -108,9 +110,7 @@ describe('JSON pretty by Middleware', () => {
     app.use('*', prettyJSON({ force: true }))
     app.get('/text', (c) => c.text('{"message":"Luceo!"}'))
     app.get('/json-seq', (c) => {
-      return c.body('{"message":"Luceo!"}', 200, {
-        'Content-Type': 'application/json-seq',
-      })
+      return c.body('{"message":"Luceo!"}').header('Content-Type', 'application/json-seq')
     })
 
     const textRes = await app.request('http://localhost/text')
@@ -124,8 +124,8 @@ describe('JSON pretty by Middleware', () => {
     const app = new Luceo()
     app.use('*', prettyJSON({ force: true }))
     app.delete('/x', (c) => {
-      c.header('Content-Type', 'application/json')
-      return c.body(null, 204)
+      c.res.headers.set('Content-Type', 'application/json')
+      return c.body(null).status(204)
     })
 
     const res = await app.request('http://localhost/x', { method: 'DELETE' })
@@ -137,8 +137,8 @@ describe('JSON pretty by Middleware', () => {
     const app = new Luceo()
     app.use('*', prettyJSON({ force: true }))
     app.get('/x', (c) => {
-      c.header('Content-Type', 'application/json')
-      return c.body(null, 304)
+      c.res.headers.set('Content-Type', 'application/json')
+      return c.body(null).status(304)
     })
 
     const res = await app.request('http://localhost/x')

@@ -12,7 +12,7 @@ describe('Context Storage Middleware', () => {
 
   app.use(contextStorage())
   app.use(async (c, next) => {
-    c.set('message', 'Luceo is hot!!')
+    c.var.message = 'Luceo is hot!!'
     await next()
   })
   app.get('/', (c) => {

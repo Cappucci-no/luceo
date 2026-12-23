@@ -4,11 +4,9 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { compose, toError } from './compose'
+import { compose, isErrorHandlerFailure } from './compose'
 import { Context } from './context'
 import type { ExecutionContext } from './context'
-import { isReply } from './reply'
-import type { AnyReply } from './reply'
 import type { Router } from './router'
 import { METHODS, METHOD_NAME_ALL, METHOD_NAME_ALL_LOWERCASE } from './router'
 import type {
@@ -31,7 +29,7 @@ import { COMPOSED_HANDLER, HANDLER_PARTS } from './utils/constants'
 import { getPath, getPathNoStrict, mergePath } from './utils/url'
 
 const notFoundHandler: NotFoundHandler = (c) => {
-  return c.text('404 Not Found', 404)
+  return c.text('404 Not Found').status(404)
 }
 
 const errorHandler: ErrorHandler = (err, c) => {
@@ -40,7 +38,7 @@ const errorHandler: ErrorHandler = (err, c) => {
     return c.newResponse(res.body, res)
   }
   console.error(err)
-  return c.text('Internal Server Error', 500)
+  return c.text('Internal Server Error').status(500)
 }
 
 type GetPath<E extends Env> = (request: Request, options?: { env?: E['Bindings'] }) => string
@@ -286,7 +284,7 @@ class Luceo<
    * ```ts
    * app.onError((err, c) => {
    *   console.error(`${err}`)
-   *   return c.text('Custom Error Message', 500)
+   *   return c.text('Custom Error Message').status(500)
    * })
    * ```
    */
@@ -306,7 +304,7 @@ class Luceo<
    * @example
    * ```ts
    * app.notFound((c) => {
-   *   return c.text('Custom 404 Message', 404)
+   *   return c.text('Custom 404 Message').status(404)
    * })
    * ```
    */
@@ -334,47 +332,36 @@ class Luceo<
     this.routes.push(r)
   }
 
-  #toResponse(value: Response | AnyReply): Response {
-    if (isReply(value)) {
-      return value.toResponse()
-    }
-    return value as Response
-  }
-
-  #notFound(c: Context<E>): Response | Promise<Response> {
-    const response = this.#notFoundHandler(c) as Response | AnyReply
-    return response instanceof Promise
-      ? response.then((value) => this.#toResponse(value))
-      : this.#toResponse(response)
-  }
-
   #handleError(err: unknown, c: Context<E>): Response | Promise<Response> {
-    const error = toError(err)
-    c.error = error
-    const response = this.errorHandler(error, c) as Response | AnyReply
-    return response instanceof Promise
-      ? response.then((value) => this.#toResponse(value))
-      : this.#toResponse(response)
+    if (isErrorHandlerFailure(err)) throw err.thrown
+    let response: Response | Promise<Response>
+    try {
+      response = c.handleError(err)
+    } catch (cause) {
+      throw isErrorHandlerFailure(cause) ? cause.thrown : cause
+    }
+    if (response instanceof Promise) {
+      return response.catch((cause) => {
+        throw isErrorHandlerFailure(cause) ? cause.thrown : cause
+      })
+    }
+    return response
   }
 
   #dispatch(
     request: Request,
     executionCtx: ExecutionContext | FetchEventLike | undefined,
-    env: E['Bindings'],
-    method: string
+    env: E['Bindings']
   ): Response | Promise<Response> {
-    // Handle HEAD method
-    if (method === 'HEAD') {
-      return (async () => {
-        const res = await this.#dispatch(request, executionCtx, env, 'GET')
-        const headRes = new Response(null, res)
-        res.body?.cancel().catch(() => {})
-        return headRes
-      })()
-    }
-
     const path = this.getPath(request, { env })
-    const matchResult = this.router.match(method, path)
+    let matchResult = this.router.match(request.method, path)
+    // Global middleware also matches HEAD. Only an explicit HEAD route suppresses GET.
+    if (
+      request.method === 'HEAD' &&
+      !matchResult[0].some(([[, route]]) => route.method === 'HEAD')
+    ) {
+      matchResult = this.router.match('GET', path)
+    }
 
     const c = new Context(request, {
       path,
@@ -385,32 +372,19 @@ class Luceo<
       errorHandler: this.errorHandler,
     })
 
-    // Do not `compose` if it has only one handler
+    // Keep synchronous handlers synchronous, including explicit c.res assignments.
     if (matchResult[0].length === 1) {
-      let res: ReturnType<H>
       try {
-        res = matchResult[0][0][0][0](c, async () => {
-          c.res = await this.#notFound(c)
+        const result = matchResult[0][0][0][0](c, async () => {
+          c.res = await c.notFound()
         })
+        const response = c.respond(result)
+        return response instanceof Promise
+          ? response.catch((err) => this.#handleError(err, c))
+          : response
       } catch (err) {
         return this.#handleError(err, c)
       }
-
-      return res instanceof Promise
-        ? res
-            .then(async (resolved: Response | AnyReply | undefined) =>
-              resolved ? this.#toResponse(resolved) : c.finalized ? c.res : await this.#notFound(c)
-            )
-            .catch((err: unknown) => this.#handleError(err, c))
-        : res
-          ? (() => {
-              try {
-                return this.#toResponse(res as Response | AnyReply)
-              } catch (err) {
-                return this.#handleError(err, c)
-              }
-            })()
-          : this.#notFound(c)
     }
 
     const composed = compose(matchResult[0], this.errorHandler, this.#notFoundHandler)
@@ -419,9 +393,7 @@ class Luceo<
       try {
         const context = await composed(c)
         if (!context.finalized) {
-          throw new Error(
-            'Context is not finalized. Did you forget to return a Response object or `await next()`?'
-          )
+          return await context.respond(undefined)
         }
 
         return context.res
@@ -447,7 +419,13 @@ class Luceo<
     env?: E['Bindings'] | {},
     executionCtx?: ExecutionContext
   ) => Response | Promise<Response> = (request, ...rest) => {
-    return this.#dispatch(request, rest[1], rest[0], request.method)
+    const response = this.#dispatch(request, rest[1], rest[0])
+    if (request.method !== 'HEAD') return response
+    return Promise.resolve(response).then((res) => {
+      if (!res.body) return res
+      void res.body.cancel().catch(() => {})
+      return new Response(null, res)
+    })
   }
 
   /**

@@ -29,7 +29,7 @@ describe('Logger by Middleware', () => {
     })
     app.get('/empty', (c) => c.text(''))
     app.get('/redirect', (c) => {
-      return c.redirect('/empty', 301)
+      return c.redirect('/empty').status(301)
     })
     app.get('/server-error', (c) => {
       const res = new Response('', { status: 511 })
@@ -92,7 +92,7 @@ describe('Logger by Middleware', () => {
   it('Log status 404', async () => {
     const msg = 'Default 404 Not Found'
     app.all('*', (c) => {
-      return c.text(msg, 404)
+      return c.text(msg).status(404)
     })
     const res = await app.request('http://localhost/notfound')
     expect(res).not.toBeNull()
@@ -215,7 +215,7 @@ describe('Logger by Middleware in NO_COLOR', () => {
   it('Log status 404', async () => {
     const msg = 'Default 404 Not Found'
     app.all('*', (c) => {
-      return c.text(msg, 404)
+      return c.text(msg).status(404)
     })
     const res = await app.request('http://localhost/notfound')
     expect(res).not.toBeNull()

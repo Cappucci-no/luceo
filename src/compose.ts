@@ -1,8 +1,22 @@
 import type { Context } from './context'
+import { isReply } from './reply'
 import type { Env, ErrorHandler, Next, NotFoundHandler } from './types'
 
 export const toError = (err: unknown): Error =>
   err instanceof Error ? err : new Error(typeof err === 'string' ? err : undefined, { cause: err })
+
+/**
+ * Marks a throw from an error handler so enclosing middleware does not handle it
+ * as a second, independent failure.
+ *
+ * @internal
+ */
+export class ErrorHandlerFailure {
+  constructor(readonly thrown: unknown) {}
+}
+
+export const isErrorHandlerFailure = (value: unknown): value is ErrorHandlerFailure =>
+  value instanceof ErrorHandlerFailure
 
 /**
  * Compose middleware functions into a single function based on `koa-compose` package.
@@ -23,23 +37,14 @@ export const compose = <E extends Env = Env>(
   return (context, next) => {
     let index = -1
 
-    return dispatch(0)
+    return dispatch(0).then(() => context)
 
-    /**
-     * Dispatch the middleware functions.
-     *
-     * @param {number} i - The current index in the middleware array.
-     *
-     * @returns {Promise<Context>} - A promise that resolves to the context.
-     */
-    async function dispatch(i: number): Promise<Context> {
+    async function dispatch(i: number): Promise<void> {
       if (i <= index) {
         throw new Error('next() called multiple times')
       }
       index = i
 
-      let res
-      let isError = false
       let handler
 
       if (middleware[i]) {
@@ -51,30 +56,27 @@ export const compose = <E extends Env = Env>(
 
       if (handler) {
         try {
-          res = await handler(context, () => {
+          const res = await handler(context, () => {
             const routeIndex = context.req.routeIndex
             return dispatch(i + 1).finally(() => (context.req.routeIndex = routeIndex))
           })
+          const isResponseLike =
+            res instanceof Response ||
+            isReply(res) ||
+            (typeof res === 'object' && res !== null && 'status' in res && 'headers' in res)
+          if (context.finalized === false && isResponseLike) {
+            await context.respond(res as Response)
+          }
         } catch (err) {
-          if (onError) {
-            const error = toError(err)
-            context.error = error
-            res = await onError(error, context)
-            isError = true
+          if (onError && !isErrorHandlerFailure(err)) {
+            await context.handleError(err, onError)
           } else {
             throw err
           }
         }
-      } else {
-        if (context.finalized === false && onNotFound) {
-          res = await onNotFound(context)
-        }
+      } else if (context.finalized === false && onNotFound) {
+        await context.respond(await onNotFound(context))
       }
-
-      if (res && (context.finalized === false || isError)) {
-        context.res = res
-      }
-      return context
     }
   }
 }

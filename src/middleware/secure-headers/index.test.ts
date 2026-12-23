@@ -420,7 +420,7 @@ describe('Secure Headers Middleware', () => {
       )
 
       app.all('*', async (c) => {
-        return c.text(`nonce: ${c.get('secureHeadersNonce')}`)
+        return c.text(`nonce: ${c.var.secureHeadersNonce}`)
       })
 
       const res = await app.request('/test')
@@ -443,7 +443,7 @@ describe('Secure Headers Middleware', () => {
       )
 
       app.all('*', async (c) => {
-        return c.text(`nonce: ${c.get('secureHeadersNonce')}`)
+        return c.text(`nonce: ${c.var.secureHeadersNonce}`)
       })
 
       const res = await app.request('/test')
@@ -457,7 +457,7 @@ describe('Secure Headers Middleware', () => {
     it('CSP nonce by app own function', async () => {
       const app = new Luceo()
       const setNonce: ContentSecurityPolicyOptionHandler = (ctx, directive) => {
-        ctx.set(`test-${directive}-nonce`, directive)
+        ctx.var[`test-${directive}-nonce`] = directive
         return `'nonce-${directive}'`
       }
       app.use(
@@ -472,7 +472,7 @@ describe('Secure Headers Middleware', () => {
 
       app.all('*', async (c) => {
         return c.text(
-          `script: ${c.get('test-scriptSrc-nonce')}, style: ${c.get('test-styleSrc-nonce')}`
+          `script: ${c.var['test-scriptSrc-nonce']}, style: ${c.var['test-styleSrc-nonce']}`
         )
       })
 
@@ -674,9 +674,9 @@ describe('Secure Headers Middleware', () => {
       const app = new Luceo()
       app.use('*', secureHeaders(options))
       app.get('/uploads', (c) => {
-        c.header('Content-Security-Policy', "default-src 'none'")
-        c.header('X-Frame-Options', 'DENY')
-        return c.body('<p>user content</p>', 200, { 'Content-Type': 'text/html' })
+        c.res.headers.set('Content-Security-Policy', "default-src 'none'")
+        c.res.headers.set('X-Frame-Options', 'DENY')
+        return c.body('<p>user content</p>').header('Content-Type', 'text/html')
       })
       app.get('/page', (c) => c.text('page'))
       return app

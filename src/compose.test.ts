@@ -15,25 +15,25 @@ describe('compose', () => {
   const middleware: MiddlewareTuple[] = []
 
   const a = async (c: Context, next: Next) => {
-    c.set('log', 'log')
-    c.set('routeIndex-before-next', c.req.routeIndex)
+    c.var.log = 'log'
+    c.var['routeIndex-before-next'] = c.req.routeIndex
     await next()
-    c.set('routeIndex-after-next', c.req.routeIndex)
+    c.var['routeIndex-after-next'] = c.req.routeIndex
   }
 
   const b = async (c: Context, next: Next) => {
     await next()
-    c.header('x-custom-header', 'custom-header')
+    c.res.headers.set('x-custom-header', 'custom-header')
   }
 
   const c = async (c: Context, next: Next) => {
-    c.set('xxx', 'yyy')
+    c.var.xxx = 'yyy'
     await next()
-    c.set('zzz', 'xxx')
+    c.var.zzz = 'xxx'
   }
 
   const handler = async (c: Context, next: Next) => {
-    c.set('log', `${c.get('log')} message`)
+    c.var.log = `${c.var.log} message`
     await next()
     return c.json({ message: 'new response' })
   }
@@ -46,11 +46,11 @@ describe('compose', () => {
   it('Request', async () => {
     const composed = compose(middleware)
     const context = await composed(new Context(new Request('http://localhost/')))
-    expect(context.get('log')).not.toBeNull()
-    expect(context.get('log')).toBe('log message')
-    expect(context.get('xxx')).toBe('yyy')
-    expect(context.get('routeIndex-before-next')).toBe(0)
-    expect(context.get('routeIndex-after-next')).toBe(0)
+    expect(context.var.log).not.toBeNull()
+    expect(context.var.log).toBe('log message')
+    expect(context.var.xxx).toBe('yyy')
+    expect(context.var['routeIndex-before-next']).toBe(0)
+    expect(context.var['routeIndex-after-next']).toBe(0)
   })
   it('Response', async () => {
     const composed = compose(middleware)
@@ -58,7 +58,7 @@ describe('compose', () => {
     expect(context.res.headers.get('x-custom-header')).not.toBeNull()
     expect(context.res.headers.get('x-custom-header')).toBe('custom-header')
     expect((await context.res.json())['message']).toBe('new response')
-    expect(context.get('zzz')).toBe('xxx')
+    expect(context.var.zzz).toBe('xxx')
   })
 })
 
@@ -99,7 +99,7 @@ describe('Handler and middlewares', () => {
 
   const mHandlerBar = async (c: Context, next: Next) => {
     await next()
-    c.header('x-header-bar', 'bar')
+    c.res.headers.set('x-header-bar', 'bar')
   }
 
   const handler = (c: Context) => {
@@ -151,10 +151,10 @@ describe('compose with Context - 404 not found', () => {
 
   const req = new Request('http://localhost/')
   const onNotFound = (c: Context) => {
-    return c.text('onNotFound', 404)
+    return c.text('onNotFound').status(404)
   }
   const onNotFoundAsync = async (c: Context) => {
-    return c.text('onNotFoundAsync', 404)
+    return c.text('onNotFoundAsync').status(404)
   }
   const mHandler = async (_c: Context, next: Next) => {
     await next()
@@ -252,13 +252,13 @@ describe('compose with non-Error throws', () => {
       buildMiddlewareTuple(async (c: Context, next: Next) => {
         c.res = c.text('Original response')
         await next()
-        c.header('x-after-next', 'executed')
+        c.res.headers.set('x-after-next', 'executed')
       }),
       buildMiddlewareTuple(() => {
         throw value
       }),
     ]
-    const onError = vi.fn(async (_error: Error, c: Context) => c.text('onError', 500))
+    const onError = vi.fn(async (_error: Error, c: Context) => c.text('onError').status(500))
 
     const composed = compose(middleware, onError)
     const context = await composed(new Context(new Request('http://localhost/')))
@@ -292,7 +292,7 @@ describe('compose with non-Error throws', () => {
         throw error
       }),
     ]
-    const onError = vi.fn((_error: Error, c: Context) => c.text('onError', 500))
+    const onError = vi.fn((_error: Error, c: Context) => c.text('onError').status(500))
 
     const composed = compose(middleware, onError)
     const context = await composed(new Context(new Request('http://localhost/')))
@@ -314,16 +314,16 @@ describe('compose with Context - 500 error', () => {
     }
 
     const mHandler = async (_c: Context, next: Next) => {
-      _c.set('routeIndex-before-next', _c.req.routeIndex)
+      _c.var['routeIndex-before-next'] = _c.req.routeIndex
       await next()
-      _c.set('routeIndex-after-next', _c.req.routeIndex)
+      _c.var['routeIndex-after-next'] = _c.req.routeIndex
     }
 
     middleware.push(buildMiddlewareTuple(mHandler))
     middleware.push(buildMiddlewareTuple(handler))
 
-    const onNotFound = (c: Context) => c.text('NotFound', 404)
-    const onError = (_error: Error, c: Context) => c.text('onError', 500)
+    const onNotFound = (c: Context) => c.text('NotFound').status(404)
+    const onError = (_error: Error, c: Context) => c.text('onError').status(500)
 
     const composed = compose(middleware, onError, onNotFound)
     const context = await composed(c)
@@ -331,8 +331,8 @@ describe('compose with Context - 500 error', () => {
     expect(context.res.status).toBe(500)
     expect(await context.res.text()).toBe('onError')
     expect(context.finalized).toBe(true)
-    expect(context.get('routeIndex-before-next')).toBe(0)
-    expect(context.get('routeIndex-after-next')).toBe(0)
+    expect(context.var['routeIndex-before-next']).toBe(0)
+    expect(context.var['routeIndex-after-next']).toBe(0)
   })
 
   it('Error on handler - async', async () => {
@@ -341,7 +341,7 @@ describe('compose with Context - 500 error', () => {
     }
 
     middleware.push(buildMiddlewareTuple(handler))
-    const onError = async (_error: Error, c: Context) => c.text('onError', 500)
+    const onError = async (_error: Error, c: Context) => c.text('onError').status(500)
 
     const composed = compose(middleware, onError)
     const context = await composed(c)
@@ -376,7 +376,7 @@ describe('compose with Context - not finalized', () => {
   const req = new Request('http://localhost/')
   const c: Context = new Context(req)
   const onNotFound = (c: Context) => {
-    return c.text('onNotFound', 404)
+    return c.text('onNotFound').status(404)
   }
 
   it('Should not be finalized - lack `next()`', async () => {
@@ -516,45 +516,45 @@ describe('Compose', function () {
 
     stack.push(
       buildMiddlewareTuple(async (context: Context, next: Next) => {
-        context.get('arr').push(1)
+        context.var.arr.push(1)
         await next()
-        context.get('arr').push(6)
+        context.var.arr.push(6)
       })
     )
 
     stack.push(
       buildMiddlewareTuple(async (context: Context, next: Next) => {
-        context.get('arr').push(2)
+        context.var.arr.push(2)
         await next()
-        context.get('arr').push(5)
+        context.var.arr.push(5)
       })
     )
 
     stack.push(
       buildMiddlewareTuple(async (context: Context, next: Next) => {
-        context.get('arr').push(3)
+        context.var.arr.push(3)
         await next()
-        context.get('arr').push(4)
+        context.var.arr.push(4)
       })
     )
 
     const fn = compose(stack)
     const ctx1 = new Context(new Request('http://localhost/'))
 
-    ctx1.set('arr', [])
+    ctx1.var.arr = []
 
     const ctx2 = new Context(new Request('http://localhost/'))
 
-    ctx2.set('arr', [])
+    ctx2.var.arr = []
 
     const out = [1, 2, 3, 4, 5, 6]
 
     await fn(ctx1)
 
-    expect(out).toEqual(ctx1.get('arr'))
+    expect(out).toEqual(ctx1.var.arr)
     await fn(ctx2)
 
-    expect(out).toEqual(ctx2.get('arr'))
+    expect(out).toEqual(ctx2.var.arr)
   })
 
   it('should create next functions that return a Promise', async () => {
@@ -766,21 +766,21 @@ describe('Compose', function () {
     stack.push(
       buildMiddlewareTuple(async (ctx: Context, next: Next) => {
         await next()
-        expect(ctx.get('val')).toEqual(2)
-        ctx.set('val', 1)
+        expect(ctx.var.val).toEqual(2)
+        ctx.var.val = 1
       })
     )
 
     stack.push(
       buildMiddlewareTuple(async (ctx: Context, next: Next) => {
-        ctx.set('val', 2)
+        ctx.var.val = 2
         await next()
-        expect(ctx.get('val')).toEqual(2)
+        expect(ctx.var.val).toEqual(2)
       })
     )
 
     const res = await compose(stack)(new Context(new Request('http://localhost/')))
-    expect(res.get('val')).toEqual(1)
+    expect(res.var.val).toEqual(1)
   })
 
   it('should not affect the original middleware array', () => {
@@ -804,22 +804,22 @@ describe('Compose', function () {
   it('should not get stuck on the passed in next', async () => {
     const middleware = [
       buildMiddlewareTuple((ctx: Context, next: Next) => {
-        ctx.set('middleware', ctx.get('middleware') + 1)
+        ctx.var.middleware = ctx.var.middleware + 1
         return next()
       }),
     ]
 
     const ctx = new Context(new Request('http://localhost/'))
 
-    ctx.set('middleware', 0)
-    ctx.set('next', 0)
+    ctx.var.middleware = 0
+    ctx.var.next = 0
 
     await compose(middleware)(ctx, ((ctx: Context, next: Next) => {
-      ctx.set('next', ctx.get('next') + 1)
+      ctx.var.next = ctx.var.next + 1
       return next()
     }) as Next)
 
-    expect(ctx.get('middleware')).toEqual(1)
-    expect(ctx.get('next')).toEqual(1)
+    expect(ctx.var.middleware).toEqual(1)
+    expect(ctx.var.next).toEqual(1)
   })
 })

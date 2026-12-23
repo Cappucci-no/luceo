@@ -4,7 +4,7 @@
  */
 
 import type { Context } from '../../context'
-import { getCookie, getSignedCookie } from '../../helper/cookie'
+import { getSignedCookie } from '../../helper/cookie'
 import { HTTPException } from '../../http-exception'
 import type { MiddlewareHandler } from '../../types'
 import type { CookiePrefixOptions } from '../../utils/cookie'
@@ -97,25 +97,14 @@ export const jwt = (options: {
         token = parts[1]
       }
     } else if (options.cookie) {
-      if (typeof options.cookie == 'string') {
-        token = getCookie(ctx, options.cookie)
-      } else if (options.cookie.secret) {
-        if (options.cookie.prefixOptions) {
-          token = await getSignedCookie(
-            ctx,
-            options.cookie.secret,
-            options.cookie.key,
-            options.cookie.prefixOptions
-          )
-        } else {
-          token = await getSignedCookie(ctx, options.cookie.secret, options.cookie.key)
-        }
+      const cookie = options.cookie
+      if (typeof cookie === 'string') {
+        token = ctx.req.cookie(cookie)
       } else {
-        if (options.cookie.prefixOptions) {
-          token = getCookie(ctx, options.cookie.key, options.cookie.prefixOptions)
-        } else {
-          token = getCookie(ctx, options.cookie.key)
-        }
+        const { key, secret, prefixOptions } = cookie
+        token = secret
+          ? await getSignedCookie(ctx, secret, key, prefixOptions)
+          : ctx.req.cookie(key, prefixOptions)
       }
     }
 
@@ -156,7 +145,7 @@ export const jwt = (options: {
       })
     }
 
-    ctx.set('jwtPayload', payload)
+    ctx.var.jwtPayload = payload
 
     await next()
   }

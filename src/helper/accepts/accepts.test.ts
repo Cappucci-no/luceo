@@ -339,11 +339,11 @@ describe('Usage', () => {
       })
 
       if (encoding === 'gzip') {
-        c.header('Content-Encoding', 'gzip')
+        c.res.headers.set('Content-Encoding', 'gzip')
         return c.body(readable.pipeThrough(new CompressionStream('gzip')))
       }
       if (encoding === 'deflate') {
-        c.header('Content-Encoding', 'deflate')
+        c.res.headers.set('Content-Encoding', 'deflate')
         return c.body(readable.pipeThrough(new CompressionStream('deflate')))
       }
 

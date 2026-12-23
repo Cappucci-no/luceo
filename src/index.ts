@@ -23,6 +23,8 @@ export type {
   Env,
   ErrorHandler,
   Handler,
+  Awaitable,
+  HandlerResult,
   MiddlewareHandler,
   Next,
   NotFoundResponse,
@@ -38,9 +40,10 @@ export type {
  */
 export { Context } from './context'
 /**
- * Deferred response builder. Chain `.header()` and `.status()` before returning it.
+ * Deferred response builder. Chain `.header()`, `.cookie()`, and `.status()` before returning it.
  */
 export { Reply } from './reply'
+export type { CookieOptions } from './utils/cookie'
 export type { AnyReply } from './reply'
 export type { ContextVariableMap, ContextRenderer, ExecutionContext } from './context'
 /**

@@ -81,7 +81,7 @@ const verifySignature = async (
 
 // all alphanumeric chars and all of _!#$%&'*.^`|~+-
 // (see: https://datatracker.ietf.org/doc/html/rfc6265#section-4.1.1)
-// used only when producing cookies via serialize(); parsing uses the relaxed regex below
+// used only when producing cookies via serializeCookie(); parsing uses the relaxed regex below
 const validCookieNameRegEx = /^[\w!#$%&'*.^`|~+-]+$/
 
 // all ASCII chars 33-126 except 34, 59, 61, and 92 (i.e. "!" to "~" but not double quote, semicolon, equals, or backslash)
@@ -120,10 +120,10 @@ const trimCookieWhitespace = (value: string): string => {
   return start === 0 && end === value.length ? value : value.slice(start, end)
 }
 
-export const parse = (cookie: string, name?: string): Cookie => {
+export const parseCookie = (cookie: string, name?: string): Cookie => {
   if (name && cookie.indexOf(name) === -1) {
     // Fast-path: return immediately if the demanded-key is not in the cookie string
-    return {}
+    return Object.create(null)
   }
   const pairs = cookie.split(';')
   const parsedCookie: Cookie = Object.create(null)
@@ -157,7 +157,7 @@ export const parse = (cookie: string, name?: string): Cookie => {
   return parsedCookie
 }
 
-export const parseSigned = async (
+export const parseSignedCookie = async (
   cookie: string,
   secret: string | BufferSource,
   name?: string
@@ -165,7 +165,7 @@ export const parseSigned = async (
   const parsedCookie: SignedCookie = Object.create(null)
   const secretKey = await getCryptoKey(secret)
 
-  for (const [key, value] of Object.entries(parse(cookie, name))) {
+  for (const [key, value] of Object.entries(parseCookie(cookie, name))) {
     const signatureStartPos = value.lastIndexOf('.')
     if (signatureStartPos < 0) {
       continue
@@ -272,7 +272,7 @@ const _serialize = (name: string, value: string, opt: CookieOptions = {}): strin
   return cookie
 }
 
-export const serialize = <Name extends string>(
+export const serializeCookie = <Name extends string>(
   name: Name,
   value: string,
   opt?: CookieConstraint<Name>
@@ -281,7 +281,7 @@ export const serialize = <Name extends string>(
   return _serialize(name, value, opt)
 }
 
-export const serializeSigned = async (
+export const serializeSignedCookie = async (
   name: string,
   value: string,
   secret: string | BufferSource,
@@ -291,4 +291,35 @@ export const serializeSigned = async (
   value = `${value}.${signature}`
   value = encodeURIComponent(value)
   return _serialize(name, value, opt)
+}
+
+const resolveCookieTarget = (
+  name: string,
+  options?: CookieOptions
+): { name: string; options: CookieOptions } => {
+  if (options?.prefix === 'secure') {
+    return { name: '__Secure-' + name, options: { path: '/', ...options, secure: true } }
+  }
+  if (options?.prefix === 'host') {
+    return {
+      name: '__Host-' + name,
+      options: { ...options, path: '/', secure: true, domain: undefined },
+    }
+  }
+  return { name, options: { path: '/', ...options } }
+}
+
+export const generateCookie = (name: string, value: string, options?: CookieOptions): string => {
+  const target = resolveCookieTarget(name, options)
+  return serializeCookie(target.name, value, target.options)
+}
+
+export const generateSignedCookie = async (
+  name: string,
+  value: string,
+  secret: string | BufferSource,
+  options?: CookieOptions
+): Promise<string> => {
+  const target = resolveCookieTarget(name, options)
+  return serializeSignedCookie(target.name, value, secret, target.options)
 }

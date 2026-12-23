@@ -610,12 +610,10 @@ describe('CSS Helper', () => {
           </Suspense>
         </>
       )
-      return c.body(stream, {
-        headers: {
-          'Content-Type': 'text/html; charset=UTF-8',
-          'Transfer-Encoding': 'chunked',
-        },
-      })
+      return c
+        .body(stream)
+        .header('Content-Type', 'text/html; charset=UTF-8')
+        .header('Transfer-Encoding', 'chunked')
     })
 
     app.get('/stream-with-nonce', (c) => {
@@ -627,12 +625,10 @@ describe('CSS Helper', () => {
           </Suspense>
         </>
       )
-      return c.body(stream, {
-        headers: {
-          'Content-Type': 'text/html; charset=UTF-8',
-          'Transfer-Encoding': 'chunked',
-        },
-      })
+      return c
+        .body(stream)
+        .header('Content-Type', 'text/html; charset=UTF-8')
+        .header('Transfer-Encoding', 'chunked')
     })
 
     it('/sync', async () => {

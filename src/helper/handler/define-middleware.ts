@@ -8,7 +8,7 @@ import type { Env, HandlerResponse, Input, MiddlewareHandler } from '../../types
  * @example
  * ```ts
  * const auth = defineMiddleware<{ Variables: { user: User } }>(async (c, next) => {
- *   c.set('user', await getUser(c))
+ *   c.var.user = await getUser(c)
  *   await next()
  * })
  * ```

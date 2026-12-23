@@ -1,4 +1,5 @@
 import { describe, expectTypeOf } from 'vitest'
+
 import { jwt } from '.'
 import type { JwtVariables } from '.'
 import { HTTPException } from '../../http-exception'
@@ -27,17 +28,17 @@ describe('JWT', () => {
 
     app.get('/auth/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-unicode/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/nested/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -180,17 +181,17 @@ describe('JWT', () => {
 
     app.get('/auth/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-unicode/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/nested/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -363,12 +364,12 @@ describe('JWT', () => {
 
     app.get('/auth/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-unicode/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -452,9 +453,9 @@ describe('JWT', () => {
 
     app.onError((e, c) => {
       if (e instanceof HTTPException && e.cause instanceof Error) {
-        return c.json({ name: e.cause.name, message: e.cause.message }, 401)
+        return c.json({ name: e.cause.name, message: e.cause.message }).status(401)
       }
-      return c.text(e.message, 401)
+      return c.text(e.message).status(401)
     })
 
     it('Should not authorize', async () => {
@@ -494,7 +495,7 @@ describe('JWT', () => {
 
     app.get('/auth/*', async (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -546,7 +547,7 @@ describe('JWT', () => {
 
     app.get('/auth/*', async (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -598,7 +599,7 @@ describe('JWT', () => {
 
     app.get('/auth/*', async (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -649,7 +650,7 @@ describe('JWT', () => {
 
     app.get('/auth/*', async (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -692,7 +693,7 @@ describe('JWT', () => {
       // Configure middleware to expect RS256
       app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'RS256' }))
       app.get('/auth/*', (c) => {
-        return c.json(c.get('jwtPayload'))
+        return c.json(c.var.jwtPayload)
       })
 
       // Try to use a HS256 token (algorithm confusion attempt)

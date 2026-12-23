@@ -1,7 +1,7 @@
 import { expectTypeOf } from 'vitest'
+
 import type { CloudflareAccessContext, CloudflareAccessIdentity, ExecutionContext } from './context'
 import { Context } from './context'
-import { setCookie } from './helper/cookie'
 
 const makeResponseHeaderImmutable = (res: Response) => {
   Object.defineProperty(res, 'headers', {
@@ -58,16 +58,15 @@ describe('Context', () => {
   })
 
   it('c.text()', async () => {
-    const res = c.text('text in c', 201, { 'X-Custom': 'Message' }).toResponse()
+    const res = c.text('text in c').status(201).header('X-Custom', 'Message').toResponse()
     expect(res.status).toBe(201)
     expect(res.headers.get('Content-Type')).toMatch(/^text\/plain/)
     expect(await res.text()).toBe('text in c')
     expect(res.headers.get('X-Custom')).toBe('Message')
   })
 
-  it('c.text() with c.status()', async () => {
-    c.status(404)
-    const res = c.text('not found').toResponse()
+  it('c.text().status()', async () => {
+    const res = c.text('not found').status(404).toResponse()
     expect(res.status).toBe(404)
     expect(res.headers.get('Content-Type')).toMatch(/^text\/plain/)
     expect(await res.text()).toBe('not found')
@@ -84,7 +83,7 @@ describe('Context', () => {
   })
 
   it('c.json()', async () => {
-    const res = c.json({ message: 'Hello' }, 201, { 'X-Custom': 'Message' }).toResponse()
+    const res = c.json({ message: 'Hello' }).status(201).header('X-Custom', 'Message').toResponse()
     expect(res.status).toBe(201)
     expect(res.headers.get('Content-Type')).toMatch('application/json')
     const text = await res.text()
@@ -93,7 +92,11 @@ describe('Context', () => {
   })
 
   it('c.html()', async () => {
-    const res = c.html('<h1>Hello! Luceo!</h1>', 201, { 'X-Custom': 'Message' }).toResponse()
+    const res = c
+      .html('<h1>Hello! Luceo!</h1>')
+      .status(201)
+      .header('X-Custom', 'Message')
+      .toResponse()
     expect(res.status).toBe(201)
     expect(res.headers.get('Content-Type')).toMatch('text/html')
     expect(await res.text()).toBe('<h1>Hello! Luceo!</h1>')
@@ -102,13 +105,9 @@ describe('Context', () => {
 
   it('c.html() with async', async () => {
     const resPromise = c.html(
-      new Promise<string>((resolve) => setTimeout(() => resolve('<h1>Hello! Luceo!</h1>'), 0)),
-      201,
-      {
-        'X-Custom': 'Message',
-      }
+      new Promise<string>((resolve) => setTimeout(() => resolve('<h1>Hello! Luceo!</h1>'), 0))
     )
-    const res = (await resPromise).toResponse()
+    const res = (await resPromise).status(201).header('X-Custom', 'Message').toResponse()
     expect(res.status).toBe(201)
     expect(res.headers.get('Content-Type')).toMatch('text/html')
     expect(await res.text()).toBe('<h1>Hello! Luceo!</h1>')
@@ -132,7 +131,7 @@ describe('Context', () => {
 
   it('c.redirect() w/ multibytes', async () => {
     const res = c.redirect('https://example.com/こんにちは')
-    expect(res.headers.get('Location')).toBe(
+    expect(res.toResponse().headers.get('Location')).toBe(
       'https://example.com/%E3%81%93%E3%82%93%E3%81%AB%E3%81%A1%E3%81%AF'
     )
   })
@@ -147,54 +146,49 @@ describe('Context', () => {
   unchangedURLString.forEach((urlString) => {
     it(`c.redirect() w/ ${urlString}`, () => {
       const res = c.redirect(urlString)
-      expect(res.headers.get('Location')).toBe(urlString)
+      expect(res.toResponse().headers.get('Location')).toBe(urlString)
     })
   })
 
   it('c.body() - Blob', async () => {
     const res = c.body(new Blob(['Hi']))
-    expect(await res.text()).toBe('Hi')
+    expect(await res.toResponse().text()).toBe('Hi')
   })
 
   it('c.body() - File', async () => {
     const res = c.body(new File(['Hi'], 'greeting.txt'))
-    expect(await res.text()).toBe('Hi')
+    expect(await res.toResponse().text()).toBe('Hi')
   })
 
-  it('c.header()', async () => {
-    c.header('X-Foo', 'Bar')
+  it('c.res.headers.set()', async () => {
+    c.res.headers.set('X-Foo', 'Bar')
     const res = c.body('Hi')
-    const foo = res.headers.get('X-Foo')
+    const foo = res.toResponse().headers.get('X-Foo')
     expect(foo).toBe('Bar')
   })
 
-  it('c.header() - append', async () => {
-    c.header('X-Foo', 'Bar')
-    c.header('X-Foo', 'Buzz', { append: true })
+  it('c.res.headers.set() - append', async () => {
+    c.res.headers.set('X-Foo', 'Bar')
+    c.res.headers.append('X-Foo', 'Buzz')
     const res = c.body('Hi')
-    const foo = res.headers.get('X-Foo')
+    const foo = res.toResponse().headers.get('X-Foo')
     expect(foo).toBe('Bar, Buzz')
   })
 
-  it('c.set() and c.get() with symbol key', () => {
+  it('c.var with symbol key', () => {
     const sym = Symbol('key')
-    expect(c.get(sym)).toBe(undefined)
-    c.set(sym, 'value')
-    expect(c.get(sym)).toBe('value')
+    expect(c.var[sym]).toBe(undefined)
+    c.var[sym] = 'value'
+    expect(c.var[sym]).toBe('value')
   })
 
-  it('c.set() and c.get()', async () => {
-    expect(c.get('foo')).toBe(undefined)
-    c.set('foo', 'bar')
-    expect(c.get('foo')).toBe('bar')
-    expect(c.get('foo2')).toBe(undefined)
-  })
-
-  it('c.var', async () => {
-    expect(c.var.foo).toBe(undefined)
-    c.set('foo', 'bar')
-    expect(c.var.foo).toBe('bar')
-    expect(c.var.foo2).toBe(undefined)
+  it('shares one prototype-free variable store only within the current request', () => {
+    const variables = c.var
+    expect(c.var).toBe(variables)
+    expect(Object.getPrototypeOf(variables)).toBeNull()
+    variables.__proto__ = 'ordinary value'
+    expect(c.var.__proto__).toBe('ordinary value')
+    expect(new Context(req).var.__proto__).toBeUndefined()
   })
 
   it('c.notFound()', async () => {
@@ -202,94 +196,88 @@ describe('Context', () => {
     expect(res).instanceOf(Response)
   })
 
-  it('Should set headers if already this.#headers is created by `c.header()`', async () => {
-    c.header('X-Foo', 'Bar')
-    c.header('X-Foo', 'Buzz', { append: true })
-    const res = c.body('Hi', {
-      headers: {
-        'X-Message': 'Hi',
-      },
-    })
-    expect(res.headers.get('X-Foo')).toBe('Bar, Buzz')
-    expect(res.headers.get('X-Message')).toBe('Hi')
+  it('Should set headers if already this.#headers is created by `c.res.headers.set()`', async () => {
+    c.res.headers.set('X-Foo', 'Bar')
+    c.res.headers.append('X-Foo', 'Buzz')
+    const res = c.body('Hi').header('X-Message', 'Hi')
+    expect(res.toResponse().headers.get('X-Foo')).toBe('Bar, Buzz')
+    expect(res.toResponse().headers.get('X-Message')).toBe('Hi')
   })
 
-  it('c.header() - append, c.html()', async () => {
-    c.header('X-Foo', 'Bar', { append: true })
+  it('c.res.headers.set() - append, c.html()', async () => {
+    c.res.headers.append('X-Foo', 'Bar')
     const res = await c.html('<h1>This rendered fine</h1>')
-    expect(res.headers.get('content-type')).toMatch(/^text\/html/)
+    expect(res.toResponse().headers.get('content-type')).toMatch(/^text\/html/)
   })
 
-  it('c.header() - clear the header', async () => {
-    c.header('X-Foo', 'Bar')
-    c.header('X-Foo', undefined)
-    c.header('X-Foo2', 'Bar')
+  it('c.res.headers.set() - clear the header', async () => {
+    c.res.headers.set('X-Foo', 'Bar')
+    c.res.headers.delete('X-Foo')
+    c.res.headers.set('X-Foo2', 'Bar')
     const res = c.body('Hi')
-    expect(res.headers.get('X-Foo')).toBe(null)
-    c.header('X-Foo2', undefined)
+    expect(res.toResponse().headers.get('X-Foo')).toBe(null)
+    c.res.headers.delete('X-Foo2')
     const res2 = c.body('Hi')
-    expect(res2.headers.get('X-Foo2')).toBe(null)
+    expect(res2.toResponse().headers.get('X-Foo2')).toBe(null)
   })
 
-  it('c.header() - clear the header when append is true', async () => {
-    c.header('X-Foo', 'Bar', { append: true })
-    c.header('X-Foo', undefined)
+  it('c.res.headers.set() - clear the header when append is true', async () => {
+    c.res.headers.append('X-Foo', 'Bar')
+    c.res.headers.delete('X-Foo')
     expect(c.res.headers.get('X-Foo')).toBe(null)
   })
 
   it('c.body() - multiple header', async () => {
-    const res = c.body('Hi', 200, {
-      'X-Foo': ['Bar', 'Buzz'],
-    })
-    const foo = res.headers.get('X-Foo')
+    const res = c.body('Hi').header('X-Foo', 'Bar').header('X-Foo', 'Buzz', { append: true })
+    const foo = res.toResponse().headers.get('X-Foo')
     expect(foo).toBe('Bar, Buzz')
   })
 
   it('c.body() - content-type cannot be overridden by the default response when append headers', async () => {
-    c.header('Vary', 'Accept-Encoding', { append: true })
-    c.res
-    c.header('Content-Type', 'text/html')
+    c.res.headers.append('Vary', 'Accept-Encoding')
+    void c.res
+    c.res.headers.set('Content-Type', 'text/html')
     const res = c.body('<h1>Hi</h1>')
-    expect(res.headers.get('Content-Type')).toMatch('text/html')
+    expect(res.toResponse().headers.get('Content-Type')).toMatch('text/html')
   })
 
   it('c.body() - content-type can set explicitly via c.res.headers', async () => {
-    c.header('Vary', 'Accept-Encoding', { append: true })
+    c.res.headers.append('Vary', 'Accept-Encoding')
     c.res.headers.set('Content-Type', 'text/html')
     const res = c.body('<h1>Hi</h1>')
-    expect(res.headers.get('Content-Type')).toMatch('text/html')
+    expect(res.toResponse().headers.get('Content-Type')).toMatch('text/html')
   })
 
   it('c.body() - Different header settings require ensuring order', async () => {
-    c.header('Vary', 'Accept-Encoding', { append: true })
-    c.header('Content-Type', 'image/png')
+    c.res.headers.append('Vary', 'Accept-Encoding')
+    c.res.headers.set('Content-Type', 'image/png')
     c.res.headers.set('Content-Type', 'text/html')
     const res = c.body('<h1>Hi</h1>')
-    expect(res.headers.get('Content-Type')).toMatch('text/html')
+    expect(res.toResponse().headers.get('Content-Type')).toMatch('text/html')
   })
 
-  it('c.status()', async () => {
-    c.status(201)
-    const res = c.body('Hi').toResponse()
+  it('c.body().status()', async () => {
+    const res = c.body('Hi').status(201).toResponse()
     expect(res.status).toBe(201)
   })
 
   it('Complex pattern', async () => {
-    c.status(404)
-    const res = c.json({ luceo: 'great app' })
+    const res = c.json({ luceo: 'great app' }).status(404)
     expect(res.toResponse().status).toBe(404)
-    expect(res.headers.get('Content-Type')).toMatch('application/json')
-    const obj: { [key: string]: string } = await res.json()
+    expect(res.toResponse().headers.get('Content-Type')).toMatch('application/json')
+    const obj: { [key: string]: string } = await res.toResponse().json()
     expect(obj['luceo']).toBe('great app')
   })
 
   it('Has headers and status', async () => {
-    c.header('x-custom1', 'Message1')
-    c.header('x-custom2', 'Message2')
-    c.status(200)
-    const res = c.newResponse('this is body', 201, {
-      'x-custom3': 'Message3',
-      'x-custom2': 'Message2-Override',
+    c.res.headers.set('x-custom1', 'Message1')
+    c.res.headers.set('x-custom2', 'Message2')
+    const res = c.newResponse('this is body', {
+      status: 201,
+      headers: {
+        'x-custom3': 'Message3',
+        'x-custom2': 'Message2-Override',
+      },
     })
     expect(res.headers.get('x-Custom1')).toBe('Message1')
     expect(res.headers.get('x-Custom2')).toBe('Message2-Override')
@@ -298,16 +286,15 @@ describe('Context', () => {
 
     // res is already set.
     c.res = res
-    c.header('X-Custom4', 'Message4')
-    c.status(202)
+    c.res.headers.set('X-Custom4', 'Message4')
     expect(c.res.headers.get('X-Custom4')).toBe('Message4')
     expect(c.res.status).toBe(201)
     expect(await res.text()).toBe('this is body')
   })
 
-  it('Inherit current status if not specified', async () => {
-    c.status(201)
+  it('Honor status in a native response initializer', async () => {
     const res = c.newResponse('this is body', {
+      status: 201,
       headers: {
         'x-custom3': 'Message3',
         'x-custom2': 'Message2-Override',
@@ -338,8 +325,7 @@ describe('Context', () => {
   })
 
   it('Should return 204 response', async () => {
-    c.status(204)
-    const res = c.body(null).toResponse()
+    const res = c.body(null).status(204).toResponse()
     expect(res.status).toBe(204)
     expect(await res.text()).toBe('')
   })
@@ -357,20 +343,20 @@ describe('Context', () => {
 
   it('set and set', async () => {
     const ctx = new Context(req)
-    expect(ctx.get('k-foo')).toEqual(undefined)
-    ctx.set('k-foo', 'v-foo')
-    expect(ctx.get('k-foo')).toEqual('v-foo')
-    expect(ctx.get('k-bar')).toEqual(undefined)
-    ctx.set('k-bar', { k: 'v' })
-    expect(ctx.get('k-bar')).toEqual({ k: 'v' })
+    expect(ctx.var['k-foo']).toEqual(undefined)
+    ctx.var['k-foo'] = 'v-foo'
+    expect(ctx.var['k-foo']).toEqual('v-foo')
+    expect(ctx.var['k-bar']).toEqual(undefined)
+    ctx.var['k-bar'] = { k: 'v' }
+    expect(ctx.var['k-bar']).toEqual({ k: 'v' })
   })
 
   it('has res object by default', async () => {
     c = new Context(req)
     c.res.headers.append('foo', 'bar')
     const res = c.text('foo')
-    expect(res.headers.get('foo')).not.toBeNull()
-    expect(res.headers.get('foo')).toBe('bar')
+    expect(res.toResponse().headers.get('foo')).not.toBeNull()
+    expect(res.toResponse().headers.get('foo')).toBe('bar')
   })
 })
 
@@ -428,25 +414,21 @@ describe('Context header', () => {
   })
 
   it('Should return only one content-type value', async () => {
-    c.header('Content-Type', 'foo')
+    c.res.headers.set('Content-Type', 'foo')
     const res = await c.html('foo')
-    expect(res.headers.get('Content-Type')).toBe('text/html; charset=UTF-8')
+    expect(res.toResponse().headers.get('Content-Type')).toBe('foo')
   })
 
   it('Should rewrite header values correctly', async () => {
     c.res = await c.html('foo')
     const res = c.text('foo')
-    expect(res.headers.get('Content-Type')).toMatch(/^text\/plain/)
+    expect(res.toResponse().headers.get('Content-Type')).toMatch(/^text\/plain/)
   })
 
   it('Should set header values if the #this.headers is set and the arg is ResponseInit', async () => {
-    c.header('foo', 'bar')
-    const res = c.body('foo', {
-      headers: {
-        'Content-Type': 'text/plain',
-      },
-    })
-    expect(res.headers.get('foo')).toBe('bar')
+    c.res.headers.set('foo', 'bar')
+    const res = c.body('foo').header('Content-Type', 'text/plain')
+    expect(res.toResponse().headers.get('foo')).toBe('bar')
   })
 
   it('Should set cookie headers when re-assigning Response to `c.res`', () => {
@@ -462,15 +444,15 @@ describe('Context header', () => {
     const newResponse = new Response(null)
     newResponse.headers.append('set-cookie', newCookies[0])
     c.res = newResponse
-    expect(c.res.headers.getSetCookie().length).toBe(cookies.length)
-    expect(c.res.headers.getSetCookie()).toEqual(cookies)
+    expect(c.res.headers.getSetCookie().length).toBe(cookies.length + newCookies.length)
+    expect(c.res.headers.getSetCookie()).toEqual([...cookies, ...newCookies])
   })
 
   it('Should keep previous cookies in response headers', () => {
     c.res.headers.append('set-cookie', 'foo=bar; Path=/')
-    setCookie(c, 'foo2', 'bar2', { path: '/' })
+    c.res.headers.append('set-cookie', 'foo2=bar2; Path=/')
     const res = c.json({ message: 'Hello' })
-    const cookies = res.headers.getSetCookie()
+    const cookies = res.toResponse().headers.getSetCookie()
     expect(cookies.includes('foo=bar; Path=/')).toBe(true)
     expect(cookies.includes('foo2=bar2; Path=/')).toBe(true)
   })
@@ -484,7 +466,7 @@ describe('Context header', () => {
       ],
     })
     const res = c.text('Hi')
-    expect(res.headers.get('set-cookie')).toBe('a, b, c')
+    expect(res.toResponse().headers.get('set-cookie')).toBe('a, b, c')
   })
 
   it('Should be able to overwrite a fetch response with a new response.', async () => {
@@ -512,52 +494,50 @@ describe('Context header', () => {
   it('Should be able to set headers if the context is finalized', async () => {
     c.res = makeResponseHeaderImmutable(new Response('bar'))
     expect(c.finalized).toBe(true)
-    c.header('X-Custom', 'Message')
+    c.res.headers.set('X-Custom', 'Message')
     expect(c.res.headers.get('X-Custom')).toBe('Message')
   })
 
   it('Should be able to set headers after the response body is consumed', async () => {
     c.res = new Response('bar')
     expect(await c.res.text()).toBe('bar')
-    c.header('X-Custom', 'Message')
+    c.res.headers.set('X-Custom', 'Message')
     c.res = c.text('alternative')
     expect(c.res.headers.get('X-Custom')).toBe('Message')
     expect(await c.res.text()).toBe('alternative')
   })
 
   it('Should handle headers with array values correctly', async () => {
-    c.header('X-Array', 'value1')
-    const res = c.json({ test: 'data' }, 200, {
-      'X-Array': ['new1', 'new2'],
-    })
-    expect(res.headers.get('X-Array')).toBe('new1, new2')
+    c.res.headers.set('X-Array', 'value1')
+    const res = c
+      .json({ test: 'data' })
+      .header('X-Array')
+      .header('X-Array', 'new1')
+      .header('X-Array', 'new2', { append: true })
+    expect(res.toResponse().headers.get('X-Array')).toBe('new1, new2')
   })
 
   it('Should remove existing header when new value is empty array', async () => {
-    c.header('X-Test', 'existing')
-    const res = c.json({ test: 'data' }, 200, {
-      'X-Test': [],
-    })
-    expect(res.headers.get('X-Test')).toBeNull()
+    c.res.headers.set('X-Test', 'existing')
+    const res = c.json({ test: 'data' }).header('X-Test')
+    expect(res.toResponse().headers.get('X-Test')).toBeNull()
   })
 
   it('Should override the default Content-Type even if the header name casing differs', async () => {
-    const res = c.json({ type: 'urn:example:error' }, 400, {
-      'content-type': 'application/problem+json',
-    })
-    expect(res.headers.get('Content-Type')).toBe('application/problem+json')
+    const res = c
+      .json({ type: 'urn:example:error' })
+      .status(400)
+      .header('content-type', 'application/problem+json')
+    expect(res.toResponse().headers.get('Content-Type')).toBe('application/problem+json')
   })
 
   it('Should apply the last value when header names differ only in casing', async () => {
-    const res = c.body('foo', 200, {
-      'X-Custom': 'first',
-      'x-custom': 'second',
-    })
-    expect(res.headers.get('X-Custom')).toBe('second')
+    const res = c.body('foo').header('X-Custom', 'first').header('x-custom', 'second')
+    expect(res.toResponse().headers.get('X-Custom')).toBe('second')
   })
 })
 
-describe('Pass a ResponseInit to respond methods', () => {
+describe('Native response metadata and reply content types', () => {
   const req = new Request('http://localhost/')
   let c: Context
   beforeEach(() => {
@@ -572,16 +552,16 @@ describe('Pass a ResponseInit to respond methods', () => {
       },
       status: 401,
     })
-    const res = c.json(
-      {
+    c.res = originalResponse
+    const res = c
+      .json({
         message: 'Unauthorized',
-      },
-      originalResponse
-    )
+      })
+      .status(401)
     expect(res.toResponse().status).toBe(401)
-    expect(res.headers.get('content-type')).toMatch(/^application\/json/)
-    expect(res.headers.get('x-custom')).toBe('custom message')
-    expect(await res.json()).toEqual({
+    expect(res.toResponse().headers.get('content-type')).toMatch(/^application\/json/)
+    expect(res.toResponse().headers.get('x-custom')).toBe('custom message')
+    expect(await res.toResponse().json()).toEqual({
       message: 'Unauthorized',
     })
   })
@@ -592,21 +572,21 @@ describe('Pass a ResponseInit to respond methods', () => {
         'content-type': 'text/html',
       },
     })
-    const res = c.body('<h2>Hello</h2>', originalResponse)
+    const res = c.newResponse('<h2>Hello</h2>', originalResponse)
     expect(res.headers.get('content-type')).toMatch(/^text\/html/)
     expect(await res.text()).toBe('<h2>Hello</h2>')
   })
 
   it('c.body() should retain context cookies from context and original response', async () => {
-    setCookie(c, 'context', '1')
-    setCookie(c, 'context', '2')
+    c.res.headers.append('set-cookie', 'context=1; Path=/')
+    c.res.headers.append('set-cookie', 'context=2; Path=/')
 
     const originalResponse = new Response('', {
       headers: {
         'set-cookie': 'response=1; Path=/',
       },
     })
-    const res = c.body('', originalResponse)
+    const res = c.newResponse('', originalResponse)
     const cookies = res.headers.getSetCookie()
     expect(cookies.includes('context=1; Path=/')).toBe(true)
     expect(cookies.includes('context=2; Path=/')).toBe(true)
@@ -615,22 +595,27 @@ describe('Pass a ResponseInit to respond methods', () => {
 
   it('c.text()', async () => {
     const originalResponse = new Response(JSON.stringify({ foo: 'bar' }))
-    const res = c.text('foo', originalResponse)
-    expect(res.headers.get('content-type')).toMatch(/^text\/plain/)
-    expect(await res.text()).toBe('foo')
+    c.res = originalResponse
+    const res = c.text('foo')
+    expect(res.toResponse().headers.get('content-type')).toMatch(/^text\/plain/)
+    expect(await res.toResponse().text()).toBe('foo')
   })
 
   it('c.html()', async () => {
     const originalResponse = new Response('foo')
-    const res = await c.html('<h1>foo</h1>', originalResponse)
-    expect(res.headers.get('content-type')).toMatch(/^text\/html/)
-    expect(await res.text()).toBe('<h1>foo</h1>')
+    c.res = originalResponse
+    const res = c.html('<h1>foo</h1>')
+    expect(res.toResponse().headers.get('content-type')).toMatch(/^text\/html/)
+    expect(await res.toResponse().text()).toBe('<h1>foo</h1>')
   })
 })
 
 declare module './context' {
   interface ContextRenderer {
-    (content: string | Promise<string>, head: { title: string }): Response | Promise<Response>
+    (
+      content: string | Promise<string>,
+      head: { title: string }
+    ): import('./reply').AnyReply | Promise<import('./reply').AnyReply>
   }
 }
 
@@ -642,8 +627,8 @@ describe('c.render', () => {
   })
 
   it('Should return a Response from the default renderer', async () => {
-    c.header('foo', 'bar')
-    const res = await c.render('<h1>content</h1>', { title: 'dummy ' })
+    c.res.headers.set('foo', 'bar')
+    const res = (await c.render('<h1>content</h1>', { title: 'dummy ' })).toResponse()
     expect(res.headers.get('foo')).toBe('bar')
     expect(await res.text()).toBe('<h1>content</h1>')
   })
@@ -652,8 +637,8 @@ describe('c.render', () => {
     c.setRenderer((content, head) => {
       return c.html(`<html><head>${head.title}</head><body>${content}</body></html>`)
     })
-    c.header('foo', 'bar')
-    const res = await c.render('<h1>content</h1>', { title: 'title' })
+    c.res.headers.set('foo', 'bar')
+    const res = (await c.render('<h1>content</h1>', { title: 'title' })).toResponse()
     expect(res.headers.get('foo')).toBe('bar')
     expect(await res.text()).toBe('<html><head>title</head><body><h1>content</h1></body></html>')
   })

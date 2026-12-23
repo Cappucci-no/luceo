@@ -1,5 +1,6 @@
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
+
 import { Luceo } from '../luceo'
 import type { Expect, Equal } from '../utils/types'
 import { hc } from './client'
@@ -289,33 +290,33 @@ describe('parseResponse', async () => {
     .get('/text', (c) => c.text('hi'))
     .get('/json', (c) => c.json({ message: 'hi' }))
     .get('/json-ows', (c) =>
-      c.json({ message: 'hi' }, 200, { 'Content-Type': 'application/json ; charset=utf-8' })
+      c.json({ message: 'hi' }).header('Content-Type', 'application/json ; charset=utf-8')
     )
     .get('/might-error-json', (c) => {
       if (Math.random() > 0.5) {
-        return c.json({ error: 'error' }, 500)
+        return c.json({ error: 'error' }).status(500)
       }
       return c.json({ data: [{ id: 1 }, { id: 2 }] })
     })
     .get('/might-error-mixed-json-text', (c) => {
       if (Math.random() > 0.5) {
-        return c.text('500 Internal Server Error', 500)
+        return c.text('500 Internal Server Error').status(500)
       }
       return c.json({ message: 'Success' })
     })
-    .get('/200-explicit', (c) => c.text('OK', 200))
-    .get('/404', (c) => c.text('404 Not Found', 404))
-    .get('/500', (c) => c.text('500 Internal Server Error', 500))
+    .get('/200-explicit', (c) => c.text('OK'))
+    .get('/404', (c) => c.text('404 Not Found').status(404))
+    .get('/500', (c) => c.text('500 Internal Server Error').status(500))
     .get('/raw', (c) => {
-      c.header('content-type', '')
+      c.res.headers.set('content-type', '')
       return c.body('hello')
     })
     .get('/rawUnknown', (c) => {
-      c.header('content-type', 'x/custom-type')
+      c.res.headers.set('content-type', 'x/custom-type')
       return c.body('hello')
     })
     .get('/rawBuffer', (c) => {
-      c.header('content-type', 'x/custom-type')
+      c.res.headers.set('content-type', 'x/custom-type')
       return c.body(new TextEncoder().encode('luceo'))
     })
 

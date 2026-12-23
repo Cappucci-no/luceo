@@ -4,6 +4,7 @@
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks'
+
 import type { Context } from '../../context'
 import type { Env, MiddlewareHandler } from '../../types'
 
@@ -29,7 +30,7 @@ const asyncLocalStorage = new AsyncLocalStorage<Context>()
  * app.use(contextStorage())
  *
  * app.use(async (c, next) => {
- *   c.set('message', 'Luceo is hot!!')
+ *   c.var.message = 'Luceo is hot!!'
  *   await next()
  * })
  *

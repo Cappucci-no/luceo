@@ -1,4 +1,4 @@
-import { toError } from '../../compose'
+import { isErrorHandlerFailure } from '../../compose'
 import type { Context } from '../../context'
 import type {
   Env,
@@ -15,7 +15,7 @@ import { HANDLER_PARTS } from '../../utils/constants'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyMiddleware = MiddlewareHandler<any, any, any>
 
-// The Env of each middleware, e.g. `Variables` set by `c.set()`
+// The Env of each middleware, e.g. `Variables` set by `c.var`
 export type MiddlewareEnvs<M extends AnyMiddleware[]> = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [K in keyof M]: M[K] extends MiddlewareHandler<infer ME, any, any> ? ME : never
@@ -75,11 +75,10 @@ export const composeHandlers: ComposeHandlers<any, any> = (...handlers: H[]): an
       try {
         res = await handlers[i](c, () => dispatch(i + 1))
       } catch (err) {
-        if (!c.errorHandler) {
+        if (!c.errorHandler || isErrorHandlerFailure(err)) {
           throw err
         }
-        c.error = toError(err)
-        res = await c.errorHandler(c.error, c)
+        res = await c.handleError(err, c.errorHandler)
       }
       if (res) {
         c.res = res

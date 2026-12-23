@@ -1,4 +1,5 @@
 import * as esbuild from 'esbuild'
+
 import { getColorEnabled } from './color'
 
 describe('getColorEnabled() - With colors enabled', () => {

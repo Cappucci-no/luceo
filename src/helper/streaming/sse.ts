@@ -90,10 +90,10 @@ export const streamSSE = (
   // in bun, `c` is destroyed when the request is returned, so hold it until the end of streaming
   contextStash.set(stream.responseReadable, c)
 
-  c.header('Transfer-Encoding', 'chunked')
-  c.header('Content-Type', 'text/event-stream')
-  c.header('Cache-Control', 'no-cache')
-  c.header('Connection', 'keep-alive')
+  c.res.headers.set('Transfer-Encoding', 'chunked')
+  c.res.headers.set('Content-Type', 'text/event-stream')
+  c.res.headers.set('Cache-Control', 'no-cache')
+  c.res.headers.set('Connection', 'keep-alive')
 
   run(stream, cb, onError)
 

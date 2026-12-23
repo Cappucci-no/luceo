@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { expectTypeOf } from 'vitest'
+
 import { hc } from './client'
 import { Context } from './context'
 import { createMiddleware } from './helper/factory'
@@ -22,7 +23,7 @@ import type {
   ToSchema,
   TypedResponse,
 } from './types'
-import type { ContentfulStatusCode, StatusCode } from './utils/http-status'
+import type { StatusCode } from './utils/http-status'
 import type { Equal, Expect } from './utils/types'
 import { validator } from './validator'
 
@@ -39,7 +40,7 @@ describe('Env', () => {
     const app = new Luceo<E>()
     app.use('*', poweredBy())
     app.get('/', (c) => {
-      const foo = c.get('foo')
+      const foo = c.var.foo
       expectTypeOf(foo).toEqualTypeOf<string>()
       const FLAG = c.env.FLAG
       expectTypeOf(FLAG).toEqualTypeOf<boolean>()
@@ -81,7 +82,7 @@ describe('HandlerInterface', () => {
         })
       })
       app.get(middleware, (c) => {
-        const data = c.req.valid('json')
+        const data = c.req.validated.json
         expectTypeOf(data).toEqualTypeOf<Payload>()
         return c.json({
           message: 'Hello!',
@@ -98,7 +99,7 @@ describe('HandlerInterface', () => {
               message: string
             }
             outputFormat: 'json'
-            status: ContentfulStatusCode
+            status: 200
           }
         }
       }
@@ -139,7 +140,7 @@ describe('HandlerInterface', () => {
               message: string
             }
             outputFormat: 'json'
-            status: ContentfulStatusCode
+            status: 200
           }
         }
       }
@@ -167,7 +168,7 @@ describe('HandlerInterface', () => {
             }
             output: 'foo'
             outputFormat: 'text'
-            status: ContentfulStatusCode
+            status: 200
           }
         }
       }
@@ -196,7 +197,7 @@ describe('HandlerInterface', () => {
             }
             output: string
             outputFormat: 'text'
-            status: ContentfulStatusCode
+            status: 200
           }
         }
       }
@@ -221,7 +222,7 @@ describe('HandlerInterface', () => {
             }
             output: string
             outputFormat: 'text'
-            status: ContentfulStatusCode
+            status: 200
           }
         }
       } & {
@@ -256,7 +257,7 @@ describe('HandlerInterface', () => {
             input: {}
             output: 'foo'
             outputFormat: 'text'
-            status: ContentfulStatusCode
+            status: 200
           }
         }
       } & {
@@ -265,7 +266,7 @@ describe('HandlerInterface', () => {
             input: {}
             output: 'bar'
             outputFormat: 'text'
-            status: ContentfulStatusCode
+            status: 200
           }
         }
       } & {
@@ -274,7 +275,7 @@ describe('HandlerInterface', () => {
             input: {}
             output: 'baz'
             outputFormat: 'text'
-            status: ContentfulStatusCode
+            status: 200
           }
         }
       }
@@ -294,7 +295,7 @@ describe('OnHandlerInterface', () => {
       await next()
     }
     const route = app.on('PURGE', '/purge', middleware, (c) => {
-      const data = c.req.valid('form')
+      const data = c.req.validated.form
       expectTypeOf(data).toEqualTypeOf<{ id: number }>()
       return c.json({
         success: true,
@@ -313,7 +314,7 @@ describe('OnHandlerInterface', () => {
             success: true
           }
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -334,7 +335,7 @@ describe('OnHandlerInterface', () => {
             success: true
           }
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
         $post: {
           input: {}
@@ -342,7 +343,7 @@ describe('OnHandlerInterface', () => {
             success: true
           }
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -374,7 +375,7 @@ describe('OnHandlerInterface', () => {
             first: true
           }
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
       '/b': {
@@ -384,7 +385,7 @@ describe('OnHandlerInterface', () => {
             first: true
           }
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     } & {
@@ -395,7 +396,7 @@ describe('OnHandlerInterface', () => {
             second: true
           }
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -547,7 +548,7 @@ describe('Support c.json(undefined)', () => {
           input: {}
           output: never
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -567,7 +568,7 @@ describe('Test types of Handler', () => {
   test('Env', async () => {
     const app = new Luceo<E>()
     const handler: Handler<E> = (c) => {
-      const foo = c.get('foo')
+      const foo = c.var.foo
       expectTypeOf(foo).toEqualTypeOf<number>()
       const id = c.req.param('id')
       expectTypeOf(id).toEqualTypeOf<string | undefined>()
@@ -581,7 +582,7 @@ describe('Test types of Handler', () => {
   test('Env, Path', async () => {
     const app = new Luceo<E>()
     const handler: Handler<E, '/'> = (c) => {
-      const foo = c.get('foo')
+      const foo = c.var.foo
       expectTypeOf(foo).toEqualTypeOf<number>()
       return c.text('Hi')
     }
@@ -599,9 +600,9 @@ describe('Test types of Handler', () => {
   test('Env, Path, Type', async () => {
     const app = new Luceo<E>()
     const handler: Handler<E, '/', { in: { json: User }; out: { json: User } }> = (c) => {
-      const foo = c.get('foo')
+      const foo = c.var.foo
       expectTypeOf(foo).toEqualTypeOf<number>()
-      const { name } = c.req.valid('json')
+      const { name } = c.req.validated.json
       expectTypeOf(name).toEqualTypeOf<string>()
       return c.text('Hi')
     }
@@ -631,7 +632,7 @@ describe('`json()`', () => {
             message: string
           }
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -640,12 +641,9 @@ describe('`json()`', () => {
 
   test('json with specific status code', () => {
     const route = app.get('/hello', (c) => {
-      return c.json(
-        {
-          message: 'Hello!',
-        },
-        200
-      )
+      return c.json({
+        message: 'Hello!',
+      })
     })
     type Actual = ExtractSchema<typeof route>
     type Expected = {
@@ -1073,7 +1071,7 @@ describe('Different types using json()', () => {
                   ng: true
                 }
                 outputFormat: 'json'
-                status: ContentfulStatusCode
+                status: 200
               }
             | {
                 input: {}
@@ -1081,7 +1079,7 @@ describe('Different types using json()', () => {
                   ok: true
                 }
                 outputFormat: 'json'
-                status: ContentfulStatusCode
+                status: 200
               }
             | {
                 input: {}
@@ -1089,7 +1087,7 @@ describe('Different types using json()', () => {
                   default: true
                 }
                 outputFormat: 'json'
-                status: ContentfulStatusCode
+                status: 200
               }
         }
       }
@@ -1100,20 +1098,16 @@ describe('Different types using json()', () => {
       const route = app.get((c) => {
         const flag = false
         if (flag) {
-          return c.json(
-            {
+          return c
+            .json({
               ng: true,
-            },
-            400
-          )
+            })
+            .status(400)
         }
         if (!flag) {
-          return c.json(
-            {
-              ok: true,
-            },
-            200
-          )
+          return c.json({
+            ok: true,
+          })
         }
         return c.json({
           default: true,
@@ -1145,7 +1139,7 @@ describe('Different types using json()', () => {
                   default: true
                 }
                 outputFormat: 'json'
-                status: ContentfulStatusCode
+                status: 200
               }
         }
       }
@@ -1183,7 +1177,7 @@ describe('Different types using json()', () => {
                   ng: true
                 }
                 outputFormat: 'json'
-                status: ContentfulStatusCode
+                status: 200
               }
             | {
                 input: {}
@@ -1191,7 +1185,7 @@ describe('Different types using json()', () => {
                   ok: true
                 }
                 outputFormat: 'json'
-                status: ContentfulStatusCode
+                status: 200
               }
             | {
                 input: {}
@@ -1199,7 +1193,7 @@ describe('Different types using json()', () => {
                   default: true
                 }
                 outputFormat: 'json'
-                status: ContentfulStatusCode
+                status: 200
               }
         }
       }
@@ -1210,20 +1204,16 @@ describe('Different types using json()', () => {
       const route = app.get('/foo', (c) => {
         const flag = false
         if (flag) {
-          return c.json(
-            {
+          return c
+            .json({
               ng: true,
-            },
-            400
-          )
+            })
+            .status(400)
         }
         if (!flag) {
-          return c.json(
-            {
-              ok: true,
-            },
-            200
-          )
+          return c.json({
+            ok: true,
+          })
         }
         return c.json({
           default: true,
@@ -1255,7 +1245,7 @@ describe('Different types using json()', () => {
                   default: true
                 }
                 outputFormat: 'json'
-                status: ContentfulStatusCode
+                status: 200
               }
         }
       }
@@ -1282,7 +1272,7 @@ describe('json() in an async handler', () => {
             ok: true
           }
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -1291,12 +1281,9 @@ describe('json() in an async handler', () => {
 
   test('json with specific status code', () => {
     const route = app.get(async (c) => {
-      return c.json(
-        {
-          ok: true,
-        },
-        200
-      )
+      return c.json({
+        ok: true,
+      })
     })
     type Actual = ExtractSchema<typeof route>
     type Expected = {
@@ -1492,7 +1479,7 @@ describe('c.var with chaining - test only types', () => {
     )
 
     new Luceo().get(mw1, mw2, mw3, mw4, mw5, mw6, mw7, mw8, mw9, (c) => {
-      expectTypeOf(c.req.valid('query')).toMatchTypeOf<{
+      expectTypeOf(c.req.validated.query).toMatchTypeOf<{
         bar1: number
         bar2: number
         bar3: number
@@ -1531,7 +1518,7 @@ describe('c.var with chaining - test only types', () => {
     )
 
     new Luceo().get('/', mw1, mw2, mw3, mw4, mw5, mw6, mw7, mw8, mw9, (c) => {
-      expectTypeOf(c.req.valid('query')).toMatchTypeOf<{
+      expectTypeOf(c.req.validated.query).toMatchTypeOf<{
         bar1: number
         bar2: number
         bar3: number
@@ -1554,104 +1541,104 @@ describe('c.var with chaining - test only types', () => {
 
     new Luceo<Env>()
       .get('/', mw1, (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
-        expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
+        expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
         return c.json(0)
       })
       .get('/', (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
         // @ts-expect-error foo1 is not typed
-        c.get('foo1')
+        c.var.foo1
         // @ts-expect-error foo1 is not typed
         c.var.foo1
         return c.json(0)
       })
     new Luceo<Env>()
       .get('/', mw1, mw2, (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
-        expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo2')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
         return c.json(0)
       })
       .get('/', (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
         // @ts-expect-error foo1 is not typed
-        c.get('foo1')
+        c.var.foo1
         // @ts-expect-error foo1 is not typed
         c.var.foo1
         // @ts-expect-error foo2 is not typed
-        c.get('foo2')
+        c.var.foo2
         // @ts-expect-error foo2 is not typed
         c.var.foo2
         return c.json(0)
       })
     new Luceo<Env>()
       .get('/', mw1, mw2, mw3, (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
-        expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo2')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo3')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
         return c.json(0)
       })
       .get('/', (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
         // @ts-expect-error foo1 is not typed
-        c.get('foo1')
+        c.var.foo1
         // @ts-expect-error foo1 is not typed
         c.var.foo1
         // @ts-expect-error foo2 is not typed
-        c.get('foo2')
+        c.var.foo2
         // @ts-expect-error foo2 is not typed
         c.var.foo2
         // @ts-expect-error foo3 is not typed
-        c.get('foo3')
+        c.var.foo3
         // @ts-expect-error foo3 is not typed
         c.var.foo3
         return c.json(0)
       })
     new Luceo<Env>()
       .get('/', mw1, mw2, mw3, mw4, (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
-        expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo2')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo3')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo4')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
         return c.json(0)
       })
       .get('/', (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
         // @ts-expect-error foo1 is not typed
-        c.get('foo1')
+        c.var.foo1
         // @ts-expect-error foo1 is not typed
         c.var.foo1
         // @ts-expect-error foo2 is not typed
-        c.get('foo2')
+        c.var.foo2
         // @ts-expect-error foo2 is not typed
         c.var.foo2
         // @ts-expect-error foo3 is not typed
-        c.get('foo3')
+        c.var.foo3
         // @ts-expect-error foo3 is not typed
         c.var.foo3
         // @ts-expect-error foo4 is not typed
-        c.get('foo4')
+        c.var.foo4
         // @ts-expect-error foo4 is not typed
         c.var.foo4
         return c.json(0)
@@ -1659,200 +1646,200 @@ describe('c.var with chaining - test only types', () => {
 
     new Luceo<Env>()
       .get('/', mw1, mw2, mw3, mw4, mw5, (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
-        expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo2')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo3')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo4')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo5')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo5).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo5).toEqualTypeOf<string>()
         return c.json(0)
       })
       .get('/', (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
         // @ts-expect-error foo1 is not typed
-        c.get('foo1')
+        c.var.foo1
         // @ts-expect-error foo1 is not typed
         c.var.foo1
         // @ts-expect-error foo2 is not typed
-        c.get('foo2')
+        c.var.foo2
         // @ts-expect-error foo2 is not typed
         c.var.foo2
         // @ts-expect-error foo3 is not typed
-        c.get('foo3')
+        c.var.foo3
         // @ts-expect-error foo3 is not typed
         c.var.foo3
         // @ts-expect-error foo4 is not typed
-        c.get('foo4')
+        c.var.foo4
         // @ts-expect-error foo4 is not typed
         c.var.foo4
         // @ts-expect-error foo5 is not typed
-        c.get('foo5')
+        c.var.foo5
         // @ts-expect-error foo5 is not typed
         c.var.foo5
         return c.json(0)
       })
     new Luceo<Env>()
       .get('/', mw1, mw2, mw3, mw4, mw5, mw6, (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
-        expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo2')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo3')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo4')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo5')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo5).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo6')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo5).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo6).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo6).toEqualTypeOf<string>()
         return c.json(0)
       })
       .get('/', (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
         // @ts-expect-error foo1 is not typed
-        c.get('foo1')
+        c.var.foo1
         // @ts-expect-error foo1 is not typed
         c.var.foo1
         // @ts-expect-error foo2 is not typed
-        c.get('foo2')
+        c.var.foo2
         // @ts-expect-error foo2 is not typed
         c.var.foo2
         // @ts-expect-error foo3 is not typed
-        c.get('foo3')
+        c.var.foo3
         // @ts-expect-error foo3 is not typed
         c.var.foo3
         // @ts-expect-error foo4 is not typed
-        c.get('foo4')
+        c.var.foo4
         // @ts-expect-error foo4 is not typed
         c.var.foo4
         // @ts-expect-error foo5 is not typed
-        c.get('foo5')
+        c.var.foo5
         // @ts-expect-error foo5 is not typed
         c.var.foo5
         // @ts-expect-error foo6 is not typed
-        c.get('foo6')
+        c.var.foo6
         // @ts-expect-error foo6 is not typed
         c.var.foo6
         return c.json(0)
       })
     new Luceo<Env>()
       .get('/', mw1, mw2, mw3, mw4, mw5, mw6, mw7, (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
-        expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo2')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo3')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo4')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo5')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo5).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo6')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo5).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo6).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo7')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo6).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo7).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo7).toEqualTypeOf<string>()
         return c.json(0)
       })
       .get('/', (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
         // @ts-expect-error foo1 is not typed
-        c.get('foo1')
+        c.var.foo1
         // @ts-expect-error foo1 is not typed
         c.var.foo1
         // @ts-expect-error foo2 is not typed
-        c.get('foo2')
+        c.var.foo2
         // @ts-expect-error foo2 is not typed
         c.var.foo2
         // @ts-expect-error foo3 is not typed
-        c.get('foo3')
+        c.var.foo3
         // @ts-expect-error foo3 is not typed
         c.var.foo3
         // @ts-expect-error foo4 is not typed
-        c.get('foo4')
+        c.var.foo4
         // @ts-expect-error foo4 is not typed
         c.var.foo4
         // @ts-expect-error foo5 is not typed
-        c.get('foo5')
+        c.var.foo5
         // @ts-expect-error foo5 is not typed
         c.var.foo5
         // @ts-expect-error foo6 is not typed
-        c.get('foo6')
+        c.var.foo6
         // @ts-expect-error foo6 is not typed
         c.var.foo6
         // @ts-expect-error foo7 is not typed
-        c.get('foo7')
+        c.var.foo7
         // @ts-expect-error foo7 is not typed
         c.var.foo7
         return c.json(0)
       })
     new Luceo<Env>()
       .get('/', mw1, mw2, mw3, mw4, mw5, mw6, mw7, mw8, (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
-        expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo2')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo3')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo4')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo5')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo5).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo6')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo5).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo6).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo7')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo6).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo7).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo8')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo7).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo8).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo8).toEqualTypeOf<string>()
         return c.json(0)
       })
       .get('/', (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
         // @ts-expect-error foo1 is not typed
-        c.get('foo1')
+        c.var.foo1
         // @ts-expect-error foo1 is not typed
         c.var.foo1
         // @ts-expect-error foo2 is not typed
-        c.get('foo2')
+        c.var.foo2
         // @ts-expect-error foo2 is not typed
         c.var.foo2
         // @ts-expect-error foo3 is not typed
-        c.get('foo3')
+        c.var.foo3
         // @ts-expect-error foo3 is not typed
         c.var.foo3
         // @ts-expect-error foo4 is not typed
-        c.get('foo4')
+        c.var.foo4
         // @ts-expect-error foo4 is not typed
         c.var.foo4
         // @ts-expect-error foo5 is not typed
-        c.get('foo5')
+        c.var.foo5
         // @ts-expect-error foo5 is not typed
         c.var.foo5
         // @ts-expect-error foo6 is not typed
-        c.get('foo6')
+        c.var.foo6
         // @ts-expect-error foo6 is not typed
         c.var.foo6
         // @ts-expect-error foo7 is not typed
-        c.get('foo7')
+        c.var.foo7
         // @ts-expect-error foo7 is not typed
         c.var.foo7
         // @ts-expect-error foo8 is not typed
-        c.get('foo8')
+        c.var.foo8
         // @ts-expect-error foo8 is not typed
         c.var.foo8
         return c.json(0)
@@ -1860,65 +1847,65 @@ describe('c.var with chaining - test only types', () => {
 
     new Luceo<Env>()
       .get('/', mw1, mw2, mw3, mw4, mw5, mw6, mw7, mw8, mw9, (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
-        expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo2')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo3')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo4')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo3).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo5')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo4).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo5).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo6')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo5).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo6).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo7')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo6).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo7).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo8')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo7).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo8).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo9')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo8).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo9).toEqualTypeOf<string>()
         expectTypeOf(c.var.foo9).toEqualTypeOf<string>()
         return c.json(0)
       })
       .get('/', (c) => {
-        expectTypeOf(c.get('init')).toEqualTypeOf<number>()
+        expectTypeOf(c.var.init).toEqualTypeOf<number>()
         expectTypeOf(c.var.init).toEqualTypeOf<number>()
         // @ts-expect-error foo1 is not typed
-        c.get('foo1')
+        c.var.foo1
         // @ts-expect-error foo1 is not typed
         c.var.foo1
         // @ts-expect-error foo2 is not typed
-        c.get('foo2')
+        c.var.foo2
         // @ts-expect-error foo2 is not typed
         c.var.foo2
         // @ts-expect-error foo3 is not typed
-        c.get('foo3')
+        c.var.foo3
         // @ts-expect-error foo3 is not typed
         c.var.foo3
         // @ts-expect-error foo4 is not typed
-        c.get('foo4')
+        c.var.foo4
         // @ts-expect-error foo4 is not typed
         c.var.foo4
         // @ts-expect-error foo5 is not typed
-        c.get('foo5')
+        c.var.foo5
         // @ts-expect-error foo5 is not typed
         c.var.foo5
         // @ts-expect-error foo6 is not typed
-        c.get('foo6')
+        c.var.foo6
         // @ts-expect-error foo6 is not typed
         c.var.foo6
         // @ts-expect-error foo7 is not typed
-        c.get('foo7')
+        c.var.foo7
         // @ts-expect-error foo7 is not typed
         c.var.foo7
         // @ts-expect-error foo8 is not typed
-        c.get('foo8')
+        c.var.foo8
         // @ts-expect-error foo8 is not typed
         c.var.foo8
         // @ts-expect-error foo9 is not typed
-        c.get('foo9')
+        c.var.foo9
         // @ts-expect-error foo9 is not typed
         c.var.foo9
         return c.json(0)
@@ -1939,10 +1926,6 @@ declare module './context' {
 describe('ContextVariableMap type tests', () => {
   it('Should not throw type errors with c.var', () => {
     new Luceo().get((c) => {
-      expectTypeOf(c.get('payload')).toEqualTypeOf<string>()
-      return c.json(0)
-    })
-    new Luceo().get((c) => {
       expectTypeOf(c.var.payload).toEqualTypeOf<string>()
       return c.json(0)
     })
@@ -1954,22 +1937,21 @@ describe('ContextVariableMap type tests', () => {
         payload: number
       }
     }>(async (c, next) => {
-      c.set('payload', 123)
+      c.var.payload = 123
       await next()
     })
 
     new Luceo().get(middleware, (c) => {
-      expectTypeOf(c.get('payload')).toEqualTypeOf<number>()
+      expectTypeOf(c.var.payload).toEqualTypeOf<number>()
       return c.json(0)
     })
   })
 
   it('Should use ContextVariableMap when c is Context<any>', () => {
     const c = new Context(new Request('http://localhost'))
-    expectTypeOf(c.get('payload')).toEqualTypeOf<string>()
     expectTypeOf(c.var.payload).toEqualTypeOf<string>()
     // @ts-expect-error the value of payload should be string
-    expectTypeOf(c.set('payload', 123))
+    c.var.payload = 123
   })
 })
 
@@ -1984,7 +1966,7 @@ describe('Env types with chained routes - test only types', () => {
         '/',
         validator('json', (v) => v),
         async (c) => {
-          expectTypeOf(c.get('testVar')).toEqualTypeOf<string>()
+          expectTypeOf(c.var.testVar).toEqualTypeOf<string>()
           return c.json({ success: true })
         }
       )
@@ -1992,7 +1974,7 @@ describe('Env types with chained routes - test only types', () => {
         '/',
         validator('json', (v) => v),
         async (c) => {
-          expectTypeOf(c.get('testVar')).toEqualTypeOf<string>()
+          expectTypeOf(c.var.testVar).toEqualTypeOf<string>()
           return c.json({ success: true })
         }
       )
@@ -2012,7 +1994,7 @@ describe('Env types with validator as first middleware - test only types', () =>
         }
       }),
       async (c) => {
-        const foo = c.req.valid('json') // Error here
+        const foo = c.req.validated.json // Error here
         return c.json(1)
       }
     )
@@ -2032,7 +2014,7 @@ describe('Env types with validator as first middleware - test only types', () =>
         await next()
       }),
       async (c) => {
-        const foo = c.req.valid('json') // Error here also
+        const foo = c.req.validated.json // Error here also
         return c.json(1)
       }
     )
@@ -2040,7 +2022,7 @@ describe('Env types with validator as first middleware - test only types', () =>
 })
 
 // https://github.com/honojs/hono/issues/4773
-describe('c.req.valid() in non-last handler after validator middleware - test only types', () => {
+describe('c.req.validated in non-last handler after validator middleware - test only types', () => {
   it('Should not throw a type error', () => {
     const app = new Luceo()
     app.get(
@@ -2051,12 +2033,12 @@ describe('c.req.valid() in non-last handler after validator middleware - test on
         }
       }),
       async (c, next) => {
-        const { test } = c.req.valid('query')
+        const { test } = c.req.validated.query
         expectTypeOf(test).toEqualTypeOf<string>()
         await next()
       },
       async (c) => {
-        const { test } = c.req.valid('query')
+        const { test } = c.req.validated.query
         expectTypeOf(test).toEqualTypeOf<string>()
         return c.json({ ok: true })
       }
@@ -2075,13 +2057,13 @@ describe('Env types with `use` middleware - test only types', () => {
       .use(mw1)
       .use(mw2)
       .get('/', (c) => {
-        expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
-        expectTypeOf(c.get('foo2')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
+        expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
         return c.json({ success: true })
       })
     app.use(mw1, mw2).get('/', (c) => {
-      expectTypeOf(c.get('foo1')).toEqualTypeOf<string>()
-      expectTypeOf(c.get('foo2')).toEqualTypeOf<string>()
+      expectTypeOf(c.var.foo1).toEqualTypeOf<string>()
+      expectTypeOf(c.var.foo2).toEqualTypeOf<string>()
       return c.json({ success: true })
     })
   })
@@ -2499,11 +2481,11 @@ describe('generic typed variables', () => {
   it('Should set and get variables with correct types', async () => {
     const route = app
       .use('*', async (c, next) => {
-        c.set('ok', okHelper(c))
+        c.var.ok = okHelper(c)
         await next()
       })
       .get('/', (c) => {
-        const ok = c.get('ok')
+        const ok = c.var.ok
         return ok('Hello')
       })
     type Actual = ExtractSchema<typeof route>['/']['$get']['output']
@@ -2515,55 +2497,48 @@ describe('generic typed variables', () => {
 describe('status code', () => {
   const app = new Luceo()
 
-  it('should only allow to return .json() with contentful status codes', async () => {
+  it('infers 200 for json() by default', async () => {
     const route = app.get('/', async (c) => c.json({}))
     type Actual = ExtractSchema<typeof route>['/']['$get']['status']
-    expectTypeOf<Actual>().toEqualTypeOf<ContentfulStatusCode>()
+    expectTypeOf<Actual>().toEqualTypeOf<200>()
   })
 
-  it('should only allow to return .body(null) with all status codes', async () => {
+  it('infers 200 for body(null) by default', async () => {
     const route = app.get('/', async (c) => c.body(null))
     type Actual = ExtractSchema<typeof route>['/']['$get']['status']
-    expectTypeOf<Actual>().toEqualTypeOf<StatusCode>()
+    expectTypeOf<Actual>().toEqualTypeOf<200>()
   })
 
-  it('should only allow to return .text() with contentful status codes', async () => {
+  it('infers 200 for text() by default', async () => {
     const route = app.get('/', async (c) => c.text('whatever'))
     type Actual = ExtractSchema<typeof route>['/']['$get']['status']
-    expectTypeOf<Actual>().toEqualTypeOf<ContentfulStatusCode>()
+    expectTypeOf<Actual>().toEqualTypeOf<200>()
   })
 
   it('should throw type error when .json({}) is used with contentless status codes', async () => {
     // @ts-expect-error 204 is not contentful status code
-    app.get('/', async (c) => c.json({}, 204))
-    app.get('/', async (c) =>
-      c.json(
-        {},
-        // @ts-expect-error 204 is not contentful status code
-        {
-          status: 204,
-        }
-      )
-    )
+    app.get('/', async (c) => c.json({}).status(204))
+    // @ts-expect-error Positional response options have been removed.
+    app.get('/', async (c) => c.json({}, { status: 201 }))
   })
 
   it('should throw type error when .body(content) is used with contentless status codes', async () => {
     // @ts-expect-error 204 is not contentful status code
-    app.get('/', async (c) => c.body('content', 204))
-    // @ts-expect-error 204 is not contentful status code
-    app.get('/', async (c) => c.body('content', { status: 204 }))
+    app.get('/', async (c) => c.body('content').status(204))
+    // @ts-expect-error Positional response options have been removed.
+    app.get('/', async (c) => c.body('content', { status: 201 }))
   })
 
   it('should throw type error when .text(content) is used with contentless status codes', async () => {
     // @ts-expect-error 204 is not contentful status code
-    app.get('/', async (c) => c.text('content', 204))
+    app.get('/', async (c) => c.text('content').status(204))
     // @ts-expect-error 204 is not contentful status code
     app.get('/', async (c) => c.text('content', { status: 204 }))
   })
 
   it('should throw type error when .html(content) is used with contentless status codes', async () => {
     // @ts-expect-error 204 is not contentful status code
-    app.get('/', async (c) => c.html('<h1>title</h1>', 204))
+    app.get('/', async (c) => c.html('<h1>title</h1>').status(204))
     // @ts-expect-error 204 is not contentful status code
     app.get('/', async (c) => c.html('<h1>title</h1>', { status: 204 }))
   })
@@ -2571,14 +2546,14 @@ describe('status code', () => {
   it('.body() not override other responses in luceo client', async () => {
     const router = app.get('/', async (c) => {
       if (c.req.header('Content-Type') === 'application/json') {
-        return c.text('Hello', 200)
+        return c.text('Hello')
       }
 
       if (c.req.header('Content-Type') === 'application/x-www-form-urlencoded') {
-        return c.body('Hello', 201)
+        return c.body('Hello').status(201)
       }
 
-      return c.body(null, 204)
+      return c.body(null).status(204)
     })
 
     type Actual = ExtractSchema<typeof router>['/']['$get']['status']
@@ -2589,9 +2564,9 @@ describe('status code', () => {
 describe('RPC supports Middleware responses', () => {
   describe('Merge responses from multiple handlers, path pattern', () => {
     test('merge responses from 1 middleware', async () => {
-      const middleware = createMiddleware(async (c) => c.json({ '400': true }, 400))
+      const middleware = createMiddleware(async (c) => c.json({ '400': true }).status(400))
 
-      const app = new Luceo().get('/test', middleware, (c) => c.json({ '200': true }, 200))
+      const app = new Luceo().get('/test', middleware, (c) => c.json({ '200': true }))
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
 
@@ -2604,12 +2579,10 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 2 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
 
-      const app = new Luceo().get('/test', middleware1, middleware2, (c) =>
-        c.json({ '200': true }, 200)
-      )
+      const app = new Luceo().get('/test', middleware1, middleware2, (c) => c.json({ '200': true }))
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
 
@@ -2625,12 +2598,12 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 3 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
 
       const app = new Luceo().get('/test', middleware1, middleware2, middleware3, (c) =>
-        c.json({ '200': true }, 200)
+        c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -2650,10 +2623,10 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 4 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
 
       const app = new Luceo().get(
         '/test',
@@ -2661,7 +2634,7 @@ describe('RPC supports Middleware responses', () => {
         middleware2,
         middleware3,
         middleware4,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -2684,11 +2657,11 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 5 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
 
       const app = new Luceo().get(
         '/test',
@@ -2697,7 +2670,7 @@ describe('RPC supports Middleware responses', () => {
         middleware3,
         middleware4,
         middleware5,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -2720,12 +2693,12 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 6 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
-      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }, 201))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
+      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }).status(201))
 
       const app = new Luceo().get(
         '/test',
@@ -2735,7 +2708,7 @@ describe('RPC supports Middleware responses', () => {
         middleware4,
         middleware5,
         middleware6,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -2764,13 +2737,13 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 7 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
-      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }, 201))
-      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }, 202))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
+      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }).status(201))
+      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }).status(202))
 
       const app = new Luceo().get(
         '/test',
@@ -2781,7 +2754,7 @@ describe('RPC supports Middleware responses', () => {
         middleware5,
         middleware6,
         middleware7,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -2813,14 +2786,14 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 8 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
-      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }, 201))
-      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }, 202))
-      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }, 203))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
+      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }).status(201))
+      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }).status(202))
+      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }).status(203))
 
       const app = new Luceo().get(
         '/test',
@@ -2832,7 +2805,7 @@ describe('RPC supports Middleware responses', () => {
         middleware6,
         middleware7,
         middleware8,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -2867,15 +2840,15 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 9 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
-      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }, 201))
-      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }, 202))
-      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }, 203))
-      const middleware9 = createMiddleware(async (c) => c.json({ '301': true }, 301))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
+      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }).status(201))
+      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }).status(202))
+      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }).status(203))
+      const middleware9 = createMiddleware(async (c) => c.json({ '301': true }).status(301))
 
       const app = new Luceo().get(
         '/test',
@@ -2888,7 +2861,7 @@ describe('RPC supports Middleware responses', () => {
         middleware7,
         middleware8,
         middleware9,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -2930,12 +2903,12 @@ describe('RPC supports Middleware responses', () => {
     test('middleware that conditionally returns response should merge types', async () => {
       const middleware = createMiddleware(async (c, next) => {
         if (Math.random() > 0.5) {
-          return c.json({ cause: 'Unauthorized' }, 401)
+          return c.json({ cause: 'Unauthorized' }).status(401)
         }
         await next()
       })
 
-      const app = new Luceo().get('/test', middleware, (c) => c.json({ message: 'Hello' }, 200))
+      const app = new Luceo().get('/test', middleware, (c) => c.json({ message: 'Hello' }))
       const client = hc<typeof app>('http://localhost', {
         fetch: app.request,
       })
@@ -2952,9 +2925,9 @@ describe('RPC supports Middleware responses', () => {
 
   describe('Merge responses from multiple handlers, no path pattern', () => {
     test('merge responses from 1 middleware', async () => {
-      const middleware = createMiddleware(async (c) => c.json({ '400': true }, 400))
+      const middleware = createMiddleware(async (c) => c.json({ '400': true }).status(400))
 
-      const app = new Luceo().get(middleware, (c) => c.json({ '200': true }, 200))
+      const app = new Luceo().get(middleware, (c) => c.json({ '200': true }))
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.index.$get()
 
@@ -2967,10 +2940,10 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 2 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
 
-      const app = new Luceo().get(middleware1, middleware2, (c) => c.json({ '200': true }, 200))
+      const app = new Luceo().get(middleware1, middleware2, (c) => c.json({ '200': true }))
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.index.$get()
 
@@ -2986,12 +2959,12 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 3 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
 
       const app = new Luceo().get(middleware1, middleware2, middleware3, (c) =>
-        c.json({ '200': true }, 200)
+        c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.index.$get()
@@ -3011,13 +2984,13 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 4 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
 
       const app = new Luceo().get(middleware1, middleware2, middleware3, middleware4, (c) =>
-        c.json({ '200': true }, 200)
+        c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.index.$get()
@@ -3040,11 +3013,11 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 5 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
 
       const app = new Luceo().get(
         middleware1,
@@ -3052,7 +3025,7 @@ describe('RPC supports Middleware responses', () => {
         middleware3,
         middleware4,
         middleware5,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.index.$get()
@@ -3075,12 +3048,12 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 6 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
-      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }, 201))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
+      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }).status(201))
 
       const app = new Luceo().get(
         middleware1,
@@ -3089,7 +3062,7 @@ describe('RPC supports Middleware responses', () => {
         middleware4,
         middleware5,
         middleware6,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.index.$get()
@@ -3118,13 +3091,13 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 7 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
-      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }, 201))
-      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }, 202))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
+      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }).status(201))
+      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }).status(202))
 
       const app = new Luceo().get(
         middleware1,
@@ -3134,7 +3107,7 @@ describe('RPC supports Middleware responses', () => {
         middleware5,
         middleware6,
         middleware7,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.index.$get()
@@ -3166,14 +3139,14 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 8 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
-      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }, 201))
-      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }, 202))
-      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }, 203))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
+      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }).status(201))
+      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }).status(202))
+      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }).status(203))
 
       const app = new Luceo().get(
         middleware1,
@@ -3184,7 +3157,7 @@ describe('RPC supports Middleware responses', () => {
         middleware6,
         middleware7,
         middleware8,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.index.$get()
@@ -3219,15 +3192,15 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 9 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
-      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }, 201))
-      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }, 202))
-      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }, 203))
-      const middleware9 = createMiddleware(async (c) => c.json({ '301': true }, 301))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
+      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }).status(201))
+      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }).status(202))
+      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }).status(203))
+      const middleware9 = createMiddleware(async (c) => c.json({ '301': true }).status(301))
 
       const app = new Luceo().get(
         middleware1,
@@ -3239,7 +3212,7 @@ describe('RPC supports Middleware responses', () => {
         middleware7,
         middleware8,
         middleware9,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.index.$get()
@@ -3279,7 +3252,7 @@ describe('RPC supports Middleware responses', () => {
 
   describe('Infers types with multiple middlewares but none returning response', () => {
     const middleware = createMiddleware(async () => {})
-    const handler = (c: Context) => c.json({ ok: true }, 200)
+    const handler = (c: Context) => c.json({ ok: true })
     type Expected = {
       '/': {
         $get: {
@@ -3405,17 +3378,14 @@ describe('RPC supports Middleware responses', () => {
   })
 
   describe('Infers types with multiple middlewares but only some returning response', () => {
-    const handler = (c: Context) => c.json({ ok: true }, 200)
+    const handler = (c: Context) => c.json({ ok: true })
 
     test('infer the correct response type with 2 middleware, only one returning response', () => {
       const middleware1 = async (c: Context) => {
         if (Math.random() > 0.5) {
-          return c.json(
-            {
-              q: true,
-            },
-            200
-          )
+          return c.json({
+            q: true,
+          })
         }
       }
       const middleware2 = async () => {}
@@ -3449,22 +3419,16 @@ describe('RPC supports Middleware responses', () => {
     test('infer the correct response type with 3 middleware, 2 returning response', () => {
       const middleware1 = async (c: Context) => {
         if (Math.random() > 0.5) {
-          return c.json(
-            {
-              q1: true,
-            },
-            200
-          )
+          return c.json({
+            q1: true,
+          })
         }
       }
       const middleware2 = async (c: Context) => {
         if (Math.random() > 0.5) {
-          return c.json(
-            {
-              q2: true,
-            },
-            200
-          )
+          return c.json({
+            q2: true,
+          })
         }
       }
       const middleware3 = async () => {}
@@ -3506,9 +3470,9 @@ describe('RPC supports Middleware responses', () => {
 
   describe('Merge responses from app.on handlers, single method', () => {
     test('merge responses from 1 middleware', async () => {
-      const middleware = createMiddleware(async (c) => c.json({ '400': true }, 400))
+      const middleware = createMiddleware(async (c) => c.json({ '400': true }).status(400))
 
-      const app = new Luceo().on('GET', '/test', middleware, (c) => c.json({ '200': true }, 200))
+      const app = new Luceo().on('GET', '/test', middleware, (c) => c.json({ '200': true }))
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
 
@@ -3521,11 +3485,11 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 2 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
 
       const app = new Luceo().on('GET', '/test', middleware1, middleware2, (c) =>
-        c.json({ '200': true }, 200)
+        c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -3542,11 +3506,11 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 5 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
 
       const app = new Luceo().on(
         'GET',
@@ -3556,7 +3520,7 @@ describe('RPC supports Middleware responses', () => {
         middleware3,
         middleware4,
         middleware5,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -3582,15 +3546,15 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 9 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
-      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }, 201))
-      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }, 202))
-      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }, 203))
-      const middleware9 = createMiddleware(async (c) => c.json({ '301': true }, 301))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
+      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }).status(201))
+      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }).status(202))
+      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }).status(203))
+      const middleware9 = createMiddleware(async (c) => c.json({ '301': true }).status(301))
 
       const app = new Luceo().on(
         'GET',
@@ -3604,7 +3568,7 @@ describe('RPC supports Middleware responses', () => {
         middleware7,
         middleware8,
         middleware9,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -3644,9 +3608,9 @@ describe('RPC supports Middleware responses', () => {
 
   describe('Merge responses from app.on handlers, method[]', () => {
     test('merge responses from 1 middleware', async () => {
-      const middleware = createMiddleware(async (c) => c.json({ '400': true }, 400))
+      const middleware = createMiddleware(async (c) => c.json({ '400': true }).status(400))
 
-      const app = new Luceo().on(['GET'], '/test', middleware, (c) => c.json({ '200': true }, 200))
+      const app = new Luceo().on(['GET'], '/test', middleware, (c) => c.json({ '200': true }))
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
 
@@ -3659,11 +3623,11 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 2 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
 
       const app = new Luceo().on(['GET'], '/test', middleware1, middleware2, (c) =>
-        c.json({ '200': true }, 200)
+        c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -3680,11 +3644,11 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 5 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
 
       const app = new Luceo().on(
         ['GET'],
@@ -3694,7 +3658,7 @@ describe('RPC supports Middleware responses', () => {
         middleware3,
         middleware4,
         middleware5,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -3720,15 +3684,15 @@ describe('RPC supports Middleware responses', () => {
     })
 
     test('merge responses from 9 middlewares', async () => {
-      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }, 400))
-      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }, 401))
-      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }, 403))
-      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }, 404))
-      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }, 300))
-      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }, 201))
-      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }, 202))
-      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }, 203))
-      const middleware9 = createMiddleware(async (c) => c.json({ '301': true }, 301))
+      const middleware1 = createMiddleware(async (c) => c.json({ '400': true }).status(400))
+      const middleware2 = createMiddleware(async (c) => c.json({ '401': true }).status(401))
+      const middleware3 = createMiddleware(async (c) => c.json({ '403': true }).status(403))
+      const middleware4 = createMiddleware(async (c) => c.json({ '404': true }).status(404))
+      const middleware5 = createMiddleware(async (c) => c.json({ '300': true }).status(300))
+      const middleware6 = createMiddleware(async (c) => c.json({ '201': true }).status(201))
+      const middleware7 = createMiddleware(async (c) => c.json({ '202': true }).status(202))
+      const middleware8 = createMiddleware(async (c) => c.json({ '203': true }).status(203))
+      const middleware9 = createMiddleware(async (c) => c.json({ '301': true }).status(301))
 
       const app = new Luceo().on(
         ['GET'],
@@ -3742,7 +3706,7 @@ describe('RPC supports Middleware responses', () => {
         middleware7,
         middleware8,
         middleware9,
-        (c) => c.json({ '200': true }, 200)
+        (c) => c.json({ '200': true })
       )
       const client = hc<typeof app>('http://localhost', { fetch: app.request })
       const res = await client.test.$get()
@@ -3827,7 +3791,7 @@ describe('Handlers returning Promise<void>', () => {
           }
           output: 'after'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -3852,7 +3816,7 @@ describe('Handlers returning Promise<void>', () => {
           input: {}
           output: 'before'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     } & {
@@ -3865,7 +3829,7 @@ describe('Handlers returning Promise<void>', () => {
           }
           output: 'after'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -3890,7 +3854,7 @@ describe('Handlers returning Promise<void>', () => {
           input: {}
           output: 'before'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     } & {
@@ -3903,7 +3867,7 @@ describe('Handlers returning Promise<void>', () => {
           }
           output: 'after'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -3934,7 +3898,7 @@ describe('Handlers returning Promise<void>', () => {
           input: {}
           output: 'before'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     } & {
@@ -3947,7 +3911,7 @@ describe('Handlers returning Promise<void>', () => {
           }
           output: 'after'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -3971,7 +3935,7 @@ describe('Handlers returning Promise<void>', () => {
           input: {}
           output: 'after'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -3993,7 +3957,7 @@ describe('Handlers returning Promise<void>', () => {
           input: {}
           output: 'handler'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     } & {
@@ -4002,7 +3966,7 @@ describe('Handlers returning Promise<void>', () => {
           input: {}
           output: 'after'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -4028,7 +3992,7 @@ describe('Handlers returning Promise<void>', () => {
           input: {}
           output: 'after'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -4052,7 +4016,7 @@ describe('Routes before .use() with explicit paths (#4388)', () => {
           input: {}
           output: 'Hello from /'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -4074,7 +4038,7 @@ describe('Routes before .use() with explicit paths (#4388)', () => {
           input: {}
           output: 'Hello from /'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     } & {
@@ -4087,7 +4051,7 @@ describe('Routes before .use() with explicit paths (#4388)', () => {
           }
           output: 'posted'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -4126,7 +4090,7 @@ describe('Routes before .use() with explicit paths (#4388)', () => {
           input: {}
           output: 'home'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     } & {
@@ -4135,7 +4099,7 @@ describe('Routes before .use() with explicit paths (#4388)', () => {
           input: {}
           output: 'about'
           outputFormat: 'text'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }

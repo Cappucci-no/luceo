@@ -5,7 +5,7 @@ import * as factory from '../factory'
 describe('luceo/handler', () => {
   it('Should define a handler with middleware', async () => {
     const auth = defineMiddleware<{ Variables: { user: string } }>(async (c, next) => {
-      c.set('user', 'u1')
+      c.var.user = 'u1'
       await next()
     })
     const app = new Luceo().get(

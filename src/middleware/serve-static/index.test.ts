@@ -34,7 +34,7 @@ describe('Serve Static Middleware', () => {
     },
     onFound: (path, c) => {
       if (path.endsWith('hello.html')) {
-        c.header('X-Custom', `Found the file at ${path}`)
+        c.res.headers.set('X-Custom', `Found the file at ${path}`)
       }
     },
   })
@@ -70,7 +70,7 @@ describe('Serve Static Middleware', () => {
         '/static/*',
         baseServeStatic({ getContent, isDir, rewriteRequestPath, onFound, onNotFound })
       )
-      app.on(method, '/static/hello.html', (c) => c.text('Handled downstream', 202))
+      app.on(method, '/static/hello.html', (c) => c.text('Handled downstream').status(202))
 
       const res = await app.request('/static/hello.html', { method })
 
@@ -159,7 +159,7 @@ describe('Serve Static Middleware', () => {
 
   it('Should not bypass authentication through a second decode', async () => {
     const app = new Luceo()
-    app.get('/static/admin/*', (c) => c.text('Unauthorized', 401))
+    app.get('/static/admin/*', (c) => c.text('Unauthorized').status(401))
     app.use('/static/*', baseServeStatic({ getContent }))
 
     const protectedRes = await app.request('/static/admin/secret.txt')
@@ -176,7 +176,7 @@ describe('Serve Static Middleware', () => {
     '/static/%%361dmin/secret.txt',
   ])('Should not bypass authentication through a second decode when opted in - %s', async (url) => {
     const app = new Luceo()
-    app.get('/static/admin/*', (c) => c.text('Unauthorized', 401))
+    app.get('/static/admin/*', (c) => c.text('Unauthorized').status(401))
     app.use('/static/*', baseServeStatic({ getContent, allowPercentInPath: true }))
 
     const protectedRes = await app.request('/static/admin/secret.txt')
@@ -475,7 +475,7 @@ describe('Serve Static Middleware', () => {
       const app = new Luceo()
 
       app.use('/admin/*', async (c, next) => {
-        c.header('X-Authorized', 'true')
+        c.res.headers.set('X-Authorized', 'true')
         await next()
       })
 

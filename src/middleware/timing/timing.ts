@@ -86,11 +86,11 @@ export const timing = (config?: TimingOptions): MiddlewareHandler => {
     const headers: string[] = []
     const timers = new Map<string, Timer>()
 
-    if (c.get('metric')) {
+    if (c.var.metric) {
       return await next()
     }
 
-    c.set('metric', { headers, timers })
+    c.var.metric = { headers, timers }
 
     if (options.total) {
       startTime(c, 'total', options.totalDescription)
@@ -156,7 +156,7 @@ export const setMetric: SetMetric = (
   description?: string,
   precision?: number
 ) => {
-  const metrics = c.get('metric')
+  const metrics = c.var.metric
   if (!metrics) {
     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
     return
@@ -190,7 +190,7 @@ export const setMetric: SetMetric = (
  * ```
  */
 export const startTime = (c: Context, name: string, description?: string) => {
-  const metrics = c.get('metric')
+  const metrics = c.var.metric
   if (!metrics) {
     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
     return
@@ -211,7 +211,7 @@ export const startTime = (c: Context, name: string, description?: string) => {
  * ```
  */
 export const endTime = (c: Context, name: string, precision?: number) => {
-  const metrics = c.get('metric')
+  const metrics = c.var.metric
   if (!metrics) {
     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
     return

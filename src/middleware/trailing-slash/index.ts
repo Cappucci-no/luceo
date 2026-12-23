@@ -52,7 +52,7 @@ export const trimTrailingSlash = (options?: TrimTrailingSlashOptions): Middlewar
         const url = new URL(c.req.url)
         url.pathname = url.pathname.substring(0, url.pathname.length - 1)
 
-        return c.redirect(url.toString(), 301)
+        return c.redirect(url.toString()).status(301)
       }
     }
 
@@ -68,7 +68,7 @@ export const trimTrailingSlash = (options?: TrimTrailingSlashOptions): Middlewar
       const url = new URL(c.req.url)
       url.pathname = url.pathname.substring(0, url.pathname.length - 1)
 
-      c.res = c.redirect(url.toString(), 301)
+      c.res = c.redirect(url.toString()).status(301)
     }
   }
 }
@@ -136,7 +136,7 @@ export const appendTrailingSlash = (options?: AppendTrailingSlashOptions): Middl
         const url = new URL(c.req.url)
         url.pathname += '/'
 
-        return c.redirect(url.toString(), 301)
+        return c.redirect(url.toString()).status(301)
       }
     }
 
@@ -152,7 +152,7 @@ export const appendTrailingSlash = (options?: AppendTrailingSlashOptions): Middl
       const url = new URL(c.req.url)
       url.pathname += '/'
 
-      c.res = c.redirect(url.toString(), 301)
+      c.res = c.redirect(url.toString()).status(301)
     }
   }
 }

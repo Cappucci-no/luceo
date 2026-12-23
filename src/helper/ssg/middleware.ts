@@ -47,7 +47,7 @@ export const isSSGContext = (c: Context): boolean => !!c.env?.[SSG_CONTEXT]
 export const disableSSG = (): MiddlewareHandler =>
   async function disableSSG(c, next) {
     if (isSSGContext(c)) {
-      c.header(X_LUCEO_DISABLE_SSG_HEADER_KEY, 'true')
+      c.res.headers.set(X_LUCEO_DISABLE_SSG_HEADER_KEY, 'true')
       return c.notFound()
     }
     await next()

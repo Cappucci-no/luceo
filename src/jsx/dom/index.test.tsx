@@ -1,5 +1,6 @@
 /** @jsxImportSource ../ */
 import { JSDOM } from 'jsdom'
+
 import DefaultExport, {
   cloneElement,
   cloneElement as cloneElementForDom,

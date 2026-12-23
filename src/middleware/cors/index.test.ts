@@ -280,7 +280,7 @@ describe('CORS by Middleware', () => {
   it('Append "Origin" to Vary header on OPTIONS preflight, if response has some Vary header', async () => {
     const testApp = new Luceo()
     testApp.use('/api/*', async (c, next) => {
-      c.header('Vary', 'Accept-Encoding', { append: true })
+      c.res.headers.append('Vary', 'Accept-Encoding')
       await next()
     })
     testApp.use(

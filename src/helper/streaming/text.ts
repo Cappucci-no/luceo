@@ -8,8 +8,8 @@ export const streamText = (
   cb: (stream: StreamingApi) => Promise<void>,
   onError?: (e: Error, stream: StreamingApi) => void | Promise<void>
 ): Response => {
-  c.header('Content-Type', TEXT_PLAIN)
-  c.header('X-Content-Type-Options', 'nosniff')
-  c.header('Transfer-Encoding', 'chunked')
+  c.res.headers.set('Content-Type', TEXT_PLAIN)
+  c.res.headers.set('X-Content-Type-Options', 'nosniff')
+  c.res.headers.set('Transfer-Encoding', 'chunked')
   return stream(c, cb, onError)
 }

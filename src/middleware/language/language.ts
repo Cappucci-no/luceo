@@ -3,9 +3,9 @@
  * Language module for Luceo.
  */
 import type { Context } from '../../context'
-import { setCookie, getCookie } from '../../helper/cookie'
 import type { MiddlewareHandler } from '../../types'
 import { parseAccept } from '../../utils/accept'
+import { generateCookie } from '../../utils/cookie'
 
 export type DetectorType = 'path' | 'querystring' | 'cookie' | 'header'
 export type CacheType = 'cookie'
@@ -143,7 +143,7 @@ export const detectFromQuery = (c: Context, options: DetectorOptions): string | 
  * Detects language from cookie
  */
 export const detectFromCookie = (c: Context, options: DetectorOptions): string | undefined => {
-  const cookie = getCookie(c, options.lookupCookie)
+  const cookie = c.req.cookie(options.lookupCookie)
   return normalizeLanguage(cookie, options)
 }
 
@@ -229,7 +229,10 @@ function cacheLanguage(c: Context, language: string, options: DetectorOptions): 
   }
 
   try {
-    setCookie(c, options.lookupCookie, language, options.cookieOptions)
+    c.res.headers.append(
+      'Set-Cookie',
+      generateCookie(options.lookupCookie, language, options.cookieOptions)
+    )
   } catch (error) {
     if (options.debug) {
       console.error('Failed to cache language:', error)
@@ -289,7 +292,7 @@ const detectLanguage = (c: Context, options: DetectorOptions): string => {
  * )
  *
  * app.get('/', (c) => {
- *   const lang = c.get('language')
+ *   const lang = c.var.language
  *   return c.text(`Current language: ${lang}`)
  * })
  * ```
@@ -308,7 +311,7 @@ export const languageDetector = (userOptions: Partial<DetectorOptions>): Middlew
 
   return async function languageDetector(ctx, next) {
     const lang = detectLanguage(ctx, options)
-    ctx.set('language', lang)
+    ctx.var.language = lang
     await next()
   }
 }

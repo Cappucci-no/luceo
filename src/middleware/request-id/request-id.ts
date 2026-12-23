@@ -33,7 +33,7 @@ export type RequestIdOptions = {
  *
  * app.use(requestId())
  * app.get('/', (c) => {
- *   console.log(c.get('requestId')) // Debug
+ *   console.log(c.var.requestId) // Debug
  *   return c.text('Hello World!')
  * })
  * ```
@@ -50,9 +50,9 @@ export const requestId = ({
       reqId = generator(c)
     }
 
-    c.set('requestId', reqId)
+    c.var.requestId = reqId
     if (headerName) {
-      c.header(headerName, reqId)
+      c.res.headers.set(headerName, reqId)
     }
     await next()
   }

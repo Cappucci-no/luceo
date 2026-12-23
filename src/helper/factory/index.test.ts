@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { expectTypeOf } from 'vitest'
+
 import { hc } from '../../client'
 import type { ClientRequest } from '../../client/types'
 import { Luceo } from '../../index'
 import type { Env, ExtractSchema, H, MiddlewareHandler, ToSchema, TypedResponse } from '../../types'
-import type { ContentfulStatusCode } from '../../utils/http-status'
 import type { Equal, Expect } from '../../utils/types'
 import { validator } from '../../validator'
 import { createFactory, createMiddleware } from './index'
@@ -16,9 +16,9 @@ describe('createMiddleware', () => {
   const mw = (message: string) =>
     createMiddleware<Env>(async (c, next) => {
       expectTypeOf(c.var.foo).toEqualTypeOf<string>()
-      c.set('foo', 'bar')
+      c.var.foo = 'bar'
       await next()
-      c.header('X-Message', message)
+      c.res.headers.set('X-Message', message)
     })
 
   const route = app.get('/message', mw('Hello Middleware'), (c) => {
@@ -58,7 +58,7 @@ describe('createMiddleware', () => {
         await next()
       }),
       async (c) => {
-        const v = c.get('MY_VAR')
+        const v = c.var.MY_VAR
         expectTypeOf(v).toEqualTypeOf<string>()
       }
     )
@@ -77,7 +77,7 @@ describe('createHandler', () => {
   const mw = (message: string) =>
     createMiddleware(async (c, next) => {
       await next()
-      c.header('x-message', message)
+      c.res.headers.set('x-message', message)
     })
 
   describe('Basic', () => {
@@ -118,7 +118,7 @@ describe('createHandler', () => {
               input: {}
               output: 'A'
               outputFormat: 'text'
-              status: ContentfulStatusCode
+              status: 200
             }
           }
         >
@@ -140,7 +140,7 @@ describe('createHandler', () => {
       }),
       (c) => {
         const foo = c.var.foo
-        const { page } = c.req.valid('query')
+        const { page } = c.req.validated.query
         return c.json({ page, foo })
       }
     )
@@ -198,9 +198,9 @@ describe('createHandler', () => {
       }),
       (c) => {
         const foo = c.var.foo
-        const { auth } = c.req.valid('header')
-        const { page } = c.req.valid('query')
-        const { id } = c.req.valid('json')
+        const { auth } = c.req.validated.header
+        const { page } = c.req.validated.query
+        const { id } = c.req.validated.json
         return c.json({ auth, page, foo, id })
       }
     )
@@ -325,15 +325,15 @@ describe('createHandler', () => {
         expectTypeOf(c.var.foo9).toEqualTypeOf<string>()
 
         return c.json({
-          foo1: c.get('foo1'),
-          foo2: c.get('foo2'),
-          foo3: c.get('foo3'),
-          foo4: c.get('foo4'),
-          foo5: c.get('foo5'),
-          foo6: c.get('foo6'),
-          foo7: c.get('foo7'),
-          foo8: c.get('foo8'),
-          foo9: c.get('foo9'),
+          foo1: c.var.foo1,
+          foo2: c.var.foo2,
+          foo3: c.var.foo3,
+          foo4: c.var.foo4,
+          foo5: c.var.foo5,
+          foo6: c.var.foo6,
+          foo7: c.var.foo7,
+          foo8: c.var.foo8,
+          foo9: c.var.foo9,
         })
       })
     })
@@ -381,7 +381,7 @@ describe('createFactory', () => {
     const factory = createFactory<Env>({
       initApp: (app) => {
         app.use((c, next) => {
-          c.set('foo', 'bar')
+          c.var.foo = 'bar'
           return next()
         })
       },

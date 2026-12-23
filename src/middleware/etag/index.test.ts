@@ -222,13 +222,13 @@ describe('Etag Middleware', () => {
     const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/ghi', (c) =>
-      c.text('Luceo is great', 200, {
-        'cache-control': 'public, max-age=120',
-        date: 'Mon, Feb 27 2023 12:08:36 GMT',
-        expires: 'Mon, Feb 27 2023 12:10:36 GMT',
-        server: 'Upstream 1.2',
-        vary: 'Accept-Language',
-      })
+      c
+        .text('Luceo is great')
+        .header('cache-control', 'public, max-age=120')
+        .header('date', 'Mon, Feb 27 2023 12:08:36 GMT')
+        .header('expires', 'Mon, Feb 27 2023 12:10:36 GMT')
+        .header('server', 'Upstream 1.2')
+        .header('vary', 'Accept-Language')
     )
 
     // unconditional GET
@@ -335,8 +335,8 @@ describe('Etag Middleware', () => {
   it('Should not return 304 on unsafe methods or error responses', async () => {
     const app = new Luceo()
     app.use('/etag/*', etag())
-    app.put('/etag/put', (c) => c.text('created', 201, { ETag: '"etag-123"' }))
-    app.get('/etag/not-found', (c) => c.text('not found', 404, { ETag: '"etag-123"' }))
+    app.put('/etag/put', (c) => c.text('created').status(201).header('ETag', '"etag-123"'))
+    app.get('/etag/not-found', (c) => c.text('not found').status(404).header('ETag', '"etag-123"'))
 
     // Unsafe methods:
     let res = await app.request('http://localhost/etag/put', {
@@ -388,7 +388,7 @@ describe('Etag Middleware', () => {
     const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/predefined', (c) =>
-      c.text('This response has an ETag', 200, { ETag: '"f-0194-d"' })
+      c.text('This response has an ETag').header('ETag', '"f-0194-d"')
     )
 
     const res = await app.request('http://localhost/etag/predefined')
@@ -406,12 +406,12 @@ describe('Etag Middleware', () => {
       })
     )
     app.get('/etag', (c) => {
-      return c.text('Luceo is hot', 200, {
-        'cache-control': cacheControl,
-        'x-message-retain': message,
-        'X-Message-Retain-Upper': message,
-        'x-message': message,
-      })
+      return c
+        .text('Luceo is hot')
+        .header('cache-control', cacheControl)
+        .header('x-message-retain', message)
+        .header('X-Message-Retain-Upper', message)
+        .header('x-message', message)
     })
     const res = await app.request('/etag', {
       headers: {
@@ -485,7 +485,7 @@ describe('Etag Middleware', () => {
           cancelled = true
         },
       })
-      return c.body(stream, 200, { ETag: '"stream-v1"' })
+      return c.body(stream).header('ETag', '"stream-v1"')
     })
 
     const res = await app.request('http://localhost/etag/stream', {
@@ -499,11 +499,11 @@ describe('Etag Middleware', () => {
     const app = new Luceo()
     app.use('/etag/*', etag())
     app.get('/etag/multi-headers', (c) => {
-      c.header('X-Custom-1', 'val1')
-      c.header('X-Custom-2', 'val2')
-      c.header('X-Custom-3', 'val3')
-      c.header('X-Custom-4', 'val4')
-      c.header('Cache-Control', 'max-age=3600')
+      c.res.headers.set('X-Custom-1', 'val1')
+      c.res.headers.set('X-Custom-2', 'val2')
+      c.res.headers.set('X-Custom-3', 'val3')
+      c.res.headers.set('X-Custom-4', 'val4')
+      c.res.headers.set('Cache-Control', 'max-age=3600')
       return c.text('Luceo is hot')
     })
     const res1 = await app.request('http://localhost/etag/multi-headers')
@@ -534,7 +534,7 @@ describe('ETag values containing commas', () => {
   ])('matches %s against %s', async (tag, ifNoneMatch) => {
     const app = new Luceo()
     app.use(etag())
-    app.get('/', (c) => c.text('cached content', 200, { ETag: tag }))
+    app.get('/', (c) => c.text('cached content').header('ETag', tag))
     const res = await app.request('/', { headers: { 'If-None-Match': ifNoneMatch } })
     expect(res.status).toBe(304)
     expect(await res.text()).toBe('')
@@ -544,7 +544,7 @@ describe('ETag values containing commas', () => {
   it('does not match a portion of a quoted tag', async () => {
     const app = new Luceo()
     app.use(etag())
-    app.get('/', (c) => c.text('cached content', 200, { ETag: '"revision"' }))
+    app.get('/', (c) => c.text('cached content').header('ETag', '"revision"'))
     const res = await app.request('/', {
       headers: { 'If-None-Match': '"revision,1", "other"' },
     })

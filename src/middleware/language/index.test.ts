@@ -8,7 +8,7 @@ describe('languageDetector', () => {
 
     app.use('/*', languageDetector(options))
 
-    app.get('/*', (c) => c.text(c.get('language')))
+    app.get('/*', (c) => c.text(c.var.language))
 
     return app
   }
@@ -314,7 +314,7 @@ describe('languageDetector', () => {
         })
       )
 
-      app.get('/home', (c) => c.text(c.get('language')))
+      app.get('/home', (c) => c.text(c.var.language))
 
       const res = await app.request('/fr/home')
       expect(await res.text()).toBe('fr')

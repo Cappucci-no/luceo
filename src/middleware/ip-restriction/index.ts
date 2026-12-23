@@ -208,7 +208,7 @@ export interface IPRestrictionRules {
  *   ipRestriction(
  *     getConnInfo,
  *     { allowList: ['203.0.113.0/24'] },
- *     (remote, c) => c.text(`Access denied for ${remote.addr}`, 403)
+ *     (remote, c) => c.text(`Access denied for ${remote.addr}`).status(403)
  *   )
  * )
  *
@@ -230,9 +230,7 @@ export const ipRestriction = (
 
   const blockError = (c: Context): HTTPException =>
     new HTTPException(403, {
-      res: c.text('Forbidden', {
-        status: 403,
-      }),
+      res: c.text('Forbidden').status(403),
     })
 
   return async function ipRestriction(c, next) {

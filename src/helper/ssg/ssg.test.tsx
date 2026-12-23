@@ -3,6 +3,7 @@
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+
 import { Luceo } from '../../luceo'
 import { poweredBy } from '../../middleware/powered-by'
 import {
@@ -309,9 +310,7 @@ describe('toSSG function', () => {
 
   it('Should correctly generate files with the expected paths', async () => {
     app.get('/data', (c) =>
-      c.text(JSON.stringify({ title: 'luceo' }), 200, {
-        'Content-Type': 'text/x-foo',
-      })
+      c.text(JSON.stringify({ title: 'luceo' })).header('Content-Type', 'text/x-foo')
     )
     await toSSG(app, fsMock, {
       dir: './static',
@@ -470,7 +469,7 @@ describe('fetchRoutesContent function', () => {
     app = new Luceo()
     app.get('/text', (c) => c.text('Text Response'))
     app.get('/text-utf8', (c) => {
-      return c.text('Text Response', 200, { 'Content-Type': 'text/plain;charset=UTF-8' })
+      return c.text('Text Response').header('Content-Type', 'text/plain;charset=UTF-8')
     })
     app.get('/html', (c) => c.html('<p>HTML Response</p>'))
     app.get('/json', (c) => c.json({ message: 'JSON Response' }))
@@ -929,7 +928,7 @@ describe('disableSSG/onlySSG middlewares', () => {
   app.get('/', (c) => c.html(<h1>Hello</h1>))
   app.get('/api', disableSSG(), (c) => c.text('an-api'))
   app.get('/disable-by-response', (c) =>
-    c.text('', 404, { [X_LUCEO_DISABLE_SSG_HEADER_KEY]: 'true' })
+    c.text('').status(404).header(X_LUCEO_DISABLE_SSG_HEADER_KEY, 'true')
   )
   app.get('/static-page', onlySSG(), (c) => c.html(<h1>Welcome to my site</h1>))
 
@@ -1161,10 +1160,10 @@ describe('SSG Plugin System', () => {
     app.get('/', (c) => c.html('<h1>Home</h1>'))
     app.get('/about', (c) => c.html('<h1>About</h1>'))
     app.get('/blog', (c) => c.html('<h1>Blog</h1>'))
-    app.get('/created', (c) => c.text('201 Created', 201))
+    app.get('/created', (c) => c.text('201 Created').status(201))
     app.get('/redirect', (c) => c.redirect('/'))
     app.get('/notfound', (c) => c.notFound())
-    app.get('/error', (c) => c.text('500 Error', 500))
+    app.get('/error', (c) => c.text('500 Error').status(500))
 
     fsMock = {
       writeFile: vi.fn(() => Promise.resolve()),

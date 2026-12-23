@@ -1,4 +1,5 @@
 import { expectTypeOf } from 'vitest'
+
 import { hc } from '../../client'
 import type { InferResponseType } from '../../client'
 import { Context } from '../../context'
@@ -11,14 +12,14 @@ describe('composeHandlers', () => {
   const order: string[] = []
   const auth = defineMiddleware<{ Variables: { user: string } }>(async (c, next) => {
     order.push('auth:before')
-    c.set('user', 'u1')
+    c.var.user = 'u1'
     await next()
     order.push(`auth:after:${c.res.status}`)
-    c.header('X-After', 'yes')
+    c.res.headers.set('X-After', 'yes')
   })
   const count = defineMiddleware<{ Variables: { count: number } }>(async (c, next) => {
     order.push('count')
-    c.set('count', 1)
+    c.var.count = 1
     await next()
   })
   beforeEach(() => {
@@ -57,7 +58,7 @@ describe('composeHandlers', () => {
         throw new Error('boom')
       })
     )
-    app.onError((_e, c) => c.text('handled', 500))
+    app.onError((_e, c) => c.text('handled').status(500))
     const res = await app.request('/')
     expect(await res.text()).toBe('handled')
     expect(res.headers.get('X-After')).toBe('yes')
@@ -102,7 +103,7 @@ describe('composeHandlers', () => {
 
     it('Should run the code after next() when the handler throws', async () => {
       const app = new Luceo().get('/', (c, next) => boom(c as never, next))
-      app.onError((e, c) => c.text(`root: ${e.message}`, 500))
+      app.onError((e, c) => c.text(`root: ${e.message}`).status(500))
       const res = await app.request('/')
       expect(res.status).toBe(500)
       expect(await res.text()).toBe('root: boom')
@@ -118,9 +119,9 @@ describe('composeHandlers', () => {
 
     it('Should use the error handler of the sub app', async () => {
       const sub = new Luceo().get('/', (c, next) => boom(c as never, next))
-      sub.onError((e, c) => c.text(`sub: ${e.message}`, 500))
+      sub.onError((e, c) => c.text(`sub: ${e.message}`).status(500))
       const app = new Luceo()
-      app.onError((e, c) => c.text(`root: ${e.message}`, 500))
+      app.onError((e, c) => c.text(`root: ${e.message}`).status(500))
       app.route('/sub', sub)
       app.get('/', (c, next) => boom(c as never, next))
 
@@ -134,9 +135,9 @@ describe('composeHandlers', () => {
 
     it('Should use the error handler of the nested sub app', async () => {
       const inner = new Luceo().get('/', (c, next) => boom(c as never, next))
-      inner.onError((e, c) => c.text(`inner: ${e.message}`, 500))
+      inner.onError((e, c) => c.text(`inner: ${e.message}`).status(500))
       const sub = new Luceo()
-      sub.onError((e, c) => c.text(`sub: ${e.message}`, 500))
+      sub.onError((e, c) => c.text(`sub: ${e.message}`).status(500))
       sub.route('/inner', inner)
       const app = new Luceo().route('/sub', sub)
 
@@ -148,9 +149,9 @@ describe('composeHandlers', () => {
       const sub = new Luceo().use(async (_c, next) => {
         await next()
       })
-      sub.onError((e, c) => c.text(`sub: ${e.message}`, 500))
+      sub.onError((e, c) => c.text(`sub: ${e.message}`).status(500))
       const app = new Luceo()
-      app.onError((e, c) => c.text(`root: ${e.message}`, 500))
+      app.onError((e, c) => c.text(`root: ${e.message}`).status(500))
       app.route('/', sub)
       app.get('/', (c, next) => boom(c as never, next))
 
@@ -160,14 +161,14 @@ describe('composeHandlers', () => {
 
     it('Should not use the error handler of the sub app that it has left', async () => {
       const inner = new Luceo().get('/', (c) => c.text('inner'))
-      inner.onError((e, c) => c.text(`inner: ${e.message}`, 500))
+      inner.onError((e, c) => c.text(`inner: ${e.message}`).status(500))
       const sub = new Luceo().use(async (c, next) => {
         await next()
         return boom(c as never, next)
       })
-      sub.onError((e, c) => c.text(`sub: ${e.message}`, 500))
+      sub.onError((e, c) => c.text(`sub: ${e.message}`).status(500))
       const app = new Luceo()
-      app.onError((e, c) => c.text(`root: ${e.message}`, 500))
+      app.onError((e, c) => c.text(`root: ${e.message}`).status(500))
       app.route('/', sub)
       app.route('/', inner)
 
@@ -179,7 +180,7 @@ describe('composeHandlers', () => {
   it('Should keep the types for the client', () => {
     const query = validator('query', () => ({ page: '1' }))
     const handler = composeHandlers(auth, query, (c) =>
-      c.json({ page: c.req.valid('query').page, user: c.var.user })
+      c.json({ page: c.req.validated.query.page, user: c.var.user })
     )
     const app = new Luceo().get('/posts', handler)
     const client = hc<typeof app>('http://localhost')

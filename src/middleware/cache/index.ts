@@ -235,23 +235,23 @@ export const cache = (options: {
         let [name, value] = directive.trim().split('=', 2)
         name = name.toLowerCase()
         if (!existingDirectives.includes(name)) {
-          c.header('Cache-Control', `${name}${value ? `=${value}` : ''}`, { append: true })
+          c.res.headers.append('Cache-Control', `${name}${value ? `=${value}` : ''}`)
         }
       }
     }
 
     if (varyDirectives) {
       if (responseVary.length === 0) {
-        c.header('Vary', Array.from(varyDirectives).join(', '))
+        c.res.headers.set('Vary', Array.from(varyDirectives).join(', '))
       } else {
         const merged = new Set(varyDirectives)
         for (const directive of responseVary) {
           merged.add(directive)
         }
         if (merged.has('*')) {
-          c.header('Vary', '*')
+          c.res.headers.set('Vary', '*')
         } else {
-          c.header('Vary', Array.from(merged).join(', '))
+          c.res.headers.set('Vary', Array.from(merged).join(', '))
         }
       }
     }

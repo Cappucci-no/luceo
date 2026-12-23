@@ -355,7 +355,7 @@ describe('Method Override Middleware', () => {
       const app = new Luceo()
       app.use('/posts', methodOverride({ app, ...options }))
       app.on(['GET', 'OPTIONS', 'DELETE'], '/posts', (c) => {
-        c.header('X-Handled-Method', c.req.method)
+        c.res.headers.set('X-Handled-Method', c.req.method)
         return c.text('ok')
       })
       return app

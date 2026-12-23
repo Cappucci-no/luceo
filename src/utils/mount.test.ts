@@ -26,7 +26,7 @@ describe.each([
     child.get('/admin/secret', (c) => c.text('SECRET'))
     child.get('*', (c) => c.text(c.req.path))
     const app = new Luceo()
-    app.all('/mount/admin/*', (c) => c.text('Unauthorized', 401))
+    app.all('/mount/admin/*', (c) => c.text('Unauthorized').status(401))
     register(app, '/mount', child.fetch)
 
     const direct = await app.request('/mount/admin/secret')
@@ -45,7 +45,7 @@ describe.each([
     ['/public/foo%252Fbar', '/public/foo%252Fbar'],
   ])('Should forward %s when getPath adds a prefix', async (input, expected) => {
     const app = new Luceo({ getPath: (req) => '/example.com' + getPath(req) })
-    app.all('/example.com/admin/*', (c) => c.text('Unauthorized', 401))
+    app.all('/example.com/admin/*', (c) => c.text('Unauthorized').status(401))
     register(app, '/example.com', (req) => new Response(getPath(req)))
 
     const res = await app.request(input)
@@ -60,7 +60,7 @@ describe.each([
         getPath: (req) => '/' + req.headers.get('host') + getPath(req),
       })
       const child = vi.fn(() => new Response('Unexpected forwarding'))
-      app.all('/example.com/admin/*', (c) => c.text('Unauthorized', 401))
+      app.all('/example.com/admin/*', (c) => c.text('Unauthorized').status(401))
       register(app, '/example.com', child)
 
       const res = await app.request(input, { headers: { host: 'example.com' } })
@@ -73,7 +73,7 @@ describe.each([
     const app = new Luceo({
       getPath: (req) => '/example.com' + getPath(req).replace('/skip/admin', ''),
     })
-    app.all('/example.com/admin/*', (c) => c.text('Unauthorized', 401))
+    app.all('/example.com/admin/*', (c) => c.text('Unauthorized').status(401))
     register(app, '/example.com', (req) => new Response(getPath(req)))
 
     const res = await app.request('/public/skip/admin/secret')
@@ -99,7 +99,7 @@ describe.each([
     child.get('/admin/secret', (c) => c.text('SECRET'))
     child.get('*', (c) => c.text(c.req.path))
     const app = new Luceo()
-    app.all('/mount/admin/secret', (c) => c.text('Unauthorized', 401))
+    app.all('/mount/admin/secret', (c) => c.text('Unauthorized').status(401))
     register(app, '/mount', child.fetch)
 
     expect((await app.request('/mount/admin/secret')).status).toBe(401)
@@ -146,7 +146,7 @@ describe.each([
     const app = new Luceo()
     const child = new Luceo()
     const secret = vi.fn((c) => c.text('SECRET'))
-    app.all('/mount/%FF%5Cx', (c) => c.text('Unauthorized', 401))
+    app.all('/mount/%FF%5Cx', (c) => c.text('Unauthorized').status(401))
     child.get('/%FF%5Cx', secret)
     register(app, '/mount', child.fetch)
 
@@ -200,7 +200,7 @@ describe.each([
     const app = new Luceo({ strict: false })
     const child = new Luceo({ strict: false })
     const secret = vi.fn((c) => c.text('SECRET'))
-    app.all('/mount/admin', (c) => c.text('Unauthorized', 401))
+    app.all('/mount/admin', (c) => c.text('Unauthorized').status(401))
     child.get('/admin', secret)
     register(app, '/mount', child.fetch)
 
@@ -243,7 +243,7 @@ describe.each([
   ])('Should reject %s when the request URL is not normalized', async (input) => {
     const app = new Luceo()
     const child = vi.fn(() => new Response('Unexpected forwarding'))
-    app.all('/mount/admin/*', (c) => c.text('Unauthorized', 401))
+    app.all('/mount/admin/*', (c) => c.text('Unauthorized').status(401))
     register(app, '/mount', child)
 
     // Some runtimes pass the request target through without normalizing it.
@@ -296,7 +296,7 @@ describe.each([
     const app = new Luceo({ strict: false })
     const child = new Luceo({ strict: false })
     const secret = vi.fn((c) => c.text('SECRET'))
-    app.all('/mount/admin', (c) => c.text('Unauthorized', 401))
+    app.all('/mount/admin', (c) => c.text('Unauthorized').status(401))
     child.get('/admin', secret)
     register(app, '/mount', child.fetch)
 

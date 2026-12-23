@@ -72,7 +72,7 @@ type BasicAuthOptions =
  *     username: 'luceo',
  *     password: 'ahotproject',
  *     onAuthSuccess: (c, username) => {
- *       c.set('user', { name: username, role: 'admin' })
+ *       c.var.user = { name: username, role: 'admin' }
  *       console.log(`User ${username} authenticated`)
  *     },
  *   })

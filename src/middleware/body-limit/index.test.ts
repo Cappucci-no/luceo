@@ -128,7 +128,7 @@ describe('Body Limit Middleware', () => {
         bodyLimit({
           maxSize: 15,
           onError: (c) => {
-            return c.text('no', 413)
+            return c.text('no').status(413)
           },
         }),
         (c) => {

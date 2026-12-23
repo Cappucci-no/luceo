@@ -6,7 +6,7 @@ const simplePostHandler = vi.fn(async (c: Context) => {
   if (c.req.header('content-type') === 'application/json') {
     return c.text((await c.req.json<{ name: string }>())['name'])
   } else {
-    const body = await c.req.parseBody<{ name: string }>()
+    const body = await c.req.form<{ name: string }>()
     return c.text(body['name'])
   }
 })

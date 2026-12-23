@@ -1,19 +1,46 @@
+/**
+ * @module
+ * Deferred HTTP replies and their RPC metadata.
+ */
+
 import type { ResponseFormat, TypedResponse } from './types'
-import type { StatusCode } from './utils/http-status'
+import { generateCookie } from './utils/cookie'
+import type { CookieOptions } from './utils/cookie'
+import type { ContentfulStatusCode, StatusCode } from './utils/http-status'
 
-export type RedirectStatus = 301 | 302 | 303 | 307 | 308
+const REDIRECT_STATUSES = [301, 302, 303, 307, 308] as const
 
-const REDIRECT_STATUSES: ReadonlySet<number> = new Set<number>([301, 302, 303, 307, 308])
+export type RedirectStatus = (typeof REDIRECT_STATUSES)[number]
+export type AnyReply = Reply
 
-type CodeFor<F extends ResponseFormat> = F extends 'redirect' ? RedirectStatus : StatusCode
+const sharedHeaders = new WeakSet<Headers>()
+
+type HeaderOperation = 'set' | 'append' | 'delete'
+
+type ReplyHeaderState = {
+  operations: ReadonlyMap<string, HeaderOperation>
+  inherited: ReadonlySet<string>
+  appended: ReadonlyMap<string, readonly string[]>
+  cookies: readonly string[]
+}
+
+const replyStates = new WeakMap<AnyReply, () => ReplyHeaderState>()
+
+/** @internal Header provenance used when a reply is committed to a context. */
+export const getReplyHeaderState = (reply: AnyReply): ReplyHeaderState => replyStates.get(reply)!()
+
+type CodeFor<T, F extends ResponseFormat> = F extends 'redirect'
+  ? RedirectStatus
+  : [F, T] extends ['body', null]
+    ? StatusCode
+    : F extends 'body' | 'json' | 'html' | 'text'
+      ? ContentfulStatusCode
+      : StatusCode
 
 /**
- * A Reply is an HTTP response declaration that has not been materialized yet.
- *
- * `.status()` returns an independent branch with a refined status code.
- * `.header()` and `.append()` change headers on the current branch. Call
- * `.toResponse()` to materialize the reply as a native Response; Luceo does this
- * at handler, error, not-found, and response-assignment boundaries.
+ * An immutable deferred HTTP response. Status and metadata changes return a
+ * new branch, so a reply can safely be prepared and extended before it is sent.
+ * RPC metadata is erased at runtime.
  */
 export class Reply<
   T = unknown,
@@ -24,172 +51,182 @@ export class Reply<
   declare readonly _status: U
   declare readonly _format: F
 
-  #value: T
-  #code: U
+  readonly #value: T
+  readonly #code: U
   readonly #format: F
   #headers?: Headers
+  #operations = new Map<string, HeaderOperation>()
+  #inheritedHeaders = new Set<string>()
+  #appendedHeaders = new Map<string, string[]>()
+  #ownedCookies: string[] = []
 
-  /** Creates a reply from a response value. */
-  constructor(value: T, code: U, format: F, headers?: HeadersInit) {
-    if (format === 'redirect') {
-      if (!REDIRECT_STATUSES.has(code)) {
-        throw new RangeError(`Invalid redirect status: ${code}`)
-      }
-      if (!new Headers(headers).get('Location')) {
-        throw new TypeError('Redirect replies require a Location header')
-      }
-    }
+  constructor(
+    value: T,
+    code: U,
+    format: F,
+    headers?: HeadersInit,
+    init?: { inherited?: boolean; ownedHeaders?: string[] }
+  ) {
     this.#value = value
     this.#code = code
     this.#format = format
     if (headers !== undefined) {
-      this.#headers = new Headers(headers)
+      if (headers instanceof Headers && sharedHeaders.has(headers)) {
+        this.#headers = headers
+      } else {
+        this.#headers = new Headers(headers)
+      }
+      const owned = new Set((init?.ownedHeaders ?? []).map((name) => name.toLowerCase()))
+      for (const name of this.#headers!.keys()) {
+        if (init?.inherited && !owned.has(name)) {
+          this.#inheritedHeaders.add(name)
+        } else {
+          this.#operations.set(name, 'set')
+        }
+      }
+      if (!init?.inherited) {
+        this.#ownedCookies = this.#headers!.getSetCookie()
+      }
     }
+
+    if (format === 'redirect') {
+      if (!REDIRECT_STATUSES.includes(code as RedirectStatus)) {
+        throw new RangeError(`Invalid redirect status: ${code}`)
+      }
+      if (!this.#headers?.get('Location')) {
+        throw new TypeError('Redirect replies require a Location header')
+      }
+    }
+    replyStates.set(this, () => ({
+      operations: this.#operations,
+      inherited: this.#inheritedHeaders,
+      appended: this.#appendedHeaders,
+      cookies: this.#ownedCookies,
+    }))
   }
 
-  /**
-   * Set, append, or remove a response header on this reply branch.
-   */
-  header(name: string, value?: string, options?: { append?: boolean }): this {
-    const headers = (this.#headers ??= new Headers())
-    if (value === undefined) {
-      headers.delete(name)
-    } else if (options?.append) {
-      headers.append(name, value)
-    } else {
-      headers.set(name, value)
+  #branch<Code extends StatusCode>(code: Code): Reply<T, Code, F> {
+    if (this.#headers) {
+      sharedHeaders.add(this.#headers)
     }
-    return this
-  }
-
-  /**
-   * Append a response header without replacing earlier values.
-   */
-  append(name: string, value: string): this {
-    return this.header(name, value, { append: true })
-  }
-
-  /**
-   * Return a new reply branch with a refined HTTP status code.
-   */
-  status<const Code extends CodeFor<F>>(code: Code): Reply<T, Code, F> {
-    if (this.#format === 'redirect' && !REDIRECT_STATUSES.has(code)) {
-      throw new RangeError(`Invalid redirect status: ${code}`)
-    }
-    return new Reply<T, Code, F>(
-      this.#value,
-      code,
-      this.#format,
-      this.#headers ? new Headers(this.#headers) : undefined
+    const next = new Reply(this.#value, code, this.#format, this.#headers)
+    next.#operations = new Map(this.#operations)
+    next.#inheritedHeaders = new Set(this.#inheritedHeaders)
+    next.#appendedHeaders = new Map(
+      [...this.#appendedHeaders].map(([name, values]) => [name, [...values]])
     )
+    next.#ownedCookies = [...this.#ownedCookies]
+    return next
+  }
+
+  status<Code extends CodeFor<T, F>>(code: Code): Reply<T, Code, F> {
+    return this.#branch(code)
+  }
+
+  #mutableHeaders(): Headers {
+    const headers = this.#headers
+    if (headers && !sharedHeaders.has(headers)) {
+      return headers
+    }
+    const writable = new Headers(headers)
+    this.#headers = writable
+    return writable
   }
 
   /**
-   * Materialize this reply as a fresh native Response.
+   * Return a reply with a header set, appended, or removed. Omit the value
+   * (or pass `undefined`) to remove it. Pass `{ append: true }` to retain
+   * existing values, including separate Set-Cookie fields.
    */
+  header(key: string, value?: string, options?: { append?: boolean }): Reply<T, U, F> {
+    const next = this.#branch(this.#code)
+    next.#applyHeader(key, value, options)
+    return next
+  }
+
+  #applyHeader(key: string, value?: string, options?: { append?: boolean }): void {
+    const name = key.toLowerCase()
+    if (value === undefined) {
+      if (this.#headers?.has(name)) {
+        this.#mutableHeaders().delete(name)
+      }
+      this.#operations.set(name, 'delete')
+      this.#appendedHeaders.delete(name)
+      if (name === 'set-cookie') {
+        this.#ownedCookies = []
+      }
+    } else if (options?.append) {
+      this.#append(name, value)
+    } else {
+      this.#mutableHeaders().set(name, value)
+      this.#operations.set(name, 'set')
+      this.#appendedHeaders.delete(name)
+      if (name === 'set-cookie') {
+        this.#ownedCookies = [value]
+      }
+    }
+  }
+
+  #append(name: string, value: string): void {
+    this.#mutableHeaders().append(name, value)
+    const previous = this.#operations.get(name)
+    if (previous !== 'set') {
+      this.#operations.set(name, 'append')
+      const appended = this.#appendedHeaders.get(name) ?? []
+      appended.push(value)
+      this.#appendedHeaders.set(name, appended)
+    }
+    if (name === 'set-cookie') {
+      this.#ownedCookies.push(value)
+    }
+  }
+
+  /**
+   * Return a reply with a Set-Cookie field appended. Omit the value to expire
+   * the cookie while preserving the options needed to identify it.
+   */
+  cookie(name: string, value: string, options?: CookieOptions): Reply<T, U, F>
+  cookie(name: string, value?: undefined, options?: CookieOptions): Reply<T, U, F>
+  cookie(name: string, value?: string, options?: CookieOptions): Reply<T, U, F> {
+    const next = this.#branch(this.#code)
+    const cookie =
+      value === undefined
+        ? generateCookie(name, '', { ...options, maxAge: 0 })
+        : generateCookie(name, value, options)
+    next.#append('set-cookie', cookie)
+    return next
+  }
+
+  /** Materialize once at the HTTP boundary, after all header changes. */
   toResponse(): Response {
     const headers = this.#headers
-    const format = this.#format as ResponseFormat
-    if (format === 'redirect') {
-      if (!REDIRECT_STATUSES.has(this.#code)) {
-        throw new RangeError(`Invalid redirect status: ${this.#code}`)
-      }
+    let body = this.#value as BodyInit | null
+
+    if (this.#format === 'redirect') {
+      // The chain can remove Location after construction.
       if (!headers?.get('Location')) {
         throw new TypeError('Redirect replies require a Location header')
       }
-      return new Response(null, { status: this.#code, headers })
-    }
-    if (format === 'json') {
-      const body = JSON.stringify(this.#value)
+      body = null
+    } else if (this.#format === 'json') {
+      body = JSON.stringify(this.#value)
       if (body === undefined) {
         throw new TypeError('Value is not JSON serializable')
       }
-      const responseHeaders = new Headers(headers)
-      if (!responseHeaders.has('Content-Type')) {
-        responseHeaders.set('Content-Type', 'application/json')
-      }
-      return new Response(body, { status: this.#code, headers: responseHeaders })
     }
-    if (format === 'html' && !headers?.has('Content-Type')) {
-      const responseHeaders = new Headers(headers)
-      responseHeaders.set('Content-Type', 'text/html; charset=UTF-8')
-      return new Response(this.#value as BodyInit | null, {
-        status: this.#code,
-        headers: responseHeaders,
-      })
+
+    const response = new Response(body, { status: this.#code, headers })
+    if (this.#operations.get('content-type') === 'delete') {
+      response.headers.delete('Content-Type')
+    } else if (
+      (this.#format === 'json' || this.#format === 'html') &&
+      !headers?.has('Content-Type')
+    ) {
+      const type = this.#format === 'json' ? 'application/json' : 'text/html; charset=UTF-8'
+      response.headers.set('Content-Type', type)
     }
-    return new Response(this.#value as BodyInit | null, {
-      status: this.#code,
-      headers,
-    })
-  }
-
-  /**
-   * Native response readers for interoperability. Each read materializes the
-   * reply; use `toResponse()` when you need to consume the body more than once.
-   */
-  get headers(): Headers {
-    return this.toResponse().headers
-  }
-
-  get ok(): boolean {
-    return this.toResponse().ok
-  }
-
-  get statusText(): string {
-    return this.toResponse().statusText
-  }
-
-  get body(): Response['body'] {
-    return this.toResponse().body
-  }
-
-  get bodyUsed(): boolean {
-    return this.toResponse().bodyUsed
-  }
-
-  get redirected(): boolean {
-    return this.toResponse().redirected
-  }
-
-  get type(): ResponseType {
-    return this.toResponse().type
-  }
-
-  get url(): string {
-    return this.toResponse().url
-  }
-
-  json(): Promise<T> {
-    return this.toResponse().json() as Promise<T>
-  }
-
-  text(): Promise<string> {
-    return this.toResponse().text()
-  }
-
-  arrayBuffer(): Promise<ArrayBuffer> {
-    return this.toResponse().arrayBuffer()
-  }
-
-  blob(): Promise<Blob> {
-    return this.toResponse().blob()
-  }
-
-  bytes(): ReturnType<Response['bytes']> {
-    return this.toResponse().bytes()
-  }
-
-  formData(): Promise<FormData> {
-    return this.toResponse().formData()
-  }
-
-  clone(): Response {
-    return this.toResponse().clone()
+    return response
   }
 }
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AnyReply = Reply<any, any, any>
 
 export const isReply = (value: unknown): value is AnyReply => value instanceof Reply

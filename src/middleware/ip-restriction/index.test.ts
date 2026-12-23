@@ -56,9 +56,8 @@ describe('ipRestriction middleware', () => {
       () => new Response('error')
     )(new Context(new Request('http://localhost/')), async () => void 0)
     expect(res).toBeTruthy()
-    if (res) {
-      expect(await res.text()).toBe('error')
-    }
+    expect(res).toBeInstanceOf(Response)
+    expect(await (res as Response).text()).toBe('error')
   })
 
   test.each(['999.999.999.999', '2001:db8::1%eth0', '1234:::5678'])(

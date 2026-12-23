@@ -135,7 +135,8 @@ describe('some', () => {
   })
 
   it('Should return a Response from a middleware that short-circuits', async () => {
-    const shortCircuit: MiddlewareHandler = async (c) => c.json({ error: 'bad request' }, 400)
+    const shortCircuit: MiddlewareHandler = async (c) =>
+      c.json({ error: 'bad request' }).status(400)
     const next = vi.fn(async (_c, n) => {
       await n()
     })
@@ -244,7 +245,7 @@ describe('every', () => {
     const app = new Luceo()
     app.use('*', nextMiddleware)
     const paramMiddleware: MiddlewareHandler = async (c) => {
-      return c.json(c.req.param(), 200)
+      return c.json(c.req.param())
     }
 
     app.use('/:id', every(paramMiddleware))

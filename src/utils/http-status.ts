@@ -45,7 +45,7 @@ export type ServerErrorStatusCode = 500 | 501 | 502 | 503 | 504 | 505 | 506 | 50
  * @example
  * ```ts
  * app.get('/unknown', (c) => {
- *   return c.text("Unknown Error", 520 as UnofficialStatusCode)
+ *   return c.text("Unknown Error").status(520 as UnofficialStatusCode)
  * })
  * ```
  */

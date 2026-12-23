@@ -1,4 +1,5 @@
 import { join as posixJoin } from 'node:path/posix'
+
 import { defaultJoin } from './path'
 
 describe('defaultJoin', () => {

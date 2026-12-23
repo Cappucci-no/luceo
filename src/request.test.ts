@@ -179,7 +179,7 @@ describe('req.addValidatedData() and req.data()', () => {
   test('add data - json', () => {
     const req = new LuceoRequest<'/', { json: typeof payload }>(rawRequest)
     req.addValidatedData('json', payload)
-    const data = req.valid('json')
+    const data = req.validated.json
     expect(data).toEqual(payload)
   })
 
@@ -192,7 +192,7 @@ describe('req.addValidatedData() and req.data()', () => {
         tall: 170,
       },
     })
-    const data = req.valid('json')
+    const data = req.validated.json
     expect(data).toEqual({
       author: {
         tall: 170,
@@ -438,7 +438,7 @@ describe('Body methods with caching', () => {
     })
   })
 
-  describe('req.parseBody()', async () => {
+  describe('req.form()', async () => {
     it('should parse form data', async () => {
       const data = new FormData()
       data.append('foo', 'bar')
@@ -448,7 +448,7 @@ describe('Body methods with caching', () => {
           body: data,
         })
       )
-      expect((await req.parseBody())['foo']).toBe('bar')
+      expect((await req.form())['foo']).toBe('bar')
       expect(async () => await req.text()).not.toThrow()
       expect(async () => await req.arrayBuffer()).not.toThrow()
       expect(async () => await req.bytes()).not.toThrow()
@@ -466,7 +466,7 @@ describe('Body methods with caching', () => {
         })
       )
       await req.formData()
-      const body = await req.parseBody()
+      const body = await req.form()
       expect(body['foo']).toBe('bar')
       expect(body['file']).toBeInstanceOf(File)
     })
@@ -483,37 +483,37 @@ describe('Body methods with caching', () => {
 
       it('text()', async () => {
         const req = createReq()
-        await req.parseBody()
+        await req.form()
         expect(await req.text()).toBe(JSON.stringify({ event: 'push' }))
       })
 
       it('json()', async () => {
         const req = createReq()
-        await req.parseBody()
+        await req.form()
         expect(await req.json()).toEqual({ event: 'push' })
       })
 
       it('arrayBuffer()', async () => {
         const req = createReq()
-        await req.parseBody()
+        await req.form()
         expect(await req.arrayBuffer()).toBeInstanceOf(ArrayBuffer)
       })
 
       it('bytes()', async () => {
         const req = createReq()
-        await req.parseBody()
+        await req.form()
         expect(await req.bytes()).toBeInstanceOf(Uint8Array)
       })
 
       it('blob()', async () => {
         const req = createReq()
-        await req.parseBody()
+        await req.form()
         expect(await req.blob()).toBeInstanceOf(Blob)
       })
 
       it('formData()', async () => {
         const req = createReq()
-        await req.parseBody()
+        await req.form()
         // application/json is not a valid formData content-type, so this should throw
         await expect(req.formData()).rejects.toThrow()
       })
@@ -533,23 +533,23 @@ describe('Body methods with caching', () => {
       })
 
       it('without options', async () => {
-        expectTypeOf((await req.parseBody())['key']).toEqualTypeOf<string | File>()
+        expectTypeOf((await req.form())['key']).toEqualTypeOf<string | File>()
       })
 
       it('{all: true}', async () => {
-        expectTypeOf((await req.parseBody({ all: true }))['key']).toEqualTypeOf<
+        expectTypeOf((await req.form({ all: true }))['key']).toEqualTypeOf<
           string | File | (string | File)[]
         >()
       })
 
       it('{dot: true}', async () => {
-        expectTypeOf((await req.parseBody({ dot: true }))['key']).toEqualTypeOf<
+        expectTypeOf((await req.form({ dot: true }))['key']).toEqualTypeOf<
           string | File | RecursiveRecord<string, string | File>
         >()
       })
 
       it('{all: true, dot: true}', async () => {
-        expectTypeOf((await req.parseBody({ all: true, dot: true }))['key']).toEqualTypeOf<
+        expectTypeOf((await req.form({ all: true, dot: true }))['key']).toEqualTypeOf<
           | string
           | File
           | (string | File)[]
@@ -559,7 +559,7 @@ describe('Body methods with caching', () => {
 
       it('specify return type explicitly', async () => {
         expectTypeOf(
-          await req.parseBody<{ key1: string; key2: string }>({ all: true, dot: true })
+          await req.form<{ key1: string; key2: string }>({ all: true, dot: true })
         ).toEqualTypeOf<{ key1: string; key2: string }>()
       })
     })

@@ -32,7 +32,7 @@ describe('Server-Timing API', () => {
     try {
       await wrapTime(c, name, new Promise((_, r) => setTimeout(r, 30)))
     } catch (e) {
-      return c.text(`error :( ${e}`, 500)
+      return c.text(`error :( ${e}`).status(500)
     }
 
     return c.text('api!')

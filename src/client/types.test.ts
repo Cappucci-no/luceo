@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { expectTypeOf } from 'vitest'
+
 import { hc } from '.'
 import { Luceo } from '..'
 import { defineWebSocketHelper } from '../helper/websocket'

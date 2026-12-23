@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+
 import { cache } from '.'
 import type { ExecutionContext } from '../../context'
 import { Luceo } from '../../luceo'
@@ -124,7 +125,7 @@ describe('Cache Middleware', () => {
   // You don't have to set `wait: true`.
   app.use('/wait/*', cache({ cacheName: 'my-app-v1', wait: true, cacheControl: 'max-age=10' }))
   app.get('/wait/', (c) => {
-    c.header('X-Count', `${count}`)
+    c.res.headers.set('X-Count', `${count}`)
     count++
     return c.text('cached')
   })
@@ -152,13 +153,13 @@ describe('Cache Middleware', () => {
 
   app.use('/wait4/*', cache({ cacheName: 'my-app-v1', wait: true, cacheControl: 'max-age=10' }))
   app.get('/wait4/', (c) => {
-    c.header('Cache-Control', 'private')
+    c.res.headers.set('Cache-Control', 'private')
     return c.text('cached')
   })
 
   app.use('/wait5/*', cache({ cacheName: 'my-app-v1', wait: true, cacheControl: 'max-age=10' }))
   app.get('/wait5/', (c) => {
-    c.header('Cache-Control', 'Max-Age=3600')
+    c.res.headers.set('Cache-Control', 'Max-Age=3600')
     return c.text('cached')
   })
 
@@ -169,7 +170,7 @@ describe('Cache Middleware', () => {
 
   app.use('/vary2/*', cache({ cacheName: 'my-app-v1', wait: true, vary: ['Accept'] }))
   app.get('/vary2/', (c) => {
-    c.header('Vary', 'Accept-Encoding')
+    c.res.headers.set('Vary', 'Accept-Encoding')
     return c.text('cached')
   })
 
@@ -178,7 +179,7 @@ describe('Cache Middleware', () => {
     cache({ cacheName: 'my-app-v1', wait: true, vary: ['Accept', 'Accept-Encoding'] })
   )
   app.get('/vary3/', (c) => {
-    c.header('Vary', 'Accept-Language')
+    c.res.headers.set('Vary', 'Accept-Language')
     return c.text('cached')
   })
 
@@ -187,7 +188,7 @@ describe('Cache Middleware', () => {
     cache({ cacheName: 'my-app-v1', wait: true, vary: ['Accept', 'Accept-Encoding'] })
   )
   app.get('/vary4/', (c) => {
-    c.header('Vary', 'Accept, Accept-Language')
+    c.res.headers.set('Vary', 'Accept, Accept-Language')
     return c.text('cached')
   })
 
@@ -201,13 +202,13 @@ describe('Cache Middleware', () => {
     cache({ cacheName: 'my-app-v1', wait: true, vary: 'Accept, Accept-Encoding' })
   )
   app.get('/vary6/', (c) => {
-    c.header('Vary', 'Accept, Accept-Language')
+    c.res.headers.set('Vary', 'Accept, Accept-Language')
     return c.text('cached with Accept and Accept-Encoding headers as array')
   })
 
   app.use('/vary7/*', cache({ cacheName: 'my-app-v1', wait: true, vary: ['Accept'] }))
   app.get('/vary7/', (c) => {
-    c.header('Vary', '*')
+    c.res.headers.set('Vary', '*')
     return c.text('cached')
   })
 
@@ -475,7 +476,7 @@ describe('Cache Skipping Logic', () => {
     const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true }))
     app.get('/', (c) => {
-      c.header('Cache-Control', 'private, max-age=3600')
+      c.res.headers.set('Cache-Control', 'private, max-age=3600')
       return c.text('response')
     })
 
@@ -489,7 +490,7 @@ describe('Cache Skipping Logic', () => {
     const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true }))
     app.get('/', (c) => {
-      c.header('Cache-Control', 'no-store')
+      c.res.headers.set('Cache-Control', 'no-store')
       return c.text('response')
     })
 
@@ -501,7 +502,7 @@ describe('Cache Skipping Logic', () => {
     const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true }))
     app.get('/', (c) => {
-      c.header('Cache-Control', 'no-cache="Set-Cookie"')
+      c.res.headers.set('Cache-Control', 'no-cache="Set-Cookie"')
       return c.text('response')
     })
 
@@ -513,7 +514,7 @@ describe('Cache Skipping Logic', () => {
     const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true }))
     app.get('/', (c) => {
-      c.header('Set-Cookie', 'session=secret')
+      c.res.headers.set('Set-Cookie', 'session=secret')
       return c.text('response')
     })
 
@@ -539,7 +540,7 @@ describe('Cache Skipping Logic', () => {
       const app = new Luceo()
       app.use('*', cache({ cacheName: 'skip-test', wait: true }))
       app.get('/', (c) => {
-        c.header('Vary', vary)
+        c.res.headers.set('Vary', vary)
         return c.text('response')
       })
 
@@ -555,7 +556,7 @@ describe('Cache Skipping Logic', () => {
     app.use('*', cache({ cacheName: 'skip-test', wait: true, vary: 'Accept' }))
     app.get('/', (c) => {
       count++
-      c.header('X-Count', `${count}`)
+      c.res.headers.set('X-Count', `${count}`)
       return c.text('response')
     })
 
@@ -573,7 +574,7 @@ describe('Cache Skipping Logic', () => {
     app.use('*', cache({ cacheName: 'vary-language-test', wait: true, vary: 'Accept-Language' }))
     app.get('/', (c) => {
       count++
-      c.header('X-Count', `${count}`)
+      c.res.headers.set('X-Count', `${count}`)
       return c.text(c.req.header('Accept-Language') ?? 'missing')
     })
 
@@ -612,7 +613,7 @@ describe('Cache Skipping Logic', () => {
     app.use('*', cache({ cacheName: 'vary-missing-test', wait: true, vary: 'Accept-Language' }))
     app.get('/', (c) => {
       count++
-      c.header('X-Count', `${count}`)
+      c.res.headers.set('X-Count', `${count}`)
       return c.text(c.req.header('Accept-Language') ?? 'missing')
     })
 
@@ -645,7 +646,7 @@ describe('Cache Skipping Logic', () => {
     )
     app.get('/', (c) => {
       count++
-      c.header('X-Count', `${count}`)
+      c.res.headers.set('X-Count', `${count}`)
       return c.text(`${c.req.header('Accept')}:${c.req.header('Accept-Encoding')}`)
     })
 
@@ -697,7 +698,7 @@ describe('Cache Skipping Logic', () => {
     const app = new Luceo()
     app.use('*', cache({ cacheName: 'vary-covered-test', wait: true, vary: 'Accept-Language' }))
     app.get('/', (c) => {
-      c.header('Vary', 'Accept-Language')
+      c.res.headers.set('Vary', 'Accept-Language')
       return c.text('response')
     })
 
@@ -709,7 +710,7 @@ describe('Cache Skipping Logic', () => {
     const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true, vary: 'Accept-Language' }))
     app.get('/', (c) => {
-      c.header('Vary', 'Accept-Language, Cookie')
+      c.res.headers.set('Vary', 'Accept-Language, Cookie')
       return c.text('response')
     })
 
@@ -721,7 +722,7 @@ describe('Cache Skipping Logic', () => {
     const app = new Luceo()
     app.use('*', cache({ cacheName: 'skip-test', wait: true, vary: 'Accept-Language' }))
     app.get('/', (c) => {
-      c.header('Vary', '*')
+      c.res.headers.set('Vary', '*')
       return c.text('response')
     })
 
@@ -772,7 +773,7 @@ describe('Cache Skipping Logic', () => {
     app.use('*', cache({ cacheName: 'query-test', wait: true, cacheControl: 'max-age=10' }))
     app.on('QUERY', '/resource', async (c) => {
       queryCount++
-      c.header('X-Count', `${queryCount}`)
+      c.res.headers.set('X-Count', `${queryCount}`)
       return c.text(await c.req.raw.text())
     })
 
@@ -799,7 +800,7 @@ describe('Cache Skipping Logic', () => {
     app.use('*', cache({ cacheName: 'query-body-limit-test', wait: true, maxQueryBodySize: 4 }))
     app.on('QUERY', '/resource', async (c) => {
       queryCount++
-      c.header('X-Count', `${queryCount}`)
+      c.res.headers.set('X-Count', `${queryCount}`)
       return c.text(await c.req.text())
     })
 
@@ -841,7 +842,7 @@ describe('Cache Skipping Logic', () => {
     )
     app.on('QUERY', '/resource', async (c) => {
       queryCount++
-      c.header('X-Count', `${queryCount}`)
+      c.res.headers.set('X-Count', `${queryCount}`)
       return c.text(await c.req.text())
     })
 
@@ -870,7 +871,7 @@ describe('Cache Skipping Logic', () => {
     )
     app.on('QUERY', '/resource', async (c) => {
       queryCount++
-      c.header('X-Count', `${queryCount}`)
+      c.res.headers.set('X-Count', `${queryCount}`)
       return c.text(`${c.req.header('Content-Type')}:${await c.req.text()}`)
     })
 
@@ -1050,12 +1051,12 @@ describe('Cache Skipping Logic', () => {
       )
       app.get('/resource', (c) => {
         getCount++
-        c.header('X-Count', `${getCount}`)
+        c.res.headers.set('X-Count', `${getCount}`)
         return c.text('get response')
       })
       app.on('QUERY', '/resource', (c) => {
         queryCount++
-        c.header('X-Count', `${queryCount}`)
+        c.res.headers.set('X-Count', `${queryCount}`)
         return c.text('query response')
       })
 
@@ -1098,7 +1099,7 @@ describe('Cache Skipping Logic', () => {
     app.use('*', cache({ cacheName: 'query-consumed-body-test', wait: true }))
     app.on('QUERY', '/resource', (c) => {
       queryCount++
-      c.header('X-Count', `${queryCount}`)
+      c.res.headers.set('X-Count', `${queryCount}`)
       return c.text('query response')
     })
 
@@ -1127,7 +1128,7 @@ describe('Cache Skipping Logic', () => {
     app.use('*', cache({ cacheName: 'query-cached-form-data-test', wait: true }))
     app.on('QUERY', '/resource', (c) => {
       queryCount++
-      c.header('X-Count', `${queryCount}`)
+      c.res.headers.set('X-Count', `${queryCount}`)
       return c.text('query response')
     })
 
@@ -1164,7 +1165,7 @@ describe('Cache Skipping Logic', () => {
     app.use('*', cache({ cacheName: 'query-cached-body-test', wait: true }))
     app.on('QUERY', '/resource', async (c) => {
       queryCount++
-      c.header('X-Count', `${queryCount}`)
+      c.res.headers.set('X-Count', `${queryCount}`)
       return c.text(await c.req.text())
     })
 
@@ -1192,7 +1193,7 @@ describe('Cache Skipping Logic', () => {
     })
     app.post('/resource', (c) => {
       postCount++
-      c.header('X-Count', `${postCount}`)
+      c.res.headers.set('X-Count', `${postCount}`)
       return c.text('post response')
     })
 

@@ -1,13 +1,6 @@
-import {
-  deleteCookie,
-  getCookie,
-  getSignedCookie,
-  setCookie,
-  setSignedCookie,
-  generateCookie,
-  generateSignedCookie,
-} from '.'
+import { getSignedCookie } from '.'
 import { Luceo } from '../../luceo'
+import { generateCookie, generateSignedCookie } from '../../utils/cookie'
 
 describe('Cookie Middleware', () => {
   describe('Parse cookie', () => {
@@ -16,8 +9,8 @@ describe('Cookie Middleware', () => {
       const app = new Luceo()
 
       app.get('/cookie', (c) => {
-        const yummyCookie = getCookie(c, 'yummy_cookie')
-        const tastyCookie = getCookie(c, 'tasty_cookie')
+        const yummyCookie = c.req.cookie('yummy_cookie')
+        const tastyCookie = c.req.cookie('tasty_cookie')
         const res = new Response('Good cookie')
         if (yummyCookie && tastyCookie) {
           res.headers.set('Yummy-Cookie', yummyCookie)
@@ -33,7 +26,7 @@ describe('Cookie Middleware', () => {
       const app = new Luceo()
 
       app.get('/cookie', (c) => {
-        const { yummy_cookie: yummyCookie, tasty_cookie: tastyCookie } = getCookie(c)
+        const { yummy_cookie: yummyCookie, tasty_cookie: tastyCookie } = c.req.cookie()
         const res = new Response('Good cookie')
         res.headers.set('Yummy-Cookie', yummyCookie)
         res.headers.set('Tasty-Cookie', tastyCookie)
@@ -45,7 +38,7 @@ describe('Cookie Middleware', () => {
 
     describe.each(Object.keys(apps))('%s', (name) => {
       const app = apps[name]
-      it('Parse cookie with getCookie()', async () => {
+      it('Parse cookie with c.req.cookie()', async () => {
         const req = new Request('http://localhost/cookie')
         const cookieString = 'yummy_cookie=choco; tasty_cookie = strawberry'
         req.headers.set('Cookie', cookieString)
@@ -137,7 +130,7 @@ describe('Cookie Middleware', () => {
       const app = new Luceo()
 
       app.get('/cookie', (c) => {
-        const yummyCookie = getCookie(c, 'yummy_cookie')
+        const yummyCookie = c.req.cookie('yummy_cookie')
         const res = new Response('Good cookie')
         if (yummyCookie) {
           res.headers.set('Yummy-Cookie', yummyCookie)
@@ -159,8 +152,7 @@ describe('Cookie Middleware', () => {
     const app = new Luceo()
 
     app.get('/set-cookie', (c) => {
-      setCookie(c, 'delicious_cookie', 'macha')
-      return c.text('Give cookie')
+      return c.text('Give cookie').cookie('delicious_cookie', 'macha')
     })
 
     it('Set cookie with setCookie()', async () => {
@@ -171,8 +163,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/a/set-cookie-path', (c) => {
-      setCookie(c, 'delicious_cookie', 'macha', { path: '/a' })
-      return c.text('Give cookie')
+      return c.text('Give cookie').cookie('delicious_cookie', 'macha', { path: '/a' })
     })
 
     it('Set cookie with setCookie() and path option', async () => {
@@ -184,11 +175,14 @@ describe('Cookie Middleware', () => {
 
     app.get('/set-signed-cookie', async (c) => {
       const secret = 'secret chocolate chips'
-      await setSignedCookie(c, 'delicious_cookie', 'macha', secret)
+      c.res.headers.append(
+        'set-cookie',
+        await generateSignedCookie('delicious_cookie', 'macha', secret)
+      )
       return c.text('Give signed cookie')
     })
 
-    it('Set signed cookie with setSignedCookie()', async () => {
+    it('Set signed cookie with generateSignedCookie()', async () => {
       const res = await app.request('http://localhost/set-signed-cookie')
       expect(res.status).toBe(200)
       const header = res.headers.get('Set-Cookie')
@@ -199,11 +193,14 @@ describe('Cookie Middleware', () => {
 
     app.get('/a/set-signed-cookie-path', async (c) => {
       const secret = 'secret chocolate chips'
-      await setSignedCookie(c, 'delicious_cookie', 'macha', secret, { path: '/a' })
+      c.res.headers.append(
+        'set-cookie',
+        await generateSignedCookie('delicious_cookie', 'macha', secret, { path: '/a' })
+      )
       return c.text('Give signed cookie')
     })
 
-    it('Set signed cookie with setSignedCookie() and path option', async () => {
+    it('Set signed cookie with generateSignedCookie() and path option', async () => {
       const res = await app.request('http://localhost/a/set-signed-cookie-path')
       expect(res.status).toBe(200)
       const header = res.headers.get('Set-Cookie')
@@ -213,7 +210,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/get-secure-prefix-cookie', async (c) => {
-      const cookie = getCookie(c, 'delicious_cookie', 'secure')
+      const cookie = c.req.cookie('delicious_cookie', 'secure')
       if (cookie) {
         return c.text(cookie)
       } else {
@@ -222,7 +219,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/get-host-prefix-cookie', async (c) => {
-      const cookie = getCookie(c, 'delicious_cookie', 'host')
+      const cookie = c.req.cookie('delicious_cookie', 'host')
       if (cookie) {
         return c.text(cookie)
       } else {
@@ -231,11 +228,10 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-secure-prefix-cookie', (c) => {
-      setCookie(c, 'delicious_cookie', 'macha', {
+      return c.text('Set secure prefix cookie').cookie('delicious_cookie', 'macha', {
         prefix: 'secure',
         secure: false, // this will be ignore
       })
-      return c.text('Set secure prefix cookie')
     })
 
     it('Set cookie with secure prefix', async () => {
@@ -262,13 +258,12 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-host-prefix-cookie', (c) => {
-      setCookie(c, 'delicious_cookie', 'macha', {
+      return c.text('Set host prefix cookie').cookie('delicious_cookie', 'macha', {
         prefix: 'host',
         path: '/foo', // this will be ignored
         domain: 'example.com', // this will be ignored
         secure: false, // this will be ignored
       })
-      return c.text('Set host prefix cookie')
     })
 
     it('Set cookie with host prefix', async () => {
@@ -295,9 +290,12 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-signed-secure-prefix-cookie', async (c) => {
-      await setSignedCookie(c, 'delicious_cookie', 'macha', 'secret choco chips', {
-        prefix: 'secure',
-      })
+      c.res.headers.append(
+        'set-cookie',
+        await generateSignedCookie('delicious_cookie', 'macha', 'secret choco chips', {
+          prefix: 'secure',
+        })
+      )
       return c.text('Set secure prefix cookie')
     })
 
@@ -311,12 +309,15 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-signed-host-prefix-cookie', async (c) => {
-      await setSignedCookie(c, 'delicious_cookie', 'macha', 'secret choco chips', {
-        prefix: 'host',
-        domain: 'example.com', // this will be ignored
-        path: 'example.com', // this will be ignored
-        secure: false, // this will be ignored
-      })
+      c.res.headers.append(
+        'set-cookie',
+        await generateSignedCookie('delicious_cookie', 'macha', 'secret choco chips', {
+          prefix: 'host',
+          domain: 'example.com', // this will be ignored
+          path: 'example.com', // this will be ignored
+          secure: false, // this will be ignored
+        })
+      )
       return c.text('Set host prefix cookie')
     })
 
@@ -330,7 +331,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-cookie-complex', (c) => {
-      setCookie(c, 'great_cookie', 'banana', {
+      return c.text('Give cookie').cookie('great_cookie', 'banana', {
         path: '/',
         secure: true,
         domain: 'example.com',
@@ -339,7 +340,6 @@ describe('Cookie Middleware', () => {
         expires: new Date(Date.UTC(2000, 11, 24, 10, 30, 59, 900)),
         sameSite: 'Strict',
       })
-      return c.text('Give cookie')
     })
 
     it('Complex pattern', async () => {
@@ -353,15 +353,18 @@ describe('Cookie Middleware', () => {
 
     app.get('/set-signed-cookie-complex', async (c) => {
       const secret = 'secret chocolate chips'
-      await setSignedCookie(c, 'great_cookie', 'banana', secret, {
-        path: '/',
-        secure: true,
-        domain: 'example.com',
-        httpOnly: true,
-        maxAge: 1000,
-        expires: new Date(Date.UTC(2000, 11, 24, 10, 30, 59, 900)),
-        sameSite: 'Strict',
-      })
+      c.res.headers.append(
+        'set-cookie',
+        await generateSignedCookie('great_cookie', 'banana', secret, {
+          path: '/',
+          secure: true,
+          domain: 'example.com',
+          httpOnly: true,
+          maxAge: 1000,
+          expires: new Date(Date.UTC(2000, 11, 24, 10, 30, 59, 900)),
+          sameSite: 'Strict',
+        })
+      )
       return c.text('Give signed cookie')
     })
 
@@ -375,9 +378,10 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-cookie-multiple', (c) => {
-      setCookie(c, 'delicious_cookie', 'macha')
-      setCookie(c, 'delicious_cookie', 'choco')
-      return c.text('Give cookie')
+      return c
+        .text('Give cookie')
+        .cookie('delicious_cookie', 'macha')
+        .cookie('delicious_cookie', 'choco')
     })
 
     it('Multiple values', async () => {
@@ -392,8 +396,7 @@ describe('Cookie Middleware', () => {
     const app = new Luceo()
 
     app.get('/delete-cookie', (c) => {
-      deleteCookie(c, 'delicious_cookie')
-      return c.text('Give cookie')
+      return c.text('Give cookie').cookie('delicious_cookie')
     })
 
     it('Delete cookie', async () => {
@@ -404,9 +407,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/delete-cookie-multiple', (c) => {
-      deleteCookie(c, 'delicious_cookie')
-      deleteCookie(c, 'delicious_cookie2')
-      return c.text('Give cookie')
+      return c.text('Give cookie').cookie('delicious_cookie').cookie('delicious_cookie2')
     })
 
     it('Delete multiple cookies', async () => {
@@ -419,12 +420,11 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/delete-cookie-with-options', (c) => {
-      deleteCookie(c, 'delicious_cookie', {
+      return c.text('Give cookie').cookie('delicious_cookie', undefined, {
         path: '/',
         secure: true,
         domain: 'example.com',
       })
-      return c.text('Give cookie')
     })
 
     it('Delete cookie with options', async () => {
@@ -435,8 +435,8 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/delete-cookie-with-deleted-value', (c) => {
-      const deleted = deleteCookie(c, 'delicious_cookie')
-      return c.text(deleted || '')
+      const deleted = c.req.cookie('delicious_cookie')
+      return c.text(deleted || '').cookie('delicious_cookie')
     })
 
     it('Get deleted value', async () => {
@@ -449,8 +449,8 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/delete-cookie-with-prefix', (c) => {
-      const deleted = deleteCookie(c, 'delicious_cookie', { prefix: 'secure' })
-      return c.text(deleted || '')
+      const deleted = c.req.cookie('delicious_cookie', 'secure')
+      return c.text(deleted || '').cookie('delicious_cookie', undefined, { prefix: 'secure' })
     })
 
     it('Get deleted value with prefix', async () => {

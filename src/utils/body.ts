@@ -6,6 +6,15 @@
 import type { LuceoRequest } from '../request'
 import { bufferToFormData } from './buffer'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyLuceoRequest = LuceoRequest<any, any>
+
+export const mediaType = (value?: string | null) =>
+  value?.split(';', 1)[0].trim().toLowerCase() ?? ''
+
+export const isFormType = (type: string) =>
+  type === 'multipart/form-data' || type === 'application/x-www-form-urlencoded'
+
 const MAX_NESTING_DEPTH = 32
 const MAX_NESTED_OBJECTS = 10_000
 
@@ -77,7 +86,8 @@ export type ParseBodyOptions = {
   dot: boolean
 }
 
-const isRawRequest = (request: LuceoRequest | Request): request is Request => 'headers' in request // 'headers' method exists only on Request, not on LuceoRequest.
+const isRawRequest = (request: AnyLuceoRequest | Request): request is Request =>
+  'headers' in request // 'headers' method exists only on Request, not on LuceoRequest.
 
 /**
  * Parses the body of a request based on the provided options.
@@ -89,26 +99,22 @@ const isRawRequest = (request: LuceoRequest | Request): request is Request => 'h
  */
 interface ParseBody {
   <Options extends Partial<ParseBodyOptions>, T extends BodyData<Options>>(
-    request: LuceoRequest | Request,
+    request: AnyLuceoRequest | Request,
     options?: Options
   ): Promise<T>
   <T extends BodyData>(
-    request: LuceoRequest | Request,
+    request: AnyLuceoRequest | Request,
     options?: Partial<ParseBodyOptions>
   ): Promise<T>
 }
 export const parseBody: ParseBody = async (
-  request: LuceoRequest | Request,
+  request: AnyLuceoRequest | Request,
   options = Object.create(null)
 ) => {
   const { all = false, dot = false } = options
 
   const headers = isRawRequest(request) ? request.headers : request.raw.headers
-  const contentType = headers.get('Content-Type')
-
-  const mediaType = contentType?.split(';')[0].trim().toLowerCase()
-
-  if (mediaType === 'multipart/form-data' || mediaType === 'application/x-www-form-urlencoded') {
+  if (isFormType(mediaType(headers.get('Content-Type')))) {
     return parseFormData(request, { all, dot })
   }
 
@@ -124,7 +130,7 @@ export const parseBody: ParseBody = async (
  * @returns {Promise<T>} The parsed body data.
  */
 async function parseFormData<T extends BodyData>(
-  request: LuceoRequest | Request,
+  request: AnyLuceoRequest | Request,
   options: ParseBodyOptions
 ): Promise<T> {
   if (!isRawRequest(request) && request.bodyCache.formData) {

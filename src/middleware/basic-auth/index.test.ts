@@ -1,4 +1,5 @@
 import { createHash } from 'crypto'
+
 import { basicAuth } from '.'
 import { Luceo } from '../../luceo'
 
@@ -30,7 +31,7 @@ describe('Basic Auth by Middleware', () => {
   )
   // Test multiple handlers
   app.use('/auth/*', async (c, next) => {
-    c.header('x-custom', 'foo')
+    c.res.headers.set('x-custom', 'foo')
     await next()
   })
 
@@ -338,11 +339,11 @@ describe('Basic Auth with onAuthSuccess', () => {
         onAuthSuccess: (c, u) => {
           callbackCalled = true
           callbackUsername = u
-          c.set('custom', 'value')
+          c.var.custom = 'value'
         },
       })
     )
-    app.get('/', (c) => c.text(c.get('custom') || 'no-custom'))
+    app.get('/', (c) => c.text(c.var.custom || 'no-custom'))
 
     const credential = Buffer.from(`${username}:${password}`).toString('base64')
     const res = await app.request('/', {
@@ -366,11 +367,11 @@ describe('Basic Auth with onAuthSuccess', () => {
         password,
         onAuthSuccess: async (c) => {
           await new Promise((resolve) => setTimeout(resolve, 10))
-          c.set('asyncValue', 'done')
+          c.var.asyncValue = 'done'
         },
       })
     )
-    app.get('/', (c) => c.text(c.get('asyncValue') || 'not-done'))
+    app.get('/', (c) => c.text(c.var.asyncValue || 'not-done'))
 
     const credential = Buffer.from(`${username}:${password}`).toString('base64')
     const res = await app.request('/', {
@@ -416,11 +417,11 @@ describe('Basic Auth with onAuthSuccess', () => {
         verifyUser: (u, p) => u === username && p === password,
         onAuthSuccess: (c, u) => {
           callbackUsername = u
-          c.set('verified', 'yes')
+          c.var.verified = 'yes'
         },
       })
     )
-    app.get('/', (c) => c.text(c.get('verified') || 'no'))
+    app.get('/', (c) => c.text(c.var.verified || 'no'))
 
     const credential = Buffer.from(`${username}:${password}`).toString('base64')
     const res = await app.request('/', {

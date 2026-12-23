@@ -45,11 +45,11 @@ describe('mount()', () => {
     const app = new Luceo()
     app.use('*', async (c, next) => {
       await next()
-      c.header('x-message', 'Foo')
+      c.res.headers.set('x-message', 'Foo')
     })
     app.get('/', (c) => c.text('Luceo'))
     app.notFound((c) => {
-      return c.text('Not Found from App', 404)
+      return c.text('Not Found from App').status(404)
     })
 
     app.all(
@@ -269,7 +269,7 @@ describe('mount()', () => {
     ])('Should reject automatic request rewriting for %s at %s', async (route, path) => {
       const anotherApp = vi.fn(() => new Response('AnotherApp'))
       const app = new Luceo()
-      app.onError((err, c) => c.text(err.message, 500))
+      app.onError((err, c) => c.text(err.message).status(500))
       app.all(route, mount(anotherApp))
 
       const res = await app.request(path)
@@ -289,7 +289,7 @@ describe('mount()', () => {
     ])('Should reject automatic request rewriting for %s', async (route) => {
       const anotherApp = vi.fn(() => new Response('AnotherApp'))
       const app = new Luceo()
-      app.onError((err, c) => c.text(err.message, 500))
+      app.onError((err, c) => c.text(err.message).status(500))
       app.all(route, mount(anotherApp))
 
       const res = await app.request('/api/a/1234/hello')
@@ -304,7 +304,7 @@ describe('mount()', () => {
       const subApp = new Luceo()
       subApp.all('/:id{[0-9]+}/*', mount(anotherApp))
       const app = new Luceo()
-      app.onError((err, c) => c.text(err.message, 500))
+      app.onError((err, c) => c.text(err.message).status(500))
       app.route('/api/:id{[a-z]+}', subApp)
 
       const res = await app.request('/api/a/1234')
@@ -370,7 +370,7 @@ describe('mount()', () => {
 
     it('Should not turn an encoded backslash into a path separator', async () => {
       const app = new Luceo()
-      app.all('/api/admin/*', (c) => c.text('Unauthorized', 401))
+      app.all('/api/admin/*', (c) => c.text('Unauthorized').status(401))
       app.all('/api/*', mount(rawPathApp))
 
       let res = await app.request('/api/admin%5Csecret')

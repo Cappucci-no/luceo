@@ -6,7 +6,7 @@ describe('Method Not Allowed Middleware', () => {
     const app = new Luceo<{ Variables: { requestId: string } }>()
     const middleware = methodNotAllowed({
       app,
-      onMethodNotAllowed: (c) => c.text(c.var.requestId, 405),
+      onMethodNotAllowed: (c) => c.text(c.var.requestId).status(405),
     })
 
     expect(middleware).toBeTypeOf('function')
@@ -92,7 +92,7 @@ describe('Method Not Allowed Middleware', () => {
 
   it('preserves a 404 returned by the error handler', async () => {
     const app = new Luceo()
-    app.onError((_error, c) => c.text('Handled error', 404))
+    app.onError((_error, c) => c.text('Handled error').status(404))
     app.use(methodNotAllowed({ app }))
     app.use('/resource', () => {
       throw new Error('boom')
@@ -118,13 +118,13 @@ describe('Method Not Allowed Middleware', () => {
     expect(await res.text()).toBe('')
   })
 
-  it('does not advertise explicit HEAD routes that Luceo cannot dispatch', async () => {
+  it('dispatches explicit HEAD routes without adding an Allow header', async () => {
     const app = new Luceo()
     app.use(methodNotAllowed({ app }))
     app.on('HEAD', '/resource', (c) => c.text('HEAD'))
 
     const headRes = await app.request('/resource', { method: 'HEAD' })
-    expect(headRes.status).toBe(404)
+    expect(headRes.status).toBe(200)
     expect(headRes.headers.has('Allow')).toBe(false)
 
     const putRes = await app.request('/resource', { method: 'PUT' })
@@ -221,7 +221,7 @@ describe('Method Not Allowed Middleware', () => {
     app.use(methodNotAllowed({ app }))
     app.use(async (c, next) => {
       await next()
-      c.header('X-Downstream', 'true')
+      c.res.headers.set('X-Downstream', 'true')
     })
     app.get('/resource', (c) => c.text('GET'))
 
@@ -238,10 +238,7 @@ describe('Method Not Allowed Middleware', () => {
     app.get('/resource', (c) => c.text('GET'))
     app.post('/resource', (c) => c.text('POST'))
     app.notFound((c) =>
-      c.text('Missing', 404, {
-        Allow: 'BOGUS',
-        'Content-Length': '7',
-      })
+      c.text('Missing').status(404).header('Allow', 'BOGUS').header('Content-Length', '7')
     )
 
     const res = await app.request('/resource', { method: 'PUT' })
@@ -258,9 +255,10 @@ describe('Method Not Allowed Middleware', () => {
       methodNotAllowed({
         app,
         onMethodNotAllowed: (c, allowedMethods) =>
-          c.json({ error: 'Method Not Allowed', allowedMethods }, 405, {
-            Allow: allowedMethods.join(', '),
-          }),
+          c
+            .json({ error: 'Method Not Allowed', allowedMethods })
+            .status(405)
+            .header('Allow', allowedMethods.join(', ')),
       })
     )
     app.get('/resource', (c) => c.text('GET'))
@@ -281,7 +279,7 @@ describe('Method Not Allowed Middleware', () => {
     const app = new Luceo()
     app.use(methodNotAllowed({ app }))
     app.get('/resource', (c) => c.text('GET'))
-    app.notFound((c) => c.text('Missing', 410))
+    app.notFound((c) => c.text('Missing').status(410))
 
     const res = await app.request('/resource', { method: 'POST' })
 

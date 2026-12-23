@@ -7,7 +7,7 @@ const regexUUIDv4 = /([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0
 describe('Request ID Middleware', () => {
   const app = new Luceo()
   app.use('*', requestId())
-  app.get('/requestId', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
+  app.get('/requestId', (c) => c.text(c.var.requestId ?? 'No Request ID'))
 
   it('Should return random request id', async () => {
     const res = await app.request('http://localhost/requestId')
@@ -70,8 +70,8 @@ describe('Request ID Middleware with custom generator', () => {
   const app = new Luceo()
   app.use('/word', requestId({ generator: generateWord }))
   app.use('/doubleRequestId', requestId({ generator: generateDoubleRequestId }))
-  app.get('/word', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
-  app.get('/doubleRequestId', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
+  app.get('/word', (c) => c.text(c.var.requestId ?? 'No Request ID'))
+  app.get('/doubleRequestId', (c) => c.text(c.var.requestId ?? 'No Request ID'))
   it('Should return custom request id', async () => {
     const res = await app.request('http://localhost/word')
     expect(res).not.toBeNull()
@@ -101,8 +101,8 @@ describe('Request ID Middleware with limit length', () => {
   const app = new Luceo()
   app.use('/requestId', requestId())
   app.use('/limit256', requestId({ limitLength: 256 }))
-  app.get('/requestId', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
-  app.get('/limit256', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
+  app.get('/requestId', (c) => c.text(c.var.requestId ?? 'No Request ID'))
+  app.get('/limit256', (c) => c.text(c.var.requestId ?? 'No Request ID'))
 
   it('Should return custom request id', async () => {
     const res = await app.request('http://localhost/requestId', {
@@ -143,8 +143,8 @@ describe('Request ID Middleware with custom header', () => {
   const app = new Luceo()
   app.use('/requestId', requestId({ headerName: 'Luceo-Request-Id' }))
   app.get('/emptyId', requestId({ headerName: '' }))
-  app.get('/requestId', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
-  app.get('/emptyId', (c) => c.text(c.get('requestId') ?? 'No Request ID'))
+  app.get('/requestId', (c) => c.text(c.var.requestId ?? 'No Request ID'))
+  app.get('/emptyId', (c) => c.text(c.var.requestId ?? 'No Request ID'))
 
   it('Should return custom request id', async () => {
     const res = await app.request('http://localhost/requestId', {

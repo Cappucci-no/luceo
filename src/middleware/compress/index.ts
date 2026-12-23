@@ -111,7 +111,7 @@ export const compress = (options?: CompressionOptions): MiddlewareHandler => {
     // https://www.rfc-editor.org/rfc/rfc9110#field.vary
     const current = ctx.res.headers.get('Vary')
     if (current !== '*' && !(current && varyAcceptEncodingRegExp.test(current))) {
-      ctx.header('Vary', current ? `${current}, Accept-Encoding` : 'Accept-Encoding')
+      ctx.res.headers.set('Vary', current ? `${current}, Accept-Encoding` : 'Accept-Encoding')
     }
 
     const accepted = ctx.req.header('Accept-Encoding')

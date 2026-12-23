@@ -138,10 +138,10 @@ const generateNonce = () => {
 
 export const NONCE: ContentSecurityPolicyOptionHandler = (ctx) => {
   const key = 'secureHeadersNonce'
-  const init = ctx.get(key)
+  const init = ctx.var[key]
   const nonce = init || generateNonce()
   if (init == null) {
-    ctx.set(key, nonce)
+    ctx.var[key] = nonce
   }
   return `'nonce-${nonce}'`
 }
@@ -223,7 +223,7 @@ export const secureHeaders = (customOptions?: SecureHeadersOptions): MiddlewareH
 
   return async function secureHeaders(ctx, next) {
     // should evaluate callbacks before next()
-    // some callback calls ctx.set() for embedding nonce to the page
+    // some callback calls ctx.var for embedding nonce to the page
     const headersToSetForReq =
       callbacks.length === 0
         ? headersToSet

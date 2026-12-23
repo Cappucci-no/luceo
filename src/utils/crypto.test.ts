@@ -1,4 +1,5 @@
 import { createHash } from 'crypto'
+
 import { md5, sha1, sha256 } from './crypto'
 
 describe('crypto', () => {

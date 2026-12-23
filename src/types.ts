@@ -6,7 +6,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Context } from './context'
 import type { LuceoBase } from './luceo-base'
-import type { AnyReply, Reply } from './reply'
+import type { AnyReply } from './reply'
 import type { CustomHeader, RequestHeader } from './utils/headers'
 import type { StatusCode } from './utils/http-status'
 import type {
@@ -68,11 +68,10 @@ export interface RouterRoute {
 //////                            //////
 ////////////////////////////////////////
 
+export type Awaitable<T> = T | Promise<T>
+export type HandlerResult = Response | AnyReply
 export type HandlerResponse<O> =
-  | Response
-  | Reply<O, StatusCode, ResponseFormat>
-  | TypedResponse<O>
-  | Promise<Response | Reply<O, StatusCode, ResponseFormat> | TypedResponse<O>>
+  | Awaitable<Response | TypedResponse<O, StatusCode, ResponseFormat>>
   | Promise<void>
 
 export type Handler<
@@ -86,7 +85,7 @@ export type MiddlewareHandler<
   E extends Env = any,
   P extends string = string,
   I extends Input = {},
-  R extends HandlerResponse<any> = Response | AnyReply,
+  R extends HandlerResponse<any> = HandlerResult,
 > = (c: Context<E, P, I>, next: Next) => Promise<R | void>
 
 export type H<
@@ -110,7 +109,7 @@ export type NotFoundHandler<E extends Env = any> = (
   c: Context<E>
 ) => NotFoundResponse extends Response
   ? NotFoundResponse | AnyReply | Promise<NotFoundResponse | AnyReply>
-  : Response | AnyReply | Promise<Response | AnyReply>
+  : Awaitable<HandlerResult>
 
 export interface HTTPResponseError extends Error {
   getResponse: () => Response
@@ -118,7 +117,7 @@ export interface HTTPResponseError extends Error {
 export type ErrorHandler<E extends Env = any> = (
   err: Error | HTTPResponseError,
   c: Context<E>
-) => Response | AnyReply | Promise<Response | AnyReply>
+) => Awaitable<HandlerResult>
 
 ////////////////////////////////////////
 //////                            //////
@@ -161,7 +160,7 @@ export interface HandlerInterface<
     ...handlers: [H<E2, P, I> & M1, H<E3, P, I2, R>]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3]>,
-    S & ToSchema<M, P, I2, MergeTypedResponse<R> | MergeMiddlewareResponse<M1>>,
+    S & ToSchema<M, P, I2, MergeTypedResponse<R, M1>>,
     BasePath,
     CurrentPath
   >
@@ -200,13 +199,7 @@ export interface HandlerInterface<
     ...handlers: [H<E2, P, I> & M1, H<E3, P, I2> & M2, H<E4, P, I3, R>]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4]>,
-    S &
-      ToSchema<
-        M,
-        P,
-        I3,
-        MergeTypedResponse<R> | MergeMiddlewareResponse<M1> | MergeMiddlewareResponse<M2>
-      >,
+    S & ToSchema<M, P, I3, MergeTypedResponse<R, M1 | M2>>,
     BasePath,
     CurrentPath
   >
@@ -227,14 +220,7 @@ export interface HandlerInterface<
     ...handlers: [H<E2, MergedPath, I> & M1, H<E3, MergedPath, I2, R>]
   ): LuceoBase<
     E,
-    AddSchemaIfHasResponse<
-      MergeTypedResponse<R> | MergeMiddlewareResponse<M1>,
-      S,
-      M,
-      P,
-      I2,
-      BasePath
-    >,
+    AddSchemaIfHasResponse<MergeTypedResponse<R, M1>, S, M, P, I2, BasePath>,
     BasePath,
     MergePath<BasePath, P>
   >
@@ -259,16 +245,7 @@ export interface HandlerInterface<
     ...handlers: [H<E2, P, I> & M1, H<E3, P, I2> & M2, H<E4, P, I3> & M3, H<E5, P, I4, R>]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5]>,
-    S &
-      ToSchema<
-        M,
-        P,
-        I4,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-      >,
+    S & ToSchema<M, P, I4, MergeTypedResponse<R, M1 | M2 | M3>>,
     BasePath,
     CurrentPath
   >
@@ -292,14 +269,7 @@ export interface HandlerInterface<
     ...handlers: [H<E2, MergedPath, I> & M1, H<E3, MergedPath, I2> & M2, H<E4, MergedPath, I3, R>]
   ): LuceoBase<
     E,
-    AddSchemaIfHasResponse<
-      MergeTypedResponse<R> | MergeMiddlewareResponse<M1> | MergeMiddlewareResponse<M2>,
-      S,
-      M,
-      P,
-      I3,
-      BasePath
-    >,
+    AddSchemaIfHasResponse<MergeTypedResponse<R, M1 | M2>, S, M, P, I3, BasePath>,
     BasePath,
     MergePath<BasePath, P>
   >
@@ -333,17 +303,7 @@ export interface HandlerInterface<
     ]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6]>,
-    S &
-      ToSchema<
-        M,
-        P,
-        I5,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-      >,
+    S & ToSchema<M, P, I5, MergeTypedResponse<R, M1 | M2 | M3 | M4>>,
     BasePath,
     CurrentPath
   >
@@ -375,17 +335,7 @@ export interface HandlerInterface<
     ]
   ): LuceoBase<
     E,
-    AddSchemaIfHasResponse<
-      | MergeTypedResponse<R>
-      | MergeMiddlewareResponse<M1>
-      | MergeMiddlewareResponse<M2>
-      | MergeMiddlewareResponse<M3>,
-      S,
-      M,
-      P,
-      I4,
-      BasePath
-    >,
+    AddSchemaIfHasResponse<MergeTypedResponse<R, M1 | M2 | M3>, S, M, P, I4, BasePath>,
     BasePath,
     MergePath<BasePath, P>
   >
@@ -423,18 +373,7 @@ export interface HandlerInterface<
     ]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7]>,
-    S &
-      ToSchema<
-        M,
-        P,
-        I6,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-      >,
+    S & ToSchema<M, P, I6, MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5>>,
     BasePath,
     CurrentPath
   >
@@ -470,18 +409,7 @@ export interface HandlerInterface<
     ]
   ): LuceoBase<
     E,
-    AddSchemaIfHasResponse<
-      | MergeTypedResponse<R>
-      | MergeMiddlewareResponse<M1>
-      | MergeMiddlewareResponse<M2>
-      | MergeMiddlewareResponse<M3>
-      | MergeMiddlewareResponse<M4>,
-      S,
-      M,
-      P,
-      I5,
-      BasePath
-    >,
+    AddSchemaIfHasResponse<MergeTypedResponse<R, M1 | M2 | M3 | M4>, S, M, P, I5, BasePath>,
     BasePath,
     MergePath<BasePath, P>
   >
@@ -523,19 +451,7 @@ export interface HandlerInterface<
     ]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8]>,
-    S &
-      ToSchema<
-        M,
-        P,
-        I7,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-      >,
+    S & ToSchema<M, P, I7, MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6>>,
     BasePath,
     CurrentPath
   >
@@ -575,19 +491,7 @@ export interface HandlerInterface<
     ]
   ): LuceoBase<
     E,
-    AddSchemaIfHasResponse<
-      | MergeTypedResponse<R>
-      | MergeMiddlewareResponse<M1>
-      | MergeMiddlewareResponse<M2>
-      | MergeMiddlewareResponse<M3>
-      | MergeMiddlewareResponse<M4>
-      | MergeMiddlewareResponse<M5>,
-      S,
-      M,
-      P,
-      I6,
-      BasePath
-    >,
+    AddSchemaIfHasResponse<MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5>, S, M, P, I6, BasePath>,
     BasePath,
     MergePath<BasePath, P>
   >
@@ -633,20 +537,7 @@ export interface HandlerInterface<
     ]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8, E9]>,
-    S &
-      ToSchema<
-        M,
-        P,
-        I8,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-        | MergeMiddlewareResponse<M7>
-      >,
+    S & ToSchema<M, P, I8, MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6 | M7>>,
     BasePath,
     CurrentPath
   >
@@ -691,13 +582,7 @@ export interface HandlerInterface<
   ): LuceoBase<
     E,
     AddSchemaIfHasResponse<
-      | MergeTypedResponse<R>
-      | MergeMiddlewareResponse<M1>
-      | MergeMiddlewareResponse<M2>
-      | MergeMiddlewareResponse<M3>
-      | MergeMiddlewareResponse<M4>
-      | MergeMiddlewareResponse<M5>
-      | MergeMiddlewareResponse<M6>,
+      MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6>,
       S,
       M,
       P,
@@ -753,21 +638,7 @@ export interface HandlerInterface<
     ]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8, E9, E10]>,
-    S &
-      ToSchema<
-        M,
-        P,
-        I9,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-        | MergeMiddlewareResponse<M7>
-        | MergeMiddlewareResponse<M8>
-      >,
+    S & ToSchema<M, P, I9, MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6 | M7 | M8>>,
     BasePath,
     CurrentPath
   >
@@ -816,14 +687,7 @@ export interface HandlerInterface<
   ): LuceoBase<
     E,
     AddSchemaIfHasResponse<
-      | MergeTypedResponse<R>
-      | MergeMiddlewareResponse<M1>
-      | MergeMiddlewareResponse<M2>
-      | MergeMiddlewareResponse<M3>
-      | MergeMiddlewareResponse<M4>
-      | MergeMiddlewareResponse<M5>
-      | MergeMiddlewareResponse<M6>
-      | MergeMiddlewareResponse<M7>,
+      MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6 | M7>,
       S,
       M,
       P,
@@ -883,22 +747,7 @@ export interface HandlerInterface<
     ]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11]>,
-    S &
-      ToSchema<
-        M,
-        P,
-        I10,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-        | MergeMiddlewareResponse<M7>
-        | MergeMiddlewareResponse<M8>
-        | MergeMiddlewareResponse<M9>
-      >,
+    S & ToSchema<M, P, I10, MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6 | M7 | M8 | M9>>,
     BasePath,
     CurrentPath
   >
@@ -951,15 +800,7 @@ export interface HandlerInterface<
   ): LuceoBase<
     E,
     AddSchemaIfHasResponse<
-      | MergeTypedResponse<R>
-      | MergeMiddlewareResponse<M1>
-      | MergeMiddlewareResponse<M2>
-      | MergeMiddlewareResponse<M3>
-      | MergeMiddlewareResponse<M4>
-      | MergeMiddlewareResponse<M5>
-      | MergeMiddlewareResponse<M6>
-      | MergeMiddlewareResponse<M7>
-      | MergeMiddlewareResponse<M8>,
+      MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6 | M7 | M8>,
       S,
       M,
       P,
@@ -1022,16 +863,7 @@ export interface HandlerInterface<
   ): LuceoBase<
     E,
     AddSchemaIfHasResponse<
-      | MergeTypedResponse<R>
-      | MergeMiddlewareResponse<M1>
-      | MergeMiddlewareResponse<M2>
-      | MergeMiddlewareResponse<M3>
-      | MergeMiddlewareResponse<M4>
-      | MergeMiddlewareResponse<M5>
-      | MergeMiddlewareResponse<M6>
-      | MergeMiddlewareResponse<M7>
-      | MergeMiddlewareResponse<M8>
-      | MergeMiddlewareResponse<M9>,
+      MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6 | M7 | M8 | M9>,
       S,
       M,
       P,
@@ -1461,7 +1293,7 @@ export interface OnHandlerInterface<
   S extends Schema = BlankSchema,
   BasePath extends string = '/',
 > {
-  // app.on(method, path, handler)
+  // app.on(method | method[], path, handler)
   <
     M extends string,
     P extends string,
@@ -1470,7 +1302,7 @@ export interface OnHandlerInterface<
     I extends Input = BlankInput,
     E2 extends Env = E,
   >(
-    method: M,
+    method: M | readonly M[],
     path: P,
     handler: H<E2, MergedPath, I, R>
   ): LuceoBase<
@@ -1480,7 +1312,7 @@ export interface OnHandlerInterface<
     MergePath<BasePath, P>
   >
 
-  // app.on(method, path, handler x2)
+  // app.on(method | method[], path, handler x2)
   <
     M extends string,
     P extends string,
@@ -1493,18 +1325,17 @@ export interface OnHandlerInterface<
     // Middleware
     M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
   >(
-    method: M,
+    method: M | readonly M[],
     path: P,
     ...handlers: [H<E2, MergedPath, I> & M1, H<E3, MergedPath, I2, R>]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3]>,
-    S &
-      ToSchema<M, MergePath<BasePath, P>, I2, MergeTypedResponse<R> | MergeMiddlewareResponse<M1>>,
+    S & ToSchema<M, MergePath<BasePath, P>, I2, MergeTypedResponse<R, M1>>,
     BasePath,
     MergePath<BasePath, P>
   >
 
-  // app.on(method, path, handler x3)
+  // app.on(method | method[], path, handler x3)
   <
     M extends string,
     P extends string,
@@ -1520,23 +1351,17 @@ export interface OnHandlerInterface<
     M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
     M2 extends H<E3, MergedPath, I2> = H<E3, MergedPath, I2>,
   >(
-    method: M,
+    method: M | readonly M[],
     path: P,
     ...handlers: [H<E2, MergedPath, I> & M1, H<E3, MergedPath, I2> & M2, H<E4, MergedPath, I3, R>]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I3,
-        MergeTypedResponse<R> | MergeMiddlewareResponse<M1> | MergeMiddlewareResponse<M2>
-      >,
+    S & ToSchema<M, MergePath<BasePath, P>, I3, MergeTypedResponse<R, M1 | M2>>,
     BasePath,
     MergePath<BasePath, P>
   >
 
-  // app.on(method, path, handler x4)
+  // app.on(method | method[], path, handler x4)
   <
     M extends string,
     P extends string,
@@ -1555,7 +1380,7 @@ export interface OnHandlerInterface<
     M2 extends H<E3, MergedPath, I2> = H<E3, MergedPath, I2>,
     M3 extends H<E4, MergedPath, I3> = H<E4, MergedPath, I3>,
   >(
-    method: M,
+    method: M | readonly M[],
     path: P,
     ...handlers: [
       H<E2, MergedPath, I> & M1,
@@ -1565,21 +1390,12 @@ export interface OnHandlerInterface<
     ]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I4,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-      >,
+    S & ToSchema<M, MergePath<BasePath, P>, I4, MergeTypedResponse<R, M1 | M2 | M3>>,
     BasePath,
     MergePath<BasePath, P>
   >
 
-  // app.on(method, path, handler x5)
+  // app.on(method | method[], path, handler x5)
   <
     M extends string,
     P extends string,
@@ -1601,7 +1417,7 @@ export interface OnHandlerInterface<
     M3 extends H<E4, MergedPath, I3> = H<E4, MergedPath, I3>,
     M4 extends H<E5, MergedPath, I4> = H<E5, MergedPath, I4>,
   >(
-    method: M,
+    method: M | readonly M[],
     path: P,
     ...handlers: [
       H<E2, MergedPath, I> & M1,
@@ -1612,22 +1428,12 @@ export interface OnHandlerInterface<
     ]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I5,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-      >,
+    S & ToSchema<M, MergePath<BasePath, P>, I5, MergeTypedResponse<R, M1 | M2 | M3 | M4>>,
     BasePath,
     MergePath<BasePath, P>
   >
 
-  // app.on(method, path, handler x6)
+  // app.on(method | method[], path, handler x6)
   <
     M extends string,
     P extends string,
@@ -1652,7 +1458,7 @@ export interface OnHandlerInterface<
     M4 extends H<E5, MergedPath, I4> = H<E5, MergedPath, I4>,
     M5 extends H<E6, MergedPath, I5> = H<E6, MergedPath, I5>,
   >(
-    method: M,
+    method: M | readonly M[],
     path: P,
     ...handlers: [
       H<E2, MergedPath, I> & M1,
@@ -1664,23 +1470,12 @@ export interface OnHandlerInterface<
     ]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I6,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-      >,
+    S & ToSchema<M, MergePath<BasePath, P>, I6, MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5>>,
     BasePath,
     MergePath<BasePath, P>
   >
 
-  // app.on(method, path, handler x7)
+  // app.on(method | method[], path, handler x7)
   <
     M extends string,
     P extends string,
@@ -1708,7 +1503,7 @@ export interface OnHandlerInterface<
     M5 extends H<E6, MergedPath, I5> = H<E6, MergedPath, I5>,
     M6 extends H<E7, MergedPath, I6> = H<E7, MergedPath, I6>,
   >(
-    method: M,
+    method: M | readonly M[],
     path: P,
     ...handlers: [
       H<E2, MergedPath, I> & M1,
@@ -1721,24 +1516,12 @@ export interface OnHandlerInterface<
     ]
   ): LuceoBase<
     IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I7,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-      >,
+    S & ToSchema<M, MergePath<BasePath, P>, I7, MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6>>,
     BasePath,
     MergePath<BasePath, P>
   >
 
-  // app.on(method, path, handler x8)
+  // app.on(method | method[], path, handler x8)
   <
     M extends string,
     P extends string,
@@ -1769,7 +1552,7 @@ export interface OnHandlerInterface<
     M6 extends H<E7, MergedPath, I6> = H<E7, MergedPath, I6>,
     M7 extends H<E8, MergedPath, I7> = H<E8, MergedPath, I7>,
   >(
-    method: M,
+    method: M | readonly M[],
     path: P,
     ...handlers: [
       H<E2, MergedPath, I> & M1,
@@ -1788,20 +1571,13 @@ export interface OnHandlerInterface<
         M,
         MergePath<BasePath, P>,
         I8,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-        | MergeMiddlewareResponse<M7>
+        MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6 | M7>
       >,
     BasePath,
     MergePath<BasePath, P>
   >
 
-  // app.on(method, path, handler x9)
+  // app.on(method | method[], path, handler x9)
   <
     M extends string,
     P extends string,
@@ -1835,7 +1611,7 @@ export interface OnHandlerInterface<
     M7 extends H<E8, MergedPath, I7> = H<E8, MergedPath, I7>,
     M8 extends H<E9, MergedPath, I8> = H<E9, MergedPath, I8>,
   >(
-    method: M,
+    method: M | readonly M[],
     path: P,
     ...handlers: [
       H<E2, MergedPath, I> & M1,
@@ -1855,21 +1631,13 @@ export interface OnHandlerInterface<
         M,
         MergePath<BasePath, P>,
         I9,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-        | MergeMiddlewareResponse<M7>
-        | MergeMiddlewareResponse<M8>
+        MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6 | M7 | M8>
       >,
     BasePath,
     MergePath<BasePath, P>
   >
 
-  // app.on(method, path, handler x10)
+  // app.on(method | method[], path, handler x10)
   <
     M extends string,
     P extends string,
@@ -1906,7 +1674,7 @@ export interface OnHandlerInterface<
     M8 extends H<E9, MergedPath, I8> = H<E9, MergedPath, I8>,
     M9 extends H<E10, MergedPath, I9> = H<E10, MergedPath, I9>,
   >(
-    method: M,
+    method: M | readonly M[],
     path: P,
     ...handlers: [
       H<E2, MergedPath, I> & M1,
@@ -1927,527 +1695,20 @@ export interface OnHandlerInterface<
         M,
         MergePath<BasePath, P>,
         I10,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-        | MergeMiddlewareResponse<M7>
-        | MergeMiddlewareResponse<M8>
-        | MergeMiddlewareResponse<M9>
+        MergeTypedResponse<R, M1 | M2 | M3 | M4 | M5 | M6 | M7 | M8 | M9>
       >,
     BasePath,
     MergePath<BasePath, P>
   >
 
-  // app.on(method, path, ...handler)
+  // app.on(method | method[], path, ...handler)
   <
     M extends string,
     P extends string,
     R extends HandlerResponse<any> = any,
     I extends Input = BlankInput,
   >(
-    method: M,
-    path: P,
-    ...handlers: [H<E, MergePath<BasePath, P>, I, R>, ...H<E, MergePath<BasePath, P>, I, R>[]]
-  ): LuceoBase<
-    E,
-    S & ToSchema<M, MergePath<BasePath, P>, I, MergeTypedResponse<R>>,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, handler)
-  <
-    M extends string,
-    P extends string,
-    MergedPath extends MergePath<BasePath, P>,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-    E2 extends Env = E,
-  >(
-    methods: M[],
-    path: P,
-    handler: H<E2, MergedPath, I, R>
-  ): LuceoBase<
-    IntersectNonAnyTypes<[E, E2]>,
-    S & ToSchema<M, MergePath<BasePath, P>, I, MergeTypedResponse<R>>,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, handler x2)
-  <
-    M extends string,
-    P extends string,
-    MergedPath extends MergePath<BasePath, P>,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-    I2 extends Input = I,
-    E2 extends Env = E,
-    E3 extends Env = IntersectNonAnyTypes<[E, E2]>,
-    // Middleware
-    M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
-  >(
-    methods: M[],
-    path: P,
-    ...handlers: [H<E2, MergedPath, I> & M1, H<E3, MergedPath, I2, R>]
-  ): LuceoBase<
-    IntersectNonAnyTypes<[E, E2, E3]>,
-    S &
-      ToSchema<M, MergePath<BasePath, P>, I2, MergeTypedResponse<R> | MergeMiddlewareResponse<M1>>,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, handler x3)
-  <
-    M extends string,
-    P extends string,
-    MergedPath extends MergePath<BasePath, P>,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-    I2 extends Input = I,
-    I3 extends Input = I & I2,
-    E2 extends Env = E,
-    E3 extends Env = IntersectNonAnyTypes<[E, E2]>,
-    E4 extends Env = IntersectNonAnyTypes<[E, E2, E3]>,
-    // Middleware
-    M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
-    M2 extends H<E3, MergedPath, I2> = H<E3, MergedPath, I2>,
-  >(
-    methods: M[],
-    path: P,
-    ...handlers: [H<E2, MergedPath, I> & M1, H<E3, MergedPath, I2> & M2, H<E4, MergedPath, I3, R>]
-  ): LuceoBase<
-    IntersectNonAnyTypes<[E, E2, E3, E4]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I3,
-        MergeTypedResponse<R> | MergeMiddlewareResponse<M1> | MergeMiddlewareResponse<M2>
-      >,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, handler x4)
-  <
-    M extends string,
-    P extends string,
-    MergedPath extends MergePath<BasePath, P>,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-    I2 extends Input = I,
-    I3 extends Input = I & I2,
-    I4 extends Input = I & I2 & I3,
-    E2 extends Env = E,
-    E3 extends Env = IntersectNonAnyTypes<[E, E2]>,
-    E4 extends Env = IntersectNonAnyTypes<[E, E2, E3]>,
-    E5 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4]>,
-    // Middleware
-    M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
-    M2 extends H<E3, MergedPath, I2> = H<E3, MergedPath, I2>,
-    M3 extends H<E4, MergedPath, I3> = H<E4, MergedPath, I3>,
-  >(
-    methods: M[],
-    path: P,
-    ...handlers: [
-      H<E2, MergedPath, I> & M1,
-      H<E3, MergedPath, I2> & M2,
-      H<E4, MergedPath, I3> & M3,
-      H<E5, MergedPath, I4, R>,
-    ]
-  ): LuceoBase<
-    IntersectNonAnyTypes<[E, E2, E3, E4, E5]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I4,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-      >,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, handler x5)
-  <
-    M extends string,
-    P extends string,
-    MergedPath extends MergePath<BasePath, P>,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-    I2 extends Input = I,
-    I3 extends Input = I & I2,
-    I4 extends Input = I & I2 & I3,
-    I5 extends Input = I & I2 & I3 & I4,
-    E2 extends Env = E,
-    E3 extends Env = IntersectNonAnyTypes<[E, E2]>,
-    E4 extends Env = IntersectNonAnyTypes<[E, E2, E3]>,
-    E5 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4]>,
-    E6 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5]>,
-    // Middleware
-    M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
-    M2 extends H<E3, MergedPath, I2> = H<E3, MergedPath, I2>,
-    M3 extends H<E4, MergedPath, I3> = H<E4, MergedPath, I3>,
-    M4 extends H<E5, MergedPath, I4> = H<E5, MergedPath, I4>,
-  >(
-    methods: M[],
-    path: P,
-    ...handlers: [
-      H<E2, MergedPath, I> & M1,
-      H<E3, MergedPath, I2> & M2,
-      H<E4, MergedPath, I3> & M3,
-      H<E5, MergedPath, I4> & M4,
-      H<E6, MergedPath, I5, R>,
-    ]
-  ): LuceoBase<
-    IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I5,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-      >,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, handler x6)
-  <
-    M extends string,
-    P extends string,
-    MergedPath extends MergePath<BasePath, P>,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-    I2 extends Input = I,
-    I3 extends Input = I & I2,
-    I4 extends Input = I & I2 & I3,
-    I5 extends Input = I & I2 & I3 & I4,
-    I6 extends Input = I & I2 & I3 & I4 & I5,
-    E2 extends Env = E,
-    E3 extends Env = IntersectNonAnyTypes<[E, E2]>,
-    E4 extends Env = IntersectNonAnyTypes<[E, E2, E3]>,
-    E5 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4]>,
-    E6 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5]>,
-    E7 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6]>,
-    // Middleware
-    M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
-    M2 extends H<E3, MergedPath, I2> = H<E3, MergedPath, I2>,
-    M3 extends H<E4, MergedPath, I3> = H<E4, MergedPath, I3>,
-    M4 extends H<E5, MergedPath, I4> = H<E5, MergedPath, I4>,
-    M5 extends H<E6, MergedPath, I5> = H<E6, MergedPath, I5>,
-  >(
-    methods: M[],
-    path: P,
-    ...handlers: [
-      H<E2, MergedPath, I> & M1,
-      H<E3, MergedPath, I2> & M2,
-      H<E4, MergedPath, I3> & M3,
-      H<E5, MergedPath, I4> & M4,
-      H<E6, MergedPath, I5> & M5,
-      H<E7, MergedPath, I6, R>,
-    ]
-  ): LuceoBase<
-    IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I6,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-      >,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, handler x7)
-  <
-    M extends string,
-    P extends string,
-    MergedPath extends MergePath<BasePath, P>,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-    I2 extends Input = I,
-    I3 extends Input = I & I2,
-    I4 extends Input = I & I2 & I3,
-    I5 extends Input = I & I2 & I3 & I4,
-    I6 extends Input = I & I2 & I3 & I4 & I5,
-    I7 extends Input = I & I2 & I3 & I4 & I5 & I6,
-    E2 extends Env = E,
-    E3 extends Env = IntersectNonAnyTypes<[E, E2]>,
-    E4 extends Env = IntersectNonAnyTypes<[E, E2, E3]>,
-    E5 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4]>,
-    E6 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5]>,
-    E7 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6]>,
-    E8 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7]>,
-    // Middleware
-    M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
-    M2 extends H<E3, MergedPath, I2> = H<E3, MergedPath, I2>,
-    M3 extends H<E4, MergedPath, I3> = H<E4, MergedPath, I3>,
-    M4 extends H<E5, MergedPath, I4> = H<E5, MergedPath, I4>,
-    M5 extends H<E6, MergedPath, I5> = H<E6, MergedPath, I5>,
-    M6 extends H<E7, MergedPath, I6> = H<E7, MergedPath, I6>,
-  >(
-    methods: M[],
-    path: P,
-    ...handlers: [
-      H<E2, MergedPath, I> & M1,
-      H<E3, MergedPath, I2> & M2,
-      H<E4, MergedPath, I3> & M3,
-      H<E5, MergedPath, I4> & M4,
-      H<E6, MergedPath, I5> & M5,
-      H<E7, MergedPath, I6> & M6,
-      H<E8, MergedPath, I7, R>,
-    ]
-  ): LuceoBase<
-    IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I7,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-      >,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, handler x8)
-  <
-    M extends string,
-    P extends string,
-    MergedPath extends MergePath<BasePath, P>,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-    I2 extends Input = I,
-    I3 extends Input = I & I2,
-    I4 extends Input = I & I2 & I3,
-    I5 extends Input = I & I2 & I3 & I4,
-    I6 extends Input = I & I2 & I3 & I4 & I5,
-    I7 extends Input = I & I2 & I3 & I4 & I5 & I6,
-    I8 extends Input = I & I2 & I3 & I4 & I5 & I6 & I7,
-    E2 extends Env = E,
-    E3 extends Env = IntersectNonAnyTypes<[E, E2]>,
-    E4 extends Env = IntersectNonAnyTypes<[E, E2, E3]>,
-    E5 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4]>,
-    E6 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5]>,
-    E7 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6]>,
-    E8 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7]>,
-    E9 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8]>,
-    // Middleware
-    M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
-    M2 extends H<E3, MergedPath, I2> = H<E3, MergedPath, I2>,
-    M3 extends H<E4, MergedPath, I3> = H<E4, MergedPath, I3>,
-    M4 extends H<E5, MergedPath, I4> = H<E5, MergedPath, I4>,
-    M5 extends H<E6, MergedPath, I5> = H<E6, MergedPath, I5>,
-    M6 extends H<E7, MergedPath, I6> = H<E7, MergedPath, I6>,
-    M7 extends H<E8, MergedPath, I7> = H<E8, MergedPath, I7>,
-  >(
-    methods: M[],
-    path: P,
-    ...handlers: [
-      H<E2, MergedPath, I> & M1,
-      H<E3, MergedPath, I2> & M2,
-      H<E4, MergedPath, I3> & M3,
-      H<E5, MergedPath, I4> & M4,
-      H<E6, MergedPath, I5> & M5,
-      H<E7, MergedPath, I6> & M6,
-      H<E8, MergedPath, I7> & M7,
-      H<E9, MergedPath, I8, R>,
-    ]
-  ): LuceoBase<
-    IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8, E9]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I8,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-        | MergeMiddlewareResponse<M7>
-      >,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, handler x9)
-  <
-    M extends string,
-    P extends string,
-    MergedPath extends MergePath<BasePath, P>,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-    I2 extends Input = I,
-    I3 extends Input = I & I2,
-    I4 extends Input = I & I2 & I3,
-    I5 extends Input = I & I2 & I3 & I4,
-    I6 extends Input = I & I2 & I3 & I4 & I5,
-    I7 extends Input = I & I2 & I3 & I4 & I5 & I6,
-    I8 extends Input = I & I2 & I3 & I4 & I5 & I6 & I7,
-    I9 extends Input = I & I2 & I3 & I4 & I5 & I6 & I7 & I8,
-    E2 extends Env = E,
-    E3 extends Env = IntersectNonAnyTypes<[E, E2]>,
-    E4 extends Env = IntersectNonAnyTypes<[E, E2, E3]>,
-    E5 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4]>,
-    E6 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5]>,
-    E7 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6]>,
-    E8 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7]>,
-    E9 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8]>,
-    E10 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8, E9]>,
-    // Middleware
-    M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
-    M2 extends H<E3, MergedPath, I2> = H<E3, MergedPath, I2>,
-    M3 extends H<E4, MergedPath, I3> = H<E4, MergedPath, I3>,
-    M4 extends H<E5, MergedPath, I4> = H<E5, MergedPath, I4>,
-    M5 extends H<E6, MergedPath, I5> = H<E6, MergedPath, I5>,
-    M6 extends H<E7, MergedPath, I6> = H<E7, MergedPath, I6>,
-    M7 extends H<E8, MergedPath, I7> = H<E8, MergedPath, I7>,
-    M8 extends H<E9, MergedPath, I8> = H<E9, MergedPath, I8>,
-  >(
-    methods: M[],
-    path: P,
-    ...handlers: [
-      H<E2, MergedPath, I> & M1,
-      H<E3, MergedPath, I2> & M2,
-      H<E4, MergedPath, I3> & M3,
-      H<E5, MergedPath, I4> & M4,
-      H<E6, MergedPath, I5> & M5,
-      H<E7, MergedPath, I6> & M6,
-      H<E8, MergedPath, I7> & M7,
-      H<E9, MergedPath, I8> & M8,
-      H<E10, MergedPath, I9, R>,
-    ]
-  ): LuceoBase<
-    IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8, E9, E10]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I9,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-        | MergeMiddlewareResponse<M7>
-        | MergeMiddlewareResponse<M8>
-      >,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, handler x10)
-  <
-    M extends string,
-    P extends string,
-    MergedPath extends MergePath<BasePath, P>,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-    I2 extends Input = I,
-    I3 extends Input = I & I2,
-    I4 extends Input = I & I2 & I3,
-    I5 extends Input = I & I2 & I3 & I4,
-    I6 extends Input = I & I2 & I3 & I4 & I5,
-    I7 extends Input = I & I2 & I3 & I4 & I5 & I6,
-    I8 extends Input = I & I2 & I3 & I4 & I5 & I6 & I7,
-    I9 extends Input = I & I2 & I3 & I4 & I5 & I6 & I7 & I8,
-    I10 extends Input = I & I2 & I3 & I4 & I5 & I6 & I7 & I8 & I9,
-    E2 extends Env = E,
-    E3 extends Env = IntersectNonAnyTypes<[E, E2]>,
-    E4 extends Env = IntersectNonAnyTypes<[E, E2, E3]>,
-    E5 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4]>,
-    E6 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5]>,
-    E7 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6]>,
-    E8 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7]>,
-    E9 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8]>,
-    E10 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8, E9]>,
-    E11 extends Env = IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8, E9, E10]>,
-    // Middleware
-    M1 extends H<E2, MergedPath, I> = H<E2, MergedPath, I>,
-    M2 extends H<E3, MergedPath, I2> = H<E3, MergedPath, I2>,
-    M3 extends H<E4, MergedPath, I3> = H<E4, MergedPath, I3>,
-    M4 extends H<E5, MergedPath, I4> = H<E5, MergedPath, I4>,
-    M5 extends H<E6, MergedPath, I5> = H<E6, MergedPath, I5>,
-    M6 extends H<E7, MergedPath, I6> = H<E7, MergedPath, I6>,
-    M7 extends H<E8, MergedPath, I7> = H<E8, MergedPath, I7>,
-    M8 extends H<E9, MergedPath, I8> = H<E9, MergedPath, I8>,
-    M9 extends H<E10, MergedPath, I9> = H<E10, MergedPath, I9>,
-  >(
-    methods: M[],
-    path: P,
-    ...handlers: [
-      H<E2, MergedPath, I> & M1,
-      H<E3, MergedPath, I2> & M2,
-      H<E4, MergedPath, I3> & M3,
-      H<E5, MergedPath, I4> & M4,
-      H<E6, MergedPath, I5> & M5,
-      H<E7, MergedPath, I6> & M6,
-      H<E8, MergedPath, I7> & M7,
-      H<E9, MergedPath, I8> & M8,
-      H<E10, MergedPath, I9> & M9,
-      H<E11, MergedPath, I10, R>,
-    ]
-  ): LuceoBase<
-    IntersectNonAnyTypes<[E, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11]>,
-    S &
-      ToSchema<
-        M,
-        MergePath<BasePath, P>,
-        I10,
-        | MergeTypedResponse<R>
-        | MergeMiddlewareResponse<M1>
-        | MergeMiddlewareResponse<M2>
-        | MergeMiddlewareResponse<M3>
-        | MergeMiddlewareResponse<M4>
-        | MergeMiddlewareResponse<M5>
-        | MergeMiddlewareResponse<M6>
-        | MergeMiddlewareResponse<M7>
-        | MergeMiddlewareResponse<M8>
-        | MergeMiddlewareResponse<M9>
-      >,
-    BasePath,
-    MergePath<BasePath, P>
-  >
-
-  // app.on(method[], path, ...handlers[])
-  <
-    M extends string,
-    P extends string,
-    R extends HandlerResponse<any> = any,
-    I extends Input = BlankInput,
-  >(
-    methods: M[],
+    method: M | readonly M[],
     path: P,
     ...handlers: [H<E, MergePath<BasePath, P>, I, R>, ...H<E, MergePath<BasePath, P>, I, R>[]]
   ): LuceoBase<
@@ -2465,7 +1726,7 @@ export interface OnHandlerInterface<
     R extends HandlerResponse<any> = any,
     E2 extends Env = E,
   >(
-    methods: M | M[],
+    methods: M | readonly M[],
     paths: Ps,
     ...handlers: H<E2, MergePath<BasePath, Ps[number]>, I, R>[]
   ): LuceoBase<
@@ -2478,7 +1739,7 @@ export interface OnHandlerInterface<
 
 ////////////////////////////////////////
 //////                            //////
-//////           ToSchema           //////
+//////           ToSchema         //////
 //////                            //////
 ////////////////////////////////////////
 
@@ -2652,36 +1913,19 @@ export type TypedResponse<
   _format: F
 }
 
-type MergeTypedResponse<T> =
-  T extends Promise<void>
-    ? T
-    : T extends Promise<infer T2>
-      ? T2 extends TypedResponse
-        ? T2
-        : TypedResponse
-      : T extends TypedResponse
-        ? T
-        : TypedResponse
+type RouteResponse<R> = R extends TypedResponse ? R : TypedResponse
+type MergeTypedResponse<R, Middleware = never> =
+  | (R extends Promise<void> ? R : RouteResponse<Awaited<R>>)
+  | MergeMiddlewareResponse<Middleware>
 
-type ExtractTypedResponseOnly<T> = T extends TypedResponse ? T : never
-
-type MergeMiddlewareResponse<T> = T extends (c: any, next: any) => Promise<infer R>
-  ? IsAny<R> extends true
+// Distribute over the middleware tuple's members before discarding untyped responses.
+type MergeMiddlewareResponse<T> = T extends (...args: never[]) => infer R
+  ? IsAny<Awaited<R>> extends true
     ? never
-    : Response extends R
+    : Response extends Awaited<R>
       ? never
-      : Exclude<R, void> extends never
-        ? never
-        : Exclude<R, void> extends Response | TypedResponse<any, any, any>
-          ? ExtractTypedResponseOnly<Exclude<R, void>>
-          : never
-  : T extends (c: any, next: any) => infer R
-    ? IsAny<R> extends true
-      ? never
-      : R extends Response | TypedResponse<any, any, any>
-        ? ExtractTypedResponseOnly<R>
-        : never
-    : never
+      : Extract<Awaited<R>, TypedResponse>
+  : never
 
 ////////////////////////////////////////
 //////                             /////
@@ -2725,7 +1969,7 @@ export type ParamKeyToRecord<T extends string> = T extends `${infer R}?`
 
 ////////////////////////////////////////
 //////                            //////
-/////       For LuceoRequest       //////
+//////      For LuceoRequest      //////
 //////                            //////
 ////////////////////////////////////////
 
@@ -2759,17 +2003,9 @@ export type ExtractSchemaForStatusCode<T, Status extends number> = {
   }
 }
 
-export type ExtractHandlerResponse<T> = T extends (c: any, next: any) => Promise<infer R>
-  ? Exclude<R, void> extends never
-    ? never // Only void in the type → filter out
-    : Exclude<R, void> extends Response | TypedResponse<any, any, any>
-      ? Exclude<R, void> // Return the response type without void
-      : never // Invalid response type → filter out
-  : T extends (c: any, next: any) => infer R
-    ? R extends Response | TypedResponse<any, any, any>
-      ? R
-      : never
-    : never
+export type ExtractHandlerResponse<T> = T extends (...args: never[]) => infer R
+  ? Extract<Awaited<R>, Response | TypedResponse>
+  : never
 
 type ProcessHead<T> = IfAnyThenEmptyObject<T extends Env ? (Env extends T ? {} : T) : T>
 export type IntersectNonAnyTypes<T extends any[]> = T extends [infer Head, ...infer Rest]

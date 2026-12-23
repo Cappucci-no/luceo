@@ -1,5 +1,6 @@
 /** @jsxImportSource ../../jsx */
 import { expectTypeOf } from 'vitest'
+
 import { jsxRenderer, useRequestContext } from '.'
 import { html } from '../../helper/html'
 import type { FC } from '../../jsx'
@@ -357,8 +358,8 @@ d.replaceWith(c.content)
     const app = new Luceo()
     app.use(jsxRenderer(async ({ children }) => <div>{children}</div>, { stream: true }))
     app.get('/', (c) => {
-      c.header('X-Message-Set', 'Hello')
-      c.header('X-Message-Append', 'Hello', { append: true })
+      c.res.headers.set('X-Message-Set', 'Hello')
+      c.res.headers.append('X-Message-Append', 'Hello')
       return c.render('Hi', { title: 'Hi' })
     })
     const res = await app.request('/')
@@ -382,8 +383,8 @@ d.replaceWith(c.content)
 
     const VariableFoo: FC = () => {
       const c = useRequestContext<JSXRendererEnv>()
-      expectTypeOf(c.get('foo')).toEqualTypeOf<string>()
-      return html`${c.get('foo')}`
+      expectTypeOf(c.var.foo).toEqualTypeOf<string>()
+      return html`${c.var.foo}`
     }
 
     const BindingsBar: FC = () => {
@@ -395,7 +396,7 @@ d.replaceWith(c.content)
     const app = new Luceo<JSXRendererEnv>()
     app.use('*', jsxRenderer())
     app.get('/', (c) => {
-      c.set('foo', 'fooValue')
+      c.var.foo = 'fooValue'
       return c.render(
         <>
           <h1>
@@ -479,8 +480,8 @@ d.replaceWith(c.content)
     )
   })
 
-  describe('keep context status', async () => {
-    it('Should keep context status', async () => {
+  describe('set rendered response status', async () => {
+    it('Should set rendered response status', async () => {
       const app = new Luceo()
       app.use(
         '*',
@@ -492,9 +493,9 @@ d.replaceWith(c.content)
           )
         })
       )
-      app.get('/', (c) => {
-        c.status(201)
-        return c.render(<h1>Hello</h1>, { title: 'Title' })
+      app.get('/', async (c) => {
+        const page = await c.render(<h1>Hello</h1>, { title: 'Title' })
+        return page.status(201)
       })
       const res = await app.request('/')
       expect(res).not.toBeNull()
@@ -502,7 +503,7 @@ d.replaceWith(c.content)
       expect(await res.text()).toBe('<!DOCTYPE html><html><body><h1>Hello</h1></body></html>')
     })
 
-    it('Should keep context status with stream option', async () => {
+    it('Should set rendered response status with stream option', async () => {
       const app = new Luceo()
       app.use(
         '*',
@@ -517,9 +518,9 @@ d.replaceWith(c.content)
           { stream: true }
         )
       )
-      app.get('/', (c) => {
-        c.status(201)
-        return c.render(<h1>Hello</h1>, { title: 'Title' })
+      app.get('/', async (c) => {
+        const page = await c.render(<h1>Hello</h1>, { title: 'Title' })
+        return page.status(201)
       })
       const res = await app.request('/')
       expect(res).not.toBeNull()

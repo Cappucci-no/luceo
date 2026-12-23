@@ -35,11 +35,11 @@ type BodyLimitOptions = {
  *   bodyLimit({
  *     maxSize: 50 * 1024, // 50kb
  *     onError: (c) => {
- *       return c.text('overflow :(', 413)
+ *       return c.text('overflow :(').status(413)
  *     },
  *   }),
  *   async (c) => {
- *     const body = await c.req.parseBody()
+ *     const body = await c.req.form()
  *     if (body['file'] instanceof File) {
  *       console.log(`Got file sized: ${body['file'].size}`)
  *     }

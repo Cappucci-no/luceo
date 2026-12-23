@@ -1,5 +1,6 @@
 /** @jsxImportSource ../ */
 import { JSDOM } from 'jsdom'
+
 import { useEffect } from '.'
 import DefaultExport, { createRoot, hydrateRoot } from './client'
 

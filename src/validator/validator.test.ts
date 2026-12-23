@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import * as z from 'zod'
+
 import type { Context } from '../context'
 import { HTTPException } from '../http-exception'
 import { Luceo } from '../luceo'
@@ -13,7 +14,7 @@ import type {
   TypedResponse,
   ValidationTargets,
 } from '../types'
-import type { ContentfulStatusCode, StatusCode } from '../utils/http-status'
+import type { StatusCode } from '../utils/http-status'
 import type { Equal, Expect } from '../utils/types'
 import type { ValidationFunction } from './validator'
 import { validator } from './validator'
@@ -45,7 +46,7 @@ const zodValidator = <
   const validationFunc = (value: unknown, c: Context<E, P>) => {
     const result = schema.safeParse(value)
     if (!result.success) {
-      return c.text('Invalid!', 400)
+      return c.text('Invalid!').status(400)
     }
     return result.data as z.output<T>
   }
@@ -71,11 +72,11 @@ describe('Basic', () => {
     validator('query', (value, c) => {
       type verify = Expect<Equal<Record<string, string | string[]>, typeof value>>
       if (!value.q) {
-        return c.text('Invalid!', 400)
+        return c.text('Invalid!').status(400)
       }
     }),
     (c) => {
-      return c.text('Valid!', 200)
+      return c.text('Valid!')
     }
   )
 
@@ -118,9 +119,9 @@ describe('Basic', () => {
 
 const onErrorHandler: ErrorHandler = (e, c) => {
   if (e instanceof HTTPException) {
-    return c.json({ message: e.message, success: false }, e.status)
+    return c.json({ message: e.message, success: false }).status(e.status)
   }
-  return c.json({ message: e.message }, 500)
+  return c.json({ message: e.message }).status(500)
 }
 
 describe('JSON', () => {
@@ -129,7 +130,7 @@ describe('JSON', () => {
     '/post',
     validator('json', (value) => value),
     (c) => {
-      return c.json(c.req.valid('json'))
+      return c.json(c.req.validated.json)
     }
   )
 
@@ -158,17 +159,15 @@ describe('JSON', () => {
     expect(await res.json()).toEqual({ foo: 'bar' })
   })
 
-  it('Should not validate if Content-Type is not set', async () => {
+  it('Should reject a body when Content-Type is not set', async () => {
     const res = await app.request('http://localhost/post', {
       method: 'POST',
       body: JSON.stringify({ foo: 'bar' }),
     })
-    expect(res.status).toBe(200)
-    const data = await res.json()
-    expect(data.foo).toBeUndefined()
+    expect(res.status).toBe(415)
   })
 
-  it('Should not validate if Content-Type is wrong', async () => {
+  it('Should reject a body with an unsupported Content-Type', async () => {
     const res = await app.request('http://localhost/post', {
       method: 'POST',
       headers: {
@@ -176,7 +175,7 @@ describe('JSON', () => {
       },
       body: JSON.stringify({ foo: 'bar' }),
     })
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(415)
   })
 
   it('Should validate if Content-Type is a application/json with a charset', async () => {
@@ -234,7 +233,7 @@ describe('JSON', () => {
     }
   })
 
-  it('Should not validate if Content-Type does not start with application/json', async () => {
+  it('Should reject a malformed Content-Type', async () => {
     const res = await app.request('http://localhost/post', {
       method: 'POST',
       headers: {
@@ -242,9 +241,7 @@ describe('JSON', () => {
       },
       body: JSON.stringify({ foo: 'bar' }),
     })
-    expect(res.status).toBe(200)
-    const data = await res.json()
-    expect(data.foo).toBeUndefined()
+    expect(res.status).toBe(415)
   })
 })
 
@@ -254,7 +251,7 @@ describe('Malformed JSON', () => {
     '/post',
     validator('json', (value) => value),
     (c) => {
-      return c.json(c.req.valid('json'))
+      return c.json(c.req.validated.json)
     }
   )
 
@@ -278,7 +275,7 @@ describe('FormData', () => {
     '/post',
     validator('form', (value) => value),
     (c) => {
-      return c.json(c.req.valid('form'))
+      return c.json(c.req.validated.form)
     }
   )
 
@@ -417,7 +414,7 @@ describe('Malformed FormData request', () => {
     '/post',
     validator('form', (value) => value),
     (c) => {
-      return c.json(c.req.valid('form'))
+      return c.json(c.req.validated.form)
     }
   )
   app.onError(onErrorHandler)
@@ -471,8 +468,8 @@ describe('JSON and FormData', () => {
     validator('json', (value) => value),
     validator('form', (value) => value),
     async (c) => {
-      const jsonData = c.req.valid('json')
-      const formData = c.req.valid('form')
+      const jsonData = c.req.validated.json
+      const formData = c.req.validated.form
       return c.json({
         json: jsonData,
         form: formData,
@@ -511,12 +508,12 @@ describe('Content-Type with several media types', () => {
   app.post(
     '/json',
     validator('json', (value) => value),
-    (c) => c.json(c.req.valid('json'))
+    (c) => c.json(c.req.validated.json)
   )
   app.post(
     '/form',
     validator('form', (value) => value),
-    (c) => c.json(c.req.valid('form'))
+    (c) => c.json(c.req.validated.form)
   )
 
   it.each([
@@ -598,7 +595,7 @@ describe('Cached contents', () => {
         }),
         async (c) => {
           const data = await c.req.json()
-          return c.json(data, 200)
+          return c.json(data)
         }
       )
     }
@@ -638,7 +635,7 @@ describe('Cached contents', () => {
           return value
         }),
         async (c) => {
-          return c.json({ message: 'OK' }, 200)
+          return c.json({ message: 'OK' })
         }
       )
     }
@@ -669,7 +666,7 @@ describe('Validator middleware with a custom validation function', () => {
   }
 
   const route = app.post('/post', validator('json', validationFunction), (c) => {
-    const post = c.req.valid('json')
+    const post = c.req.validated.json
     type Expected = {
       id: number
     }
@@ -704,7 +701,7 @@ describe('Validator middleware with a custom validation function', () => {
               }
             }
             outputFormat: 'json'
-            status: ContentfulStatusCode
+            status: 200
           }
     }
   }
@@ -740,7 +737,7 @@ describe('Validator middleware with Zod validates JSON', () => {
   })
 
   const route = app.post('/post', zodValidator('json', schema), (c) => {
-    const post = c.req.valid('json')
+    const post = c.req.validated.json
     type Expected = {
       id: number
       title: string
@@ -779,7 +776,7 @@ describe('Validator middleware with Zod validates JSON', () => {
               }
             }
             outputFormat: 'json'
-            status: ContentfulStatusCode
+            status: 200
           }
     }
   }
@@ -832,7 +829,7 @@ describe('Validator middleware with Zod validates Form data', () => {
     title: z.string(),
   })
   app.post('/post', zodValidator('form', schema), (c) => {
-    const post = c.req.valid('form')
+    const post = c.req.validated.form
     return c.json({
       post: post,
     })
@@ -855,12 +852,11 @@ describe('Validator middleware with Zod validates Form data', () => {
     })
   })
 
-  it('Should validate Form data and return 400 response', async () => {
+  it('Should reject Form data without a form Content-Type', async () => {
     const res = await app.request('http://localhost/post', {
       method: 'POST',
     })
-    expect(res.status).toBe(400)
-    expect(await res.text()).toBe('Invalid!')
+    expect(res.status).toBe(415)
   })
 })
 
@@ -880,7 +876,7 @@ describe('Validator middleware with Zod validates query params', () => {
   })
 
   app.get('/search', zodValidator('query', schema), (c) => {
-    const res = c.req.valid('query')
+    const res = c.req.validated.query
     return c.json({
       page: res.page,
       tags: res.tag,
@@ -916,7 +912,7 @@ describe('Validator middleware with Zod validates param', () => {
     title: z.string(),
   })
   app.get('/users/:id/books/:title', zodValidator('param', schema), (c) => {
-    const param = c.req.valid('param')
+    const param = c.req.validated.param
     return c.json({
       param: param,
     })
@@ -948,7 +944,7 @@ describe('Validator middleware with Zod validates header values', () => {
   })
 
   app.get('/ping', zodValidator('header', schema), (c) => {
-    const data = c.req.valid('header')
+    const data = c.req.validated.header
     const xRequestId = data['x-request-id']
     return c.json({
       xRequestId,
@@ -986,7 +982,7 @@ describe('Validator middleware with Zod validates cookies', () => {
   })
 
   app.get('/api/user', zodValidator('cookie', schema), (c) => {
-    const { debug } = c.req.valid('cookie')
+    const { debug } = c.req.validated.cookie
     return c.json({
       debug,
     })
@@ -1039,12 +1035,12 @@ describe('Validator middleware with Zod multiple validators', () => {
       })
     ),
     (c) => {
-      const id = c.get('id')
+      const id = c.var.id
       type verify = Expect<Equal<number, typeof id>>
-      const formValidatedData = c.req.valid('form')
+      const formValidatedData = c.req.validated.form
       type verify2 = Expect<Equal<{ title: string }, typeof formValidatedData>>
-      const { page } = c.req.valid('query')
-      const { title } = c.req.valid('form')
+      const { page } = c.req.validated.query
+      const { title } = c.req.validated.form
       return c.json({ page, title })
     }
   )
@@ -1083,7 +1079,7 @@ describe('Validator middleware with Zod multiple validators', () => {
               title: string
             }
             outputFormat: 'json'
-            status: ContentfulStatusCode
+            status: 200
           }
     }
   }
@@ -1104,12 +1100,11 @@ describe('Validator middleware with Zod multiple validators', () => {
     })
   })
 
-  it('Should validate both query param and form data and return 400 response', async () => {
+  it('Should reject a form request without a form Content-Type', async () => {
     const res = await app.request('http://localhost/posts?page=2', {
       method: 'POST',
     })
-    expect(res.status).toBe(400)
-    expect(await res.text()).toBe('Invalid!')
+    expect(res.status).toBe(415)
   })
 })
 
@@ -1147,7 +1142,7 @@ it('With path parameters', () => {
         }
         output: 'Valid!'
         outputFormat: 'text'
-        status: ContentfulStatusCode
+        status: 200
       }
     }
   }
@@ -1195,7 +1190,7 @@ it('`on`', () => {
           success: true
         }
         outputFormat: 'json'
-        status: ContentfulStatusCode
+        status: 200
       }
     }
   }
@@ -1293,8 +1288,8 @@ describe('Clone Request object', () => {
         }
       }),
       async (c) => {
-        // `c.req.parseBody()` should not throw the error
-        await c.req.parseBody()
+        // `c.req.form()` should not throw the error
+        await c.req.form()
         // `c.req.text()` should not throw the error
         await c.req.text()
         // `c.req.arrayBuffer()` should not throw the error
@@ -1308,7 +1303,7 @@ describe('Clone Request object', () => {
     app.post(
       '/cached',
       async (c, next) => {
-        await c.req.parseBody()
+        await c.req.form()
         await next()
       },
       validator('form', (value) => {
@@ -1318,12 +1313,12 @@ describe('Clone Request object', () => {
         return value
       }),
       (c) => {
-        const v = c.req.valid('form')
+        const v = c.req.validated.form
         return c.json(v)
       }
     )
 
-    it('Should not throw the error with c.req.parseBody()', async () => {
+    it('Should not throw the error with c.req.form()', async () => {
       const body = new FormData()
       body.append('foo', 'bar')
       const req = new Request('http://localhost', {
@@ -1359,7 +1354,7 @@ describe('Async validator function', () => {
       }
     }),
     (c) => {
-      const { page } = c.req.valid('query')
+      const { page } = c.req.validated.query
       return c.json({ page })
     }
   )
@@ -1387,19 +1382,18 @@ describe('Validator with using Zod directly', () => {
       validator('json', (value, c) => {
         const parsed = testSchema.safeParse(value)
         if (!parsed.success) {
-          return c.json({ foo: 'bar' }, 401)
+          return c.json({ foo: 'bar' }).status(401)
         }
         return parsed.data
       }),
       (c) => {
-        const data = c.req.valid('json')
+        const data = c.req.validated.json
         expectTypeOf(data.name).toEqualTypeOf<string>()
-        return c.json(
-          {
+        return c
+          .json({
             message: 'Created!',
-          },
-          201
-        )
+          })
+          .status(201)
       }
     )
 
@@ -1453,7 +1447,7 @@ describe('Transform', () => {
         }
       }),
       (c) => {
-        const { page } = c.req.valid('query')
+        const { page } = c.req.validated.query
         expectTypeOf(page).toEqualTypeOf<number>()
         return c.json({ page })
       }
@@ -1471,7 +1465,7 @@ describe('Transform', () => {
             page: number
           }
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -1498,7 +1492,7 @@ describe('Transform', () => {
         }
       }),
       (c) => {
-        const { page, orderBy, orderByWithdefault } = c.req.valid('query')
+        const { page, orderBy, orderByWithdefault } = c.req.validated.query
         expectTypeOf(page).toEqualTypeOf<number>()
         expectTypeOf(orderBy).toEqualTypeOf<'asc' | 'desc'>()
         expectTypeOf(orderByWithdefault).toEqualTypeOf<'asc' | 'desc' | undefined>()
@@ -1522,7 +1516,7 @@ describe('Transform', () => {
             orderByWithdefault: 'asc' | 'desc' | undefined
           }
           outputFormat: 'json'
-          status: ContentfulStatusCode
+          status: 200
         }
       }
     }
@@ -1610,7 +1604,7 @@ describe('Form validator prototype pollution prevention', () => {
     app.post(
       '/form',
       validator('form', (value) => value),
-      (c) => c.json(c.req.valid('form'))
+      (c) => c.json(c.req.validated.form)
     )
 
     const form = new FormData()

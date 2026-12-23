@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import { expectTypeOf } from 'vitest'
+
 import { hc } from './client'
 import type { Context, ExecutionContext } from './context'
 import { routePath } from './helper/route'
@@ -62,9 +63,8 @@ describe('GET Request', () => {
     })
 
     app.get('/hello-with-shortcuts', (c) => {
-      c.header('X-Custom', 'This is Luceo')
-      c.status(201)
-      return c.html('<h1>Luceo!!!</h1>')
+      c.res.headers.set('X-Custom', 'This is Luceo')
+      return c.html('<h1>Luceo!!!</h1>').status(201)
     })
 
     app.get('/hello-env', (c) => {
@@ -157,9 +157,8 @@ describe('GET Request', () => {
     })
 
     app.get('/hello-with-shortcuts', (c) => {
-      c.header('X-Custom', 'This is Luceo')
-      c.status(201)
-      return c.html('<h1>Luceo!!!</h1>')
+      c.res.headers.set('X-Custom', 'This is Luceo')
+      return c.html('<h1>Luceo!!!</h1>').status(201)
     })
 
     app.get('/hello-env', (c) => {
@@ -1024,7 +1023,7 @@ describe('Header', () => {
   })
 
   app.get('/text-with-custom-header', (c) => {
-    c.header('X-Custom', 'Message')
+    c.res.headers.set('X-Custom', 'Message')
     return c.text('Hello')
   })
 
@@ -1103,7 +1102,7 @@ describe('Middleware', () => {
     })
 
     app.notFound((c) => {
-      return c.text('Not Found Foo', 404)
+      return c.text('Not Found Foo').status(404)
     })
 
     it('logging and custom header', async () => {
@@ -1151,7 +1150,7 @@ describe('Middleware', () => {
       })
       .use(async (c, next) => {
         await next()
-        c.header(
+        c.res.headers.set(
           'x-after',
           c.req.header('x-before') ?? throwExpression('missing `x-before` header')
         )
@@ -1178,7 +1177,7 @@ describe('Middleware', () => {
         },
         async (c, next) => {
           await next()
-          c.header(
+          c.res.headers.set(
             'x-after',
             c.req.header('x-before') ?? throwExpression('missing `x-before` header')
           )
@@ -1210,7 +1209,7 @@ describe('Middleware', () => {
     })
 
     app.get('*', (c) => {
-      c.header('x-custom', 'foo')
+      c.res.headers.set('x-custom', 'foo')
       return c.text('Handler')
     })
 
@@ -1252,9 +1251,9 @@ describe('Middleware with app.HTTP_METHOD', () => {
     const app = new Luceo()
 
     app.all('*', async (c, next) => {
-      c.header('x-before-dispatch', 'foo')
+      c.res.headers.set('x-before-dispatch', 'foo')
       await next()
-      c.header('x-custom-message', 'hello')
+      c.res.headers.set('x-custom-message', 'hello')
     })
 
     const customHeader = async (c: Context, next: Next) => {
@@ -1264,7 +1263,7 @@ describe('Middleware with app.HTTP_METHOD', () => {
 
     const customHeader2 = async (c: Context, next: Next) => {
       await next()
-      c.header('x-custom-foo-2', 'bar-2')
+      c.res.headers.set('x-custom-foo-2', 'bar-2')
     }
 
     app
@@ -1309,7 +1308,7 @@ describe('Not Found', () => {
   const app = new Luceo()
 
   app.notFound((c) => {
-    return c.text('Custom 404 Not Found', 404)
+    return c.text('Custom 404 Not Found').status(404)
   })
 
   app.get('/hello', (c) => {
@@ -1398,7 +1397,7 @@ describe('Not Found', () => {
     })
 
     app.notFound((c) => {
-      return c.text('Custom NotFound', 404)
+      return c.text('Custom NotFound').status(404)
     })
 
     it('Custom 404 Not Found', async () => {
@@ -1439,8 +1438,8 @@ describe('Error handle', () => {
     })
 
     app.onError((err, c) => {
-      c.header('x-debug', err.message)
-      return c.text('Custom Error Message', 500)
+      c.res.headers.set('x-debug', err.message)
+      return c.text('Custom Error Message').status(500)
     })
 
     it('Should handle a non-Error value thrown in a handler', async () => {
@@ -1472,7 +1471,7 @@ describe('Error handle', () => {
       }
       app.get('/', mode === 'async' ? async () => handler() : handler)
       const onError = vi.fn(async (_error: Error, c: Context) =>
-        c.text('Custom Error Message', 500)
+        c.text('Custom Error Message').status(500)
       )
       app.onError(onError)
 
@@ -1505,7 +1504,7 @@ describe('Error handle', () => {
     const app = new Luceo()
     app.use(async (c, next) => {
       await next()
-      c.header('x-after-next', 'executed')
+      c.res.headers.set('x-after-next', 'executed')
     })
     app.get('/', () => {
       throw { message: 'Unexpected error' }
@@ -1522,12 +1521,12 @@ describe('Error handle', () => {
     const app = new Luceo()
     const sub = new Luceo()
     const value = { message: 'Sub-app error' }
-    const onError = vi.fn((_error: Error, c: Context) => c.text('Parent error', 500))
-    const subOnError = vi.fn((_error: Error, c: Context) => c.text('Sub-app error', 500))
+    const onError = vi.fn((_error: Error, c: Context) => c.text('Parent error').status(500))
+    const subOnError = vi.fn((_error: Error, c: Context) => c.text('Sub-app error').status(500))
     app.onError(onError)
     app.use(async (c, next) => {
       await next()
-      c.header('x-after-next', 'executed')
+      c.res.headers.set('x-after-next', 'executed')
     })
     sub.onError(subOnError)
     sub.get('/', async () => {
@@ -1554,7 +1553,7 @@ describe('Error handle', () => {
     app.notFound(() => {
       throw 'Not Found error'
     })
-    app.onError((error, c) => c.text(error.message, 500))
+    app.onError((error, c) => c.text(error.message).status(500))
 
     const res = await app.request('/')
 
@@ -1571,7 +1570,7 @@ describe('Error handle', () => {
     let errorInContext: Error | undefined
     app.onError((_err, c) => {
       errorInContext = c.error
-      return c.text('Custom Error Message', 500)
+      return c.text('Custom Error Message').status(500)
     })
 
     const res = await app.request('/')
@@ -1598,8 +1597,8 @@ describe('Error handle', () => {
         }, 1)
       )
       const message = (await promise) as string
-      c.header('x-debug', err.message)
-      return c.text(`Custom Error Message with ${message}`, 500)
+      c.res.headers.set('x-debug', err.message)
+      return c.text(`Custom Error Message with ${message}`).status(500)
     })
 
     it('Custom Error Message', async () => {
@@ -1638,9 +1637,9 @@ describe('Error handle', () => {
 
     app2.onError((err, c) => {
       if (err instanceof HTTPException && err.status === 401) {
-        return c.text('Custom Error Message', 401)
+        return c.text('Custom Error Message').status(401)
       }
-      return c.text('Internal Server Error', 500)
+      return c.text('Internal Server Error').status(500)
     })
 
     it('Should return 401 response with a custom message', async () => {
@@ -1678,10 +1677,10 @@ describe('Error handle', () => {
       } catch (cause) {
         throw new HTTPException(302, {
           cause,
-          res: c.redirect('/?error=invalid_request', 302),
+          res: c.redirect('/?error=invalid_request').status(302),
         })
       } finally {
-        c.header('x-custom', 'custom message')
+        c.res.headers.set('x-custom', 'custom message')
       }
     })
     it('Should have the custom header', async () => {
@@ -1699,7 +1698,7 @@ describe('Error handling in middleware', () => {
     await next()
     if (c.error) {
       const message = c.error.message
-      c.res = c.text(`Handle the error in middleware, original message is ${message}`, 500)
+      c.res = c.text(`Handle the error in middleware, original message is ${message}`).status(500)
     }
   })
 
@@ -1707,10 +1706,9 @@ describe('Error handling in middleware', () => {
     await next()
     if (c.error) {
       const message = c.error.message
-      c.res = c.text(
-        `Handle the error in middleware with async, original message is ${message}`,
-        500
-      )
+      c.res = c
+        .text(`Handle the error in middleware with async, original message is ${message}`)
+        .status(500)
     }
   })
 
@@ -1742,7 +1740,7 @@ describe('Error handling in middleware', () => {
     const app = new Luceo()
     app
       .use(async (c, next) => {
-        c.header('x-default-use', 'abc')
+        c.res.headers.set('x-default-use', 'abc')
         await next()
       })
       .get('/multiple/abc', (c) => {
@@ -1766,7 +1764,7 @@ describe('Error handling in middleware', () => {
     })
 
     app.onError((err, c) => {
-      return c.text(err.message, 400)
+      return c.text(err.message).status(400)
     })
 
     it('Should handle the error thrown in `notFound()``', async () => {
@@ -1787,18 +1785,20 @@ describe('Request methods with custom middleware', () => {
     const param = c.req.param('foo') // This will cause a type error.
     const header = c.req.header('User-Agent')
     await next()
-    c.header('X-Query-2', query ?? throwExpression('missing `X-Query-2` header'))
-    c.header('X-Param-2', param)
-    c.header('X-Header-2', header ?? throwExpression('missing `X-Header-2` header'))
+    c.res.headers.set('X-Query-2', query ?? throwExpression('missing `X-Query-2` header'))
+    if (param !== undefined) {
+      c.res.headers.set('X-Param-2', param)
+    }
+    c.res.headers.set('X-Header-2', header ?? throwExpression('missing `X-Header-2` header'))
   })
 
   app.get('/:foo', (c) => {
     const query = c.req.query('foo')
     const param = c.req.param('foo')
     const header = c.req.header('User-Agent')
-    c.header('X-Query', query ?? throwExpression('missing `X-Query` header'))
-    c.header('X-Param', param)
-    c.header('X-Header', header ?? throwExpression('missing `X-Header` header'))
+    c.res.headers.set('X-Query', query ?? throwExpression('missing `X-Query` header'))
+    c.res.headers.set('X-Param', param)
+    c.res.headers.set('X-Header', header ?? throwExpression('missing `X-Header` header'))
     return c.body('Luceo')
   })
 
@@ -1826,12 +1826,7 @@ describe('Middleware + c.json(0, requestInit)', () => {
     await next()
   })
   app.get('/', (c) => {
-    return c.json(0, {
-      status: 200,
-      headers: {
-        foo: 'bar',
-      },
-    })
+    return c.json(0).header('foo', 'bar')
   })
   it('Should return a correct headers', async () => {
     const res = await app.request('/')
@@ -2020,11 +2015,11 @@ describe('Luceo with `app.route`', () => {
     })
 
     app.onError((err, c) => {
-      return c.text('onError by app', 500)
+      return c.text('onError by app').status(500)
     })
 
     sub.get('/posts/:id', async (c, next) => {
-      c.header('handler-chain', '1')
+      c.res.headers.set('handler-chain', '1')
       await next()
     })
 
@@ -2037,7 +2032,7 @@ describe('Luceo with `app.route`', () => {
     })
 
     sub.onError((err, c) => {
-      return c.text('onError by sub', 500)
+      return c.text('onError by sub').status(500)
     })
 
     app.route('/sub', sub)
@@ -2073,7 +2068,7 @@ describe('Luceo with `app.route`', () => {
     })
 
     sub.onError((err, c) => {
-      return c.text('onError by sub', 500)
+      return c.text('onError by sub').status(500)
     })
 
     app.route('/sub', sub)
@@ -2095,11 +2090,11 @@ describe('Luceo with `app.route`', () => {
     const sub = new Luceo()
 
     app.get('/explicit-404', async (c) => {
-      c.header('explicit', '1')
+      c.res.headers.set('explicit', '1')
     })
 
     app.notFound((c) => {
-      return c.text('404 Not Found by app', 404)
+      return c.text('404 Not Found by app').status(404)
     })
 
     sub.get('/ok', (c) => {
@@ -2107,11 +2102,11 @@ describe('Luceo with `app.route`', () => {
     })
 
     sub.get('/explicit-404', async (c) => {
-      c.header('explicit', '1')
+      c.res.headers.set('explicit', '1')
     })
 
     sub.notFound((c) => {
-      return c.text('404 Not Found by sub', 404)
+      return c.text('404 Not Found by sub').status(404)
     })
 
     app.route('/sub', sub)
@@ -2150,7 +2145,7 @@ describe('Using other methods with `app.on`', () => {
   it('Should handle PURGE method with RegExpRouter', async () => {
     const app = new Luceo({ router: new RegExpRouter() })
 
-    app.on('PURGE', '/purge', (c) => c.text('Accepted', 202))
+    app.on('PURGE', '/purge', (c) => c.text('Accepted').status(202))
 
     const req = new Request('http://localhost/purge', {
       method: 'PURGE',
@@ -2163,7 +2158,7 @@ describe('Using other methods with `app.on`', () => {
   it('Should handle PURGE method with TrieRouter', async () => {
     const app = new Luceo({ router: new TrieRouter() })
 
-    app.on('PURGE', '/purge', (c) => c.text('Accepted', 202))
+    app.on('PURGE', '/purge', (c) => c.text('Accepted').status(202))
 
     const req = new Request('http://localhost/purge', {
       method: 'PURGE',
@@ -2220,7 +2215,7 @@ describe('Using QUERY with `app.query` and `app.on`', () => {
   it('Should handle QUERY method with app.query()', async () => {
     const app = new Luceo()
 
-    app.query('/query', (c) => c.text('Accepted', 202))
+    app.query('/query', (c) => c.text('Accepted').status(202))
 
     const req = new Request('http://localhost/query', {
       method: 'QUERY',
@@ -2233,7 +2228,7 @@ describe('Using QUERY with `app.query` and `app.on`', () => {
   it('Should handle QUERY method with RegExpRouter', async () => {
     const app = new Luceo({ router: new RegExpRouter() })
 
-    app.on('QUERY', '/query', (c) => c.text('Accepted', 202))
+    app.on('QUERY', '/query', (c) => c.text('Accepted').status(202))
 
     const req = new Request('http://localhost/query', {
       method: 'QUERY',
@@ -2246,7 +2241,7 @@ describe('Using QUERY with `app.query` and `app.on`', () => {
   it('Should handle QUERY method with TrieRouter', async () => {
     const app = new Luceo({ router: new TrieRouter() })
 
-    app.on('QUERY', '/query', (c) => c.text('Accepted', 202))
+    app.on('QUERY', '/query', (c) => c.text('Accepted').status(202))
 
     const req = new Request('http://localhost/query', {
       method: 'QUERY',
@@ -2287,14 +2282,13 @@ describe('Multiple handler', () => {
 
     app.get('/posts/:id', (c) => {
       const id = c.req.param('id')
-      c.header('foo', 'bar')
+      c.res.headers.set('foo', 'bar')
       return c.text(`id is ${id}`)
     })
 
     app.get('/:type/:id', (c) => {
-      c.status(404)
-      c.header('foo2', 'bar2')
-      return c.text('foo')
+      c.res.headers.set('foo2', 'bar2')
+      return c.text('foo').status(404)
     })
     it('Should return response from `specialized` route', async () => {
       const res = await app.request('http://localhost/posts/123')
@@ -2411,15 +2405,14 @@ describe('Multiple handler - async', () => {
     const app = new Luceo()
     app.get('/posts/:id', async (c) => {
       await new Promise((resolve) => setTimeout(resolve, 1))
-      c.header('foo2', 'bar2')
+      c.res.headers.set('foo2', 'bar2')
       const id = c.req.param('id')
       return c.text(`id is ${id}`)
     })
     app.get('/:type/:id', async (c) => {
       await new Promise((resolve) => setTimeout(resolve, 1))
-      c.header('foo', 'bar')
-      c.status(404)
-      return c.text('foo')
+      c.res.headers.set('foo', 'bar')
+      return c.text('foo').status(404)
     })
 
     it('Should return response from `specialized` route', async () => {
@@ -2449,8 +2442,8 @@ describe('Lack returning response with a single handler', () => {
   })
 })
 
-describe('Context is not finalized', () => {
-  it('should throw error - lack `await next()`', async () => {
+describe('Context without a response', () => {
+  it('falls back to not found when middleware does not call next', async () => {
     const app = new Luceo()
 
     // @ts-ignore
@@ -2458,15 +2451,11 @@ describe('Context is not finalized', () => {
     app.get('/foo', (c) => {
       return c.text('foo')
     })
-    app.onError((err, c) => {
-      return c.text(err.message, 500)
-    })
     const res = await app.request('http://localhost/foo')
-    expect(res.status).toBe(500)
-    expect(await res.text()).toMatch(/^Context is not finalized/)
+    expect(res.status).toBe(404)
   })
 
-  it('should throw error - lack `returning Response`', async () => {
+  it('falls back to not found when a handler returns nothing', async () => {
     const app = new Luceo()
     app.use('*', async (_c, next) => {
       await next()
@@ -2474,12 +2463,8 @@ describe('Context is not finalized', () => {
 
     // @ts-ignore
     app.get('/foo', () => {})
-    app.onError((err, c) => {
-      return c.text(err.message, 500)
-    })
     const res = await app.request('http://localhost/foo')
-    expect(res.status).toBe(500)
-    expect(await res.text()).toMatch(/^Context is not finalized/)
+    expect(res.status).toBe(404)
   })
 })
 
@@ -2487,10 +2472,10 @@ describe('Parse Body', () => {
   const app = new Luceo()
 
   app.post('/json', async (c) => {
-    return c.json<{}, 200>(await c.req.parseBody(), 200)
+    return c.json(await c.req.form())
   })
   app.post('/form', async (c) => {
-    return c.json<{}, 200>(await c.req.parseBody(), 200)
+    return c.json(await c.req.form())
   })
 
   it('POST with JSON', async () => {
@@ -2579,7 +2564,7 @@ describe('Count of logger called', () => {
   })
 
   it('Should be called two times / Custom Not Found', async () => {
-    app.notFound((c) => c.text('Custom Not Found', 404))
+    app.notFound((c) => c.text('Custom Not Found').status(404))
     const res = await app.request('http://localhost/custom-not-found')
     expect(res).not.toBeNull()
     expect(res.status).toBe(404)
@@ -2599,13 +2584,13 @@ describe('Context set/get variables', () => {
 
   it('Should set and get variables with correct types', async () => {
     app.use('*', async (c, next) => {
-      c.set('id', 123)
-      c.set('title', 'Hello')
+      c.var.id = 123
+      c.var.title = 'Hello'
       await next()
     })
     app.get('/', (c) => {
-      const id = c.get('id')
-      const title = c.get('title')
+      const id = c.var.id
+      const title = c.var.title
       // type verifyID = Expect<Equal<number, typeof id>>
       expectTypeOf(id).toEqualTypeOf<number>()
       // type verifyTitle = Expect<Equal<string, typeof title>>
@@ -2757,8 +2742,8 @@ describe('HEAD method', () => {
   const app = new Luceo()
 
   app.get('/page', (c) => {
-    c.header('X-Message', 'Foo')
-    c.header('X-Method', c.req.method)
+    c.res.headers.set('X-Message', 'Foo')
+    c.res.headers.set('X-Method', c.req.method)
     return c.text('/page')
   })
 
@@ -2788,7 +2773,7 @@ describe('HEAD method', () => {
       const app = new Luceo()
       const cancel = vi.fn()
       app.get('/stream', (c) => {
-        c.header('X-Message', 'Foo')
+        c.res.headers.set('X-Message', 'Foo')
         return c.body(new ReadableStream({ cancel }))
       })
 
@@ -2870,7 +2855,10 @@ describe('HEAD method', () => {
 
 declare module './context' {
   interface ContextRenderer {
-    (content: string | Promise<string>, head: { title: string }): Response | Promise<Response>
+    (
+      content: string | Promise<string>,
+      head: { title: string }
+    ): import('./reply').AnyReply | Promise<import('./reply').AnyReply>
   }
 }
 
@@ -2937,7 +2925,7 @@ describe('c.var - with testing types', () => {
       }
     }> =>
     async (c, next) => {
-      c.set('echo', (str) => str)
+      c.var.echo = (str) => str
       await next()
     }
 
@@ -2948,7 +2936,7 @@ describe('c.var - with testing types', () => {
       }
     }> =>
     async (c, next) => {
-      c.set('echo2', (str) => str)
+      c.var.echo2 = (str) => str
       await next()
     }
 
@@ -2959,7 +2947,7 @@ describe('c.var - with testing types', () => {
       }
     }> =>
     async (c, next) => {
-      c.set('echo3', (str) => str)
+      c.var.echo3 = (str) => str
       await next()
     }
 
@@ -2970,7 +2958,7 @@ describe('c.var - with testing types', () => {
       }
     }> =>
     async (c, next) => {
-      c.set('echo4', (str) => str)
+      c.var.echo4 = (str) => str
       await next()
     }
 
@@ -2981,7 +2969,7 @@ describe('c.var - with testing types', () => {
       }
     }> =>
     async (c, next) => {
-      c.set('echo5', (str) => str)
+      c.var.echo5 = (str) => str
       await next()
     }
 
@@ -2992,7 +2980,7 @@ describe('c.var - with testing types', () => {
       }
     }> =>
     async (c, next) => {
-      c.set('echo6', (str) => str)
+      c.var.echo6 = (str) => str
       await next()
     }
 
@@ -3003,7 +2991,7 @@ describe('c.var - with testing types', () => {
       }
     }> =>
     async (c, next) => {
-      c.set('echo7', (str) => str)
+      c.var.echo7 = (str) => str
       await next()
     }
 
@@ -3014,7 +3002,7 @@ describe('c.var - with testing types', () => {
       }
     }> =>
     async (c, next) => {
-      c.set('echo8', (str) => str)
+      c.var.echo8 = (str) => str
       await next()
     }
 
@@ -3025,7 +3013,7 @@ describe('c.var - with testing types', () => {
       }
     }> =>
     async (c, next) => {
-      c.set('echo9', (str) => str)
+      c.var.echo9 = (str) => str
       await next()
     }
 
@@ -3036,7 +3024,7 @@ describe('c.var - with testing types', () => {
       }
     }> =>
     async (c, next) => {
-      c.set('echo10', (str) => str)
+      c.var.echo10 = (str) => str
       await next()
     }
 
@@ -3588,7 +3576,7 @@ describe('c.var - with testing types', () => {
     app.get('/', mw(), mw2(), mw3(), mw4(), mw5())
   })
 
-  it('Should be a read-only', () => {
+  it('Should reject a value of the wrong variable type', () => {
     expect(() => {
       app.get('/path/1', mw(), (c) => {
         // @ts-expect-error
@@ -3694,10 +3682,10 @@ describe('Generics for Bindings and Variables', () => {
 describe('app.basePath() with the internal #clone()', () => {
   const app = new Luceo()
     .notFound((c) => {
-      return c.text('Custom not found', 404)
+      return c.text('Custom not found').status(404)
     })
     .onError((error, c) => {
-      return c.text(`Custom error "${error.message}"`, 500)
+      return c.text(`Custom error "${error.message}"`).status(500)
     })
     .basePath('/api')
     .get('/test', async () => {

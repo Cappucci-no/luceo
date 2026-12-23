@@ -52,7 +52,7 @@ type MethodNotAllowedOptions<E extends Env> = {
  *   methodNotAllowed({
  *     app,
  *     onMethodNotAllowed: (c, methods) =>
- *       c.json({ error: 'Method Not Allowed' }, 405, { Allow: methods.join(', ') }),
+ *       c.json({ error: 'Method Not Allowed' }).status(405).header('Allow', methods.join(', ')),
  *   })
  * )
  * ```
@@ -137,6 +137,6 @@ export const methodNotAllowed = <E extends Env = Env>(
     const allow = methods.join(', ')
     c.res = options.onMethodNotAllowed
       ? await options.onMethodNotAllowed(c, methods)
-      : c.text('Method Not Allowed', 405, { Allow: allow })
+      : c.text('Method Not Allowed').status(405).header('Allow', allow)
   }
 }

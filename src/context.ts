@@ -1,4 +1,5 @@
-import { Reply, isReply } from './reply'
+import { ErrorHandlerFailure, isErrorHandlerFailure, toError } from './compose'
+import { Reply, getReplyHeaderState, isReply } from './reply'
 import type { AnyReply } from './reply'
 import { LuceoRequest } from './request'
 import type { Result } from './router'
@@ -9,20 +10,10 @@ import type {
   H,
   Input,
   NotFoundHandler,
-  NotFoundResponse,
-  ResponseFormat,
   RouterRoute,
 } from './types'
-import type { ResponseHeader } from './utils/headers'
 import { HtmlEscapedCallbackPhase, resolveCallback } from './utils/html'
-import type { ContentfulStatusCode, RedirectStatusCode, StatusCode } from './utils/http-status'
-import type { BaseMime } from './utils/mime'
 import type { InvalidJSONValue, IsAny, JSONParsed, JSONValue } from './utils/types'
-
-type HeaderRecord =
-  | Record<'Content-Type', BaseMime>
-  | Record<ResponseHeader, string | string[]>
-  | Record<string, string | string[]>
 
 /**
  * Data type can be a string, ArrayBuffer, Blob, Uint8Array (buffer), or ReadableStream.
@@ -115,9 +106,7 @@ export interface ContextRenderer {}
 interface DefaultRenderer {
   (
     content: string | Promise<string>
-  ):
-    | Reply<string, ContentfulStatusCode, 'html'>
-    | Promise<Reply<string, ContentfulStatusCode, 'html'>>
+  ): Reply<string, 200, 'html'> | Promise<Reply<string, 200, 'html'>>
 }
 
 /**
@@ -140,153 +129,10 @@ type AnyReplyRenderer = (
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Layout<T = Record<string, any>> = (props: T) => any
 
-/**
- * Interface for getting context variables.
- *
- * @template E - Environment type.
- */
-interface Get<E extends Env> {
-  <Key extends keyof E['Variables']>(key: Key): E['Variables'][Key]
-  <Key extends keyof ContextVariableMap>(key: Key): ContextVariableMap[Key]
-}
-
-/**
- * Interface for setting context variables.
- *
- * @template E - Environment type.
- */
-interface Set<E extends Env> {
-  <Key extends keyof E['Variables']>(key: Key, value: E['Variables'][Key]): void
-  <Key extends keyof ContextVariableMap>(key: Key, value: ContextVariableMap[Key]): void
-}
-
-/**
- * Interface for creating a new response.
- */
-interface NewResponse {
-  (data: Data | null, status?: StatusCode, headers?: HeaderRecord): Response
-  (data: Data | null, init?: ResponseOrInit): Response
-}
-
-/**
- * Interface for responding with a body.
- */
-interface BodyRespond {
-  // if we return content, only allow the status codes that allow for returning the body
-  <T extends Data, U extends ContentfulStatusCode = ContentfulStatusCode>(
-    data: T,
-    status?: U,
-    headers?: HeaderRecord
-  ): Reply<T, U, 'body'>
-  <T extends Data, U extends ContentfulStatusCode = ContentfulStatusCode>(
-    data: T,
-    init?: ResponseOrInit<U>
-  ): Reply<T, U, 'body'>
-  <T extends null, U extends StatusCode = StatusCode>(
-    data: T,
-    status?: U,
-    headers?: HeaderRecord
-  ): Reply<null, U, 'body'>
-  <T extends null, U extends StatusCode = StatusCode>(
-    data: T,
-    init?: ResponseOrInit<U>
-  ): Reply<null, U, 'body'>
-}
-
-/**
- * Interface for responding with text.
- *
- * @interface TextRespond
- * @template T - The type of the text content.
- * @template U - The type of the status code.
- *
- * @param {T} text - The text content to be included in the response.
- * @param {U} [status] - An optional status code for the response.
- * @param {HeaderRecord} [headers] - An optional record of headers to include in the response.
- *
- * @returns {Response & TypedResponse<T, U, 'text'>} - The response after rendering the text content, typed with the provided text and status code types.
- */
-interface TextRespond {
-  <T extends string, U extends ContentfulStatusCode = ContentfulStatusCode>(
-    text: T,
-    status?: U,
-    headers?: HeaderRecord
-  ): Reply<T, U, 'text'>
-  <T extends string, U extends ContentfulStatusCode = ContentfulStatusCode>(
-    text: T,
-    init?: ResponseOrInit<U>
-  ): Reply<T, U, 'text'>
-}
-
-/**
- * Interface for responding with JSON.
- *
- * @interface JSONRespond
- * @template T - The type of the JSON value or simplified unknown type.
- * @template U - The type of the status code.
- *
- * @param {T} object - The JSON object to be included in the response.
- * @param {U} [status] - An optional status code for the response.
- * @param {HeaderRecord} [headers] - An optional record of headers to include in the response.
- *
- * @returns {JSONRespondReturn<T, U>} - The response after rendering the JSON object, typed with the provided object and status code types.
- */
-interface JSONRespond {
-  <
-    T extends JSONValue | {} | InvalidJSONValue,
-    U extends ContentfulStatusCode = ContentfulStatusCode,
-  >(
-    object: T,
-    status?: U,
-    headers?: HeaderRecord
-  ): JSONRespondReturn<T, U>
-  <
-    T extends JSONValue | {} | InvalidJSONValue,
-    U extends ContentfulStatusCode = ContentfulStatusCode,
-  >(
-    object: T,
-    init?: ResponseOrInit<U>
-  ): JSONRespondReturn<T, U>
-}
-
-/**
- * @template T - The type of the JSON value or simplified unknown type.
- * @template U - The type of the status code.
- *
- * @returns {Response & TypedResponse<JSONParsed<T>, U, 'json'>} - The response after rendering the JSON object, typed with the provided object and status code types.
- */
-type JSONRespondReturn<
-  T extends JSONValue | {} | InvalidJSONValue,
-  U extends ContentfulStatusCode,
-> = Reply<JSONParsed<T>, U, 'json'>
-
-/**
- * Interface representing a function that responds with HTML content.
- *
- * @param html - The HTML content to respond with, which can be a string or a Promise that resolves to a string.
- * @param status - (Optional) The HTTP status code for the response.
- * @param headers - (Optional) A record of headers to include in the response.
- * @param init - (Optional) The response initialization object.
- *
- * @returns A Response object or a Promise that resolves to a Response object.
- */
-type HTMLReply<T extends string | Promise<string>> = Reply<
-  T extends string ? T : string,
-  ContentfulStatusCode,
-  'html'
->
-
-interface HTMLRespond {
-  <T extends string | Promise<string>>(
-    html: T,
-    status?: ContentfulStatusCode,
-    headers?: HeaderRecord
-  ): T extends string ? HTMLReply<T> : Promise<HTMLReply<T>>
-  <T extends string | Promise<string>>(
-    html: T,
-    init?: ResponseOrInit<ContentfulStatusCode>
-  ): T extends string ? HTMLReply<T> : Promise<HTMLReply<T>>
-}
+type Variables<E extends Env> =
+  IsAny<E['Variables']> extends true
+    ? ContextVariableMap & Record<PropertyKey, any>
+    : Omit<ContextVariableMap, keyof E['Variables']> & E['Variables']
 
 /**
  * Options for configuring the context.
@@ -314,44 +160,7 @@ type ContextOptions<E extends Env> = {
   path?: string
 }
 
-interface SetHeadersOptions {
-  append?: boolean
-}
-
-interface SetHeaders {
-  (name: 'Content-Type', value?: BaseMime, options?: SetHeadersOptions): void
-  (name: ResponseHeader, value?: string, options?: SetHeadersOptions): void
-  (name: string, value?: string, options?: SetHeadersOptions): void
-}
-
-type ResponseHeadersInit =
-  | [string, string][]
-  | Record<'Content-Type', BaseMime>
-  | Record<ResponseHeader, string>
-  | Record<string, string>
-  | Headers
-
-interface ResponseInit<T extends StatusCode = StatusCode> {
-  headers?: ResponseHeadersInit
-  status?: T
-  statusText?: string
-}
-
-type ResponseOrInit<T extends StatusCode = StatusCode> = ResponseInit<T> | Response
-
 export const TEXT_PLAIN = 'text/plain; charset=UTF-8'
-
-const setDefaultContentType = (contentType: string, headers?: HeaderRecord): HeaderRecord => {
-  return {
-    'Content-Type': contentType,
-    ...headers,
-  }
-}
-
-const createResponseInstance = (
-  body?: BodyInit | null | undefined,
-  init?: globalThis.ResponseInit
-): Response => new Response(body, init)
 
 export class Context<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -383,7 +192,7 @@ export class Context<
    * ```
    */
   env: E['Bindings'] = {}
-  #var: Map<unknown, unknown> | undefined
+  #var?: Variables<E>
   finalized: boolean = false
   /**
    * `.error` can get the error object from the middleware if the Handler throws an error.
@@ -402,13 +211,13 @@ export class Context<
    */
   error: Error | undefined
 
-  #status: StatusCode | undefined
   #executionCtx: FetchEventLike | ExecutionContext | undefined
   #res: Response | undefined
   #layout: Layout<PropsForRenderer & { Layout: Layout }> | undefined
   #renderer: Renderer | undefined
   #notFoundHandler: NotFoundHandler<E> | undefined
-  #preparedHeaders: Headers | undefined
+  #headers = new Headers()
+  #finalizedContentType: string | undefined
 
   #matchResult: Result<[H, RouterRoute]> | undefined
   #path: string | undefined
@@ -472,37 +281,186 @@ export class Context<
    * The Response object for the current request.
    */
   get res(): Response {
-    return (this.#res ||= createResponseInstance(null, {
-      headers: (this.#preparedHeaders ??= new Headers()),
-    }))
+    if (!this.#res) {
+      this.#res = new Response(null, { headers: this.#headers })
+      this.#headers = this.#res.headers
+    }
+    return this.#res
   }
 
-  /**
-   * Sets the Response object for the current request.
-   *
-   * @param _res - The Response object to set.
-   */
-  set res(value: Response | Reply<unknown, StatusCode, ResponseFormat> | undefined) {
-    let _res: Response | undefined = isReply(value) ? value.toResponse() : value
-    if (this.#res && _res) {
-      _res = createResponseInstance(_res.body, _res)
-      for (const [k, v] of this.#res.headers.entries()) {
-        if (k === 'content-type') {
-          continue
-        }
-        if (k === 'set-cookie') {
-          const cookies = this.#res.headers.getSetCookie()
-          _res.headers.delete('set-cookie')
-          for (const cookie of cookies) {
-            _res.headers.append('set-cookie', cookie)
+  set res(value: Response | AnyReply | undefined) {
+    if (!value) {
+      this.#res = undefined
+      this.#headers = new Headers()
+      this.#finalizedContentType = undefined
+      this.finalized = false
+      return
+    }
+
+    const reply = isReply(value)
+    const next = reply ? value.toResponse() : value
+    this.#res = next === this.#res ? next : this.#mergeHeaders(next, reply ? value : undefined)
+    this.#headers = this.#res.headers
+    this.#finalizedContentType = this.#headers.get('content-type') ?? undefined
+    this.finalized = true
+  }
+
+  #mergeHeaders(response: Response, reply?: AnyReply): Response {
+    const previous = this.#headers
+    const headers = new Headers(response.headers)
+    let changed = false
+
+    if (reply) {
+      const state = getReplyHeaderState(reply)
+      for (const name of state.inherited) {
+        if (state.operations.has(name) || name === 'set-cookie') continue
+        if (previous.has(name)) {
+          const value = previous.get(name)!
+          if (headers.get(name) !== value) {
+            headers.set(name, value)
+            changed = true
           }
-        } else {
-          _res.headers.set(k, v)
+        } else if (headers.has(name)) {
+          headers.delete(name)
+          changed = true
         }
       }
+
+      for (const [name, entry] of previous) {
+        if (name === 'set-cookie' || state.operations.has(name)) continue
+        if (
+          name === 'content-type' &&
+          this.#finalizedContentType !== undefined &&
+          entry === this.#finalizedContentType
+        ) {
+          continue
+        }
+        if (headers.get(name) !== entry) {
+          headers.set(name, entry)
+          changed = true
+        }
+      }
+
+      for (const [name, operation] of state.operations) {
+        if (name === 'set-cookie' || operation !== 'append') continue
+        const inherited = previous.get(name)
+        const value = [
+          ...(inherited === null ? [] : [inherited]),
+          ...(state.appended.get(name) ?? []),
+        ].join(', ')
+        if (headers.get(name) !== value) {
+          headers.set(name, value)
+          changed = true
+        }
+      }
+
+      const operation = state.operations.get('set-cookie')
+      if (operation !== 'set' && operation !== 'delete') {
+        const cookies = [...previous.getSetCookie(), ...state.cookies]
+        const ownCookies = headers.getSetCookie()
+        if (
+          cookies.length !== ownCookies.length ||
+          cookies.some((cookie, index) => cookie !== ownCookies[index])
+        ) {
+          headers.delete('set-cookie')
+          for (const cookie of cookies) {
+            headers.append('set-cookie', cookie)
+          }
+          changed = true
+        }
+      }
+
+      return this.#withMutableHeaders(response, headers, changed)
     }
-    this.#res = _res
-    this.finalized = true
+
+    for (const [key, entry] of previous) {
+      if (key === 'set-cookie' || key === 'content-type') continue
+      if (!headers.has(key)) {
+        headers.set(key, entry)
+        changed = true
+      }
+    }
+
+    const previousCookies = previous.getSetCookie()
+    if (previousCookies.length) {
+      const ownCookies = headers.getSetCookie()
+      headers.delete('set-cookie')
+      for (const cookie of previousCookies) {
+        headers.append('set-cookie', cookie)
+      }
+      for (const cookie of ownCookies) {
+        if (!previousCookies.includes(cookie)) {
+          headers.append('set-cookie', cookie)
+        }
+      }
+      changed = true
+    }
+
+    return this.#withMutableHeaders(response, headers, changed)
+  }
+
+  #withMutableHeaders(response: Response, headers: Headers, changed: boolean): Response {
+    if (!changed && this.#hasMutableHeaders(response.headers)) return response
+    if (response.status === 0) return response
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    })
+  }
+
+  #hasMutableHeaders(headers: Headers): boolean {
+    const probe = 'x-luceo-header-probe'
+    const previous = headers.get(probe)
+    try {
+      headers.set(probe, '1')
+      if (previous === null) {
+        headers.delete(probe)
+      } else {
+        headers.set(probe, previous)
+      }
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** @internal Resolve handler results, including the single-handler fallback. */
+  respond(
+    result: Response | AnyReply | void | Promise<Response | AnyReply | void>
+  ): Response | Promise<Response> {
+    if (result instanceof Promise) return result.then((value) => this.respond(value))
+    if (result !== undefined && result !== null) this.res = result as Response | AnyReply
+    if (this.finalized) return this.res
+    const fallback = this.notFound()
+    if (fallback instanceof Promise) {
+      return fallback.then((value) => {
+        this.res = value ?? new Response(null, { status: 404 })
+        return this.res
+      })
+    }
+    this.res = fallback ?? new Response(null, { status: 404 })
+    return this.res
+  }
+
+  /** @internal Handle a failure once and isolate failures of the error handler itself. */
+  handleError(
+    error: unknown,
+    handler: ErrorHandler<E> | undefined = this.errorHandler
+  ): Response | Promise<Response> {
+    if (!handler) throw error
+    const normalized = toError(error)
+    this.error = normalized
+    try {
+      const response = this.respond(handler(normalized, this))
+      if (response instanceof Promise) {
+        return response.catch((cause) => Promise.reject(new ErrorHandlerFailure(cause)))
+      }
+      return response
+    } catch (cause) {
+      if (isErrorHandlerFailure(cause)) throw cause
+      throw new ErrorHandlerFailure(cause)
+    }
   }
 
   /**
@@ -573,393 +531,97 @@ export class Context<
     }
   }
 
-  /**
-   * `.header()` can set headers.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#header}
-   *
-   * @example
-   * ```ts
-   * app.get('/welcome', (c) => {
-   *   // Set headers
-   *   c.header('X-Message', 'Hello!')
-   *   c.header('Content-Type', 'text/plain')
-   *
-   *   // Append multiple headers using the append option (e.g. Vary)
-   *   c.header('Vary', 'Accept-Encoding', { append: true })
-   *   c.header('Vary', 'User-Agent', { append: true })
-   *
-   *   return c.body('Thank you for coming')
-   * })
-   * ```
-   */
-  get header(): SetHeaders {
-    return (name, value, options): void => {
-      // a consumed body can't be passed to a new Response
-      if (this.finalized && !(this.#res as Response).bodyUsed) {
-        this.#res = createResponseInstance((this.#res as Response).body, this.#res)
-      }
-      const headers = this.#res ? this.#res.headers : (this.#preparedHeaders ??= new Headers())
-      if (value === undefined) {
-        headers.delete(name)
-      } else if (options?.append) {
-        headers.append(name, value)
-      } else {
-        headers.set(name, value)
-      }
-    }
+  /** A single mutable, request-local dictionary shared by middleware and handlers. */
+  get var(): Variables<E> {
+    return (this.#var ??= Object.create(null))
   }
 
-  get status(): (status: StatusCode) => void {
-    return (status: StatusCode): void => {
-      this.#status = status
+  #replyHeaders(dropDefaultContentType: boolean): Headers {
+    const headers = new Headers(this.#headers)
+    if (
+      dropDefaultContentType &&
+      this.#finalizedContentType !== undefined &&
+      headers.get('content-type') === this.#finalizedContentType
+    ) {
+      headers.delete('content-type')
     }
+    return headers
   }
 
-  /**
-   * `.set()` can set the value specified by the key.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#set-get}
-   *
-   * @example
-   * ```ts
-   * app.use('*', async (c, next) => {
-   *   c.set('message', 'Luceo is hot!!')
-   *   await next()
-   * })
-   * ```
-   */
-  get set(): Set<
-    IsAny<E> extends true
-      ? {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          Variables: ContextVariableMap & Record<PropertyKey, any>
-        }
-      : E
-  > {
-    return (key: PropertyKey, value: unknown) => {
-      this.#var ??= new Map()
-      this.#var.set(key, value)
-    }
-  }
-
-  /**
-   * `.get()` can use the value specified by the key.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#set-get}
-   *
-   * @example
-   * ```ts
-   * app.get('/', (c) => {
-   *   const message = c.get('message')
-   *   return c.text(`The message is "${message}"`)
-   * })
-   * ```
-   */
-  get get(): Get<
-    IsAny<E> extends true
-      ? {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          Variables: ContextVariableMap & Record<PropertyKey, any>
-        }
-      : E
-  > {
-    return (key: PropertyKey) => {
-      return this.#var ? this.#var.get(key) : undefined
-    }
-  }
-
-  /**
-   * `.var` can access the value of a variable.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#var}
-   *
-   * @example
-   * ```ts
-   * const result = c.var.client.oneMethod()
-   * ```
-   */
-  // c.var.propName is a read-only
-  get var(): Readonly<
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ContextVariableMap & (IsAny<E['Variables']> extends true ? Record<string, any> : E['Variables'])
-  > {
-    if (!this.#var) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return {} as any
-    }
-    return Object.fromEntries(this.#var)
-  }
-
-  #newResponse(
-    data: Data | null,
-    arg?: StatusCode | ResponseOrInit,
-    headers?: HeaderRecord
-  ): Response {
-    let responseHeaders = this.#res ? new Headers(this.#res.headers) : this.#preparedHeaders
-
-    if (typeof arg === 'object' && arg.headers) {
-      responseHeaders ??= new Headers()
-      for (const [key, value] of new Headers(arg.headers)) {
+  /** Native responses for streaming, static assets and HTTP exceptions. */
+  newResponse(body: BodyInit | null, init?: ResponseInit): Response {
+    const headers = new Headers(this.#headers)
+    if (init?.headers) {
+      for (const [key, value] of new Headers(init.headers)) {
         if (key === 'set-cookie') {
-          responseHeaders.append(key, value)
+          headers.append(key, value)
         } else {
-          responseHeaders.set(key, value)
+          headers.set(key, value)
         }
       }
     }
-
-    if (headers) {
-      if (!responseHeaders) {
-        let count = 0
-        for (const k in headers) {
-          if (++count > 1 || typeof headers[k as keyof HeaderRecord] !== 'string') {
-            responseHeaders = new Headers()
-            break
-          }
-        }
-      }
-      if (responseHeaders) {
-        for (const k in headers) {
-          const v = headers[k as keyof HeaderRecord]
-          if (typeof v === 'string') {
-            responseHeaders.set(k, v)
-          } else {
-            responseHeaders.delete(k)
-            for (const v2 of v) {
-              responseHeaders.append(k, v2)
-            }
-          }
-        }
-      }
-    }
-
-    const status = typeof arg === 'number' ? arg : (arg?.status ?? this.#status)
-    return createResponseInstance(data, {
-      status,
-      headers: responseHeaders ?? (headers as Record<string, string> | undefined),
-    })
+    return new Response(body, { status: init?.status, statusText: init?.statusText, headers })
   }
 
-  get newResponse(): NewResponse {
-    return (...args) => this.#newResponse(...(args as Parameters<NewResponse>))
+  get body() {
+    return <T extends BodyInit | null>(value: T) =>
+      new Reply(value, 200, 'body', this.#replyHeaders(false), { inherited: true })
   }
 
-  /**
-   * `.body()` can return the HTTP response.
-   * You can set headers with `.header()` and set HTTP status code with `.status`.
-   * This can also be set in `.text()`, `.json()` and so on.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#body}
-   *
-   * @example
-   * ```ts
-   * app.get('/welcome', (c) => {
-   *   // Set headers
-   *   c.header('X-Message', 'Hello!')
-   *   c.header('Content-Type', 'text/plain')
-   *   // Set HTTP status code
-   *   c.status(201)
-   *
-   *   // Return the response body
-   *   return c.body('Thank you for coming')
-   * })
-   * ```
-   */
-  get body(): BodyRespond {
-    return (
-      data: Data | null,
-      arg?: StatusCode | RequestInit,
-      headers?: HeaderRecord
-    ): ReturnType<BodyRespond> => {
-      const meta = this.#newResponse(null, arg, headers)
-      return new Reply(
-        data,
-        meta.status as ContentfulStatusCode,
-        'body' as const,
-        meta.headers
-      ) as ReturnType<BodyRespond>
+  get text() {
+    return <T extends string>(value: T) =>
+      new Reply(value, 200, 'text', this.#replyHeaders(true), { inherited: true })
+  }
+
+  get json() {
+    return <T extends JSONValue | {} | InvalidJSONValue>(value: T) =>
+      new Reply(value as JSONParsed<T>, 200, 'json', this.#replyHeaders(true), { inherited: true })
+  }
+
+  get html() {
+    return <T extends string | Promise<string>>(value: T) => {
+      const headers = this.#replyHeaders(true)
+      const render = (html: string) => new Reply(html, 200, 'html', headers, { inherited: true })
+      return (
+        typeof value === 'object'
+          ? resolveCallback(value, HtmlEscapedCallbackPhase.Stringify, false, {}).then(render)
+          : render(value)
+      ) as T extends string ? Reply<T, 200, 'html'> : Promise<Reply<string, 200, 'html'>>
     }
   }
 
-  /**
-   * `.noContent()` returns an empty 204 reply.
-   */
-  get noContent(): () => Reply<null, 204, 'body'> {
-    return () => {
-      const meta = this.#newResponse(null, 204)
-      return new Reply<null, 204, 'body'>(null, 204, 'body', meta.headers)
-    }
-  }
-
-  /**
-   * Return an XML reply whose status, headers, and content type remain chainable.
-   */
-  xml(value: string): Reply<string, ContentfulStatusCode, 'body'> {
+  xml(value: string) {
     return this.body(value).header('Content-Type', 'application/xml; charset=UTF-8')
   }
 
-  /**
-   * Return a downloadable attachment reply with an RFC 5987 encoded filename.
-   */
-  download(value: BodyInit, filename: string): Reply<BodyInit, ContentfulStatusCode, 'body'> {
+  download(value: BodyInit, filename: string) {
     const encoded = encodeURIComponent(filename).replace(
       /['()*]/g,
       (ch) => '%' + ch.charCodeAt(0).toString(16).toUpperCase()
     )
-    return (this.body(value as Data) as Reply<BodyInit, ContentfulStatusCode, 'body'>).header(
-      'Content-Disposition',
-      "attachment; filename*=UTF-8''" + encoded
-    )
+    return this.body(value).header('Content-Disposition', "attachment; filename*=UTF-8''" + encoded)
   }
 
-  /**
-   * `.text()` can render text as `Content-Type:text/plain`.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#text}
-   *
-   * @example
-   * ```ts
-   * app.get('/say', (c) => {
-   *   return c.text('Hello!')
-   * })
-   * ```
-   */
-  get text(): TextRespond {
-    return (
-      text: string,
-      arg?: ContentfulStatusCode | ResponseOrInit,
-      headers?: HeaderRecord
-    ): ReturnType<TextRespond> => {
-      const meta = this.#newResponse(null, arg, setDefaultContentType(TEXT_PLAIN, headers))
-      return new Reply(
-        text,
-        meta.status as ContentfulStatusCode,
-        'text' as const,
-        meta.headers
-      ) as ReturnType<TextRespond>
+  get redirect() {
+    return (location: string | URL) => {
+      const url = String(location)
+      const headers = new Headers(this.#headers)
+      // eslint-disable-next-line no-control-regex
+      headers.set('Location', /[^\x00-\xFF]/.test(url) ? encodeURI(url) : url)
+      return new Reply(undefined, 302, 'redirect', headers, {
+        inherited: true,
+        ownedHeaders: ['Location'],
+      })
     }
   }
 
-  /**
-   * `.json()` can render JSON as `Content-Type:application/json`.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#json}
-   *
-   * @example
-   * ```ts
-   * app.get('/api', (c) => {
-   *   return c.json({ message: 'Hello!' })
-   * })
-   * ```
-   */
-  get json(): JSONRespond {
-    return <
-      T extends JSONValue | {} | InvalidJSONValue,
-      U extends ContentfulStatusCode = ContentfulStatusCode,
-    >(
-      object: T,
-      arg?: U | ResponseOrInit<U>,
-      headers?: HeaderRecord
-    ): JSONRespondReturn<T, U> => {
-      const meta = this.#newResponse(null, arg, setDefaultContentType('application/json', headers))
-      return new Reply<JSONParsed<T>, U, 'json'>(
-        object as JSONParsed<T>,
-        meta.status as U,
-        'json',
-        meta.headers
-      )
-    }
+  get noContent() {
+    return () => new Reply(null, 204, 'body', this.#replyHeaders(false), { inherited: true })
   }
 
-  get html(): HTMLRespond {
-    return (
-      html: string | Promise<string>,
-      arg?: ContentfulStatusCode | ResponseOrInit<ContentfulStatusCode>,
-      headers?: HeaderRecord
-    ): ReturnType<HTMLRespond> => {
-      const res = (html: string) => {
-        const meta = this.#newResponse(
-          null,
-          arg,
-          setDefaultContentType('text/html; charset=UTF-8', headers)
-        )
-        return new Reply<string, ContentfulStatusCode, 'html'>(
-          html,
-          meta.status as ContentfulStatusCode,
-          'html',
-          meta.headers
-        ) as HTMLReply<string>
-      }
-      return (
-        typeof html === 'object'
-          ? resolveCallback(html, HtmlEscapedCallbackPhase.Stringify, false, {}).then(res)
-          : res(html)
-      ) as ReturnType<HTMLRespond>
-    }
-  }
-
-  /**
-   * `.redirect()` can Redirect, default status code is 302.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#redirect}
-   *
-   * @example
-   * ```ts
-   * app.get('/redirect', (c) => {
-   *   return c.redirect('/')
-   * })
-   * app.get('/redirect-permanently', (c) => {
-   *   return c.redirect('/', 301)
-   * })
-   * ```
-   */
-  get redirect(): <T extends RedirectStatusCode = 302>(
-    location: string | URL,
-    status?: T
-  ) => Reply<undefined, T, 'redirect'> {
-    return <T extends RedirectStatusCode = 302>(
-      location: string | URL,
-      status?: T
-    ): Reply<undefined, T, 'redirect'> => {
-      const locationString = String(location)
-      this.header(
-        'Location',
-        // Multibytes should be encoded
-        // eslint-disable-next-line no-control-regex
-        !/[^\x00-\xFF]/.test(locationString) ? locationString : encodeURI(locationString)
-      )
-      const meta = this.#newResponse(null, status ?? 302)
-      return new Reply<undefined, T, 'redirect'>(
-        undefined,
-        (status ?? 302) as T,
-        'redirect',
-        meta.headers
-      )
-    }
-  }
-
-  /**
-   * `.notFound()` can return the Not Found Response.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#notfound}
-   *
-   * @example
-   * ```ts
-   * app.get('/notfound', (c) => {
-   *   return c.notFound()
-   * })
-   * ```
-   */
-  get notFound(): () => NotFoundResponse extends Response
-    ? NotFoundResponse | Promise<NotFoundResponse>
-    : Response | Promise<Response> {
-    return (() => {
-      this.#notFoundHandler ??= () => createResponseInstance()
-      const result = this.#notFoundHandler(this)
-      const normalize = (value: unknown): Response =>
-        isReply(value) ? value.toResponse() : (value as Response)
-      return result instanceof Promise ? result.then(normalize) : normalize(result)
-    }) as never
+  /** Leave custom replies deferred until the normal dispatch boundary. */
+  get notFound() {
+    return () =>
+      this.#notFoundHandler ? this.#notFoundHandler(this) : new Response(null, { status: 404 })
   }
 }

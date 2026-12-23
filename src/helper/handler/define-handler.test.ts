@@ -1,5 +1,6 @@
 import { expectTypeOf } from 'vitest'
 import * as z from 'zod/v4'
+
 import { hc } from '../../client'
 import type { InferResponseType } from '../../client'
 import type { Context } from '../../context'
@@ -53,7 +54,7 @@ describe('defineHandler', () => {
         expectTypeOf(param).toEqualTypeOf<{ id: string }>()
         expectTypeOf(query).toEqualTypeOf<{ page: number }>()
         expectTypeOf(json).toEqualTypeOf<{ name: string }>()
-        expectTypeOf(c.req.valid('json')).toEqualTypeOf<{ name: string }>()
+        expectTypeOf(c.req.validated.json).toEqualTypeOf<{ name: string }>()
         return { id: param.id, page: query.page, name: json.name }
       })
     )
@@ -125,7 +126,7 @@ describe('defineHandler', () => {
         defineHandler({
           param: (value, c) => {
             if (!/^\d+$/.test(value.id)) {
-              return c.text('Invalid id', 422)
+              return c.text('Invalid id').status(422)
             }
             return { id: Number(value.id) }
           },
@@ -169,7 +170,7 @@ describe('defineHandler', () => {
       '/',
       defineHandler({ body: nameSchema })((c, { body }) => {
         expectTypeOf(body).toEqualTypeOf<{ name: string }>()
-        return { name: body.name, json: c.req.valid('json' as never) !== undefined }
+        return { name: body.name, json: c.req.validated['json' as never] !== undefined }
       })
     )
 
@@ -211,6 +212,81 @@ describe('defineHandler', () => {
       expectTypeOf<Parameters<typeof client.index.$post>[0]>().toEqualTypeOf<{
         json: { name: string }
       }>()
+    })
+  })
+
+  describe('dual body formats', () => {
+    const jsonSchema = z
+      .object({ id: z.string() })
+      .transform(({ id }) => ({ id: Number(id), kind: 'json' as const }))
+    const formSchema = z
+      .object({ id: z.string(), extra: z.string().default('none') })
+      .transform(({ id, extra }) => ({ id: Number(id), extra, kind: 'form' as const }))
+    const app = new Luceo().post(
+      '/items',
+      defineHandler({ json: jsonSchema, form: formSchema })((c, input) => {
+        if ('json' in input) {
+          expectTypeOf(input.json).toEqualTypeOf<{ id: number; kind: 'json' }>()
+          // @ts-expect-error The inactive format is absent from this union member
+          input.form
+          return {
+            ...input.json,
+            validated: c.req.valid('json') === c.req.validated.json,
+            form: false,
+          }
+        }
+        expectTypeOf(input.form).toEqualTypeOf<{ id: number; extra: string; kind: 'form' }>()
+        // @ts-expect-error The inactive format is absent from this union member
+        input.json
+        return {
+          ...input.form,
+          validated: c.req.valid('form') === c.req.validated.form,
+          json: false,
+        }
+      })
+    )
+
+    it('selects only the JSON schema for JSON requests', async () => {
+      const res = await app.request('/items', post('', { id: '7', extra: 'ignored' }))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ id: 7, kind: 'json', validated: true, form: false })
+    })
+
+    it('selects only the form schema for URL-encoded and multipart requests', async () => {
+      const urlencoded = await app.request('/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'id=9&extra=saved',
+      })
+      expect(urlencoded.status).toBe(200)
+      expect(await urlencoded.json()).toEqual({
+        id: 9,
+        extra: 'saved',
+        kind: 'form',
+        validated: true,
+        json: false,
+      })
+
+      const form = new FormData()
+      form.append('id', '11')
+      const multipart = await app.request('/items', { method: 'POST', body: form })
+      expect(multipart.status).toBe(200)
+      expect(await multipart.json()).toEqual({
+        id: 11,
+        extra: 'none',
+        kind: 'form',
+        validated: true,
+        json: false,
+      })
+    })
+
+    it('rejects the selected schema failure without trying the other format', async () => {
+      const res = await app.request('/items', post('', { id: 7 }))
+      expect(res.status).toBe(400)
+      expect(await res.json()).toMatchObject({
+        error: 'Validation failed',
+        issues: [{ slot: 'json' }],
+      })
     })
   })
 
@@ -277,7 +353,7 @@ describe('defineHandler', () => {
       )
       app.onError((err, c) => {
         const { issues } = (err as HTTPException).cause as { issues: { slot: string }[] }
-        return c.json({ message: 'invalid', slot: issues[0].slot }, 400)
+        return c.json({ message: 'invalid', slot: issues[0].slot }).status(400)
       })
       const { path, ...init } = post('/', { name: 1 })
       const res = await app.request(path, init)
@@ -314,19 +390,19 @@ describe('defineHandler', () => {
       expect(res.headers.get('Location')).toBe('/')
     })
 
-    it('Should keep the headers set by c.header()', async () => {
+    it('Should keep the headers set by c.res.headers.set()', async () => {
       const app = new Luceo()
       app.get(
         '/',
         defineHandler({ response: z.object({ id: z.string() }) })((c) => {
-          c.header('X-Custom', 'custom')
+          c.res.headers.set('X-Custom', 'custom')
           return { id: '1' }
         })
       )
       app.get(
         '/broken',
         defineHandler({ response: z.object({ id: z.string() }) })((c) => {
-          c.header('X-Custom', 'custom')
+          c.res.headers.set('X-Custom', 'custom')
           return { id: 1 } as unknown as { id: string }
         })
       )
@@ -338,14 +414,13 @@ describe('defineHandler', () => {
       expect(broken.headers.get('X-Custom')).toBe('custom')
     })
 
-    it('Should use the status set by c.status()', async () => {
+    it('Should preserve a chained status after response validation', async () => {
       const app = new Luceo()
       app.post(
         '/users',
-        defineHandler({ response: z.object({ id: z.string() }) })((c) => {
-          c.status(201)
-          return { id: '1' }
-        })
+        defineHandler({ response: z.object({ id: z.string() }) })(() => ({ id: '1' })).respondWith(
+          (c, value) => c.json(value).status(201)
+        )
       )
       const res = await app.request('/users', { method: 'POST' })
       expect(res.status).toBe(201)
@@ -377,7 +452,7 @@ describe('defineHandler', () => {
       )
       .get(
         '/response',
-        defineHandler({})((c) => c.text('text', 202))
+        defineHandler({})((c) => c.text('text').status(202))
       )
 
     it('Should return an object as JSON', async () => {
@@ -434,7 +509,7 @@ describe('defineHandler', () => {
       )
       .get(
         '/response',
-        defineHandler((c) => c.text('text', 202))
+        defineHandler((c) => c.text('text').status(202))
       )
       .get(
         '/async',
@@ -452,7 +527,7 @@ describe('defineHandler', () => {
 
     it('Should type the context with the given Env and path', () => {
       defineHandler<{ Variables: { user: string } }, '/me/:id'>((c) => {
-        expectTypeOf(c.get('user')).toEqualTypeOf<string>()
+        expectTypeOf(c.var.user).toEqualTypeOf<string>()
         expectTypeOf(c.req.param('id')).toEqualTypeOf<string>()
         return {}
       })
@@ -461,18 +536,18 @@ describe('defineHandler', () => {
     it('Should run middleware before the handler, with its Env', async () => {
       type AuthEnv = { Variables: { userId: string } }
       const requireAuth = defineMiddleware<AuthEnv>(async (c, next) => {
-        c.set('userId', 'u1')
+        c.var.userId = 'u1'
         await next()
       })
       const after = defineMiddleware(async (c, next) => {
         await next()
-        c.header('X-After', 'yes')
+        c.res.headers.set('X-After', 'yes')
       })
       const app = new Luceo().get(
         '/me',
         defineHandler(requireAuth, after, (c) => {
-          expectTypeOf(c.get('userId')).toEqualTypeOf<string>()
-          return { id: c.get('userId') }
+          expectTypeOf(c.var.userId).toEqualTypeOf<string>()
+          return { id: c.var.userId }
         })
       )
       const res = await app.request('/me')
@@ -501,23 +576,23 @@ describe('defineHandler', () => {
     it('Should type the context with the Env of the factory', async () => {
       const app = new Luceo<MyEnv>()
       app.use(async (c, next) => {
-        c.set('user', { name: 'yusuke' })
+        c.var.user = { name: 'yusuke' }
         await next()
       })
       app.get(
         '/me/:id',
         factory.defineHandler({ query: z.object({ q: z.string().optional() }) })((c, { query }) => {
-          expectTypeOf(c.get('user')).toEqualTypeOf<{ name: string }>()
+          expectTypeOf(c.var.user).toEqualTypeOf<{ name: string }>()
           expectTypeOf(c.req.param('id')).toEqualTypeOf<string>()
           expectTypeOf(query).toEqualTypeOf<{ q?: string | undefined }>()
-          return { name: c.get('user').name, id: c.req.param('id') }
+          return { name: c.var.user.name, id: c.req.param('id') }
         })
       )
       app.get(
         '/me/:id/plain',
         factory.defineHandler((c) => {
-          expectTypeOf(c.get('user')).toEqualTypeOf<{ name: string }>()
-          return c.get('user')
+          expectTypeOf(c.var.user).toEqualTypeOf<{ name: string }>()
+          return c.var.user
         })
       )
       expect(await (await app.request('/me/42?q=x')).json()).toEqual({ name: 'yusuke', id: '42' })
@@ -526,10 +601,10 @@ describe('defineHandler', () => {
 
     it('Should define a middleware with the Env of the factory', async () => {
       const setUser = factory.defineMiddleware(async (c, next) => {
-        c.set('user', { name: 'factory' })
+        c.var.user = { name: 'factory' }
         await next()
       })
-      const app = new Luceo<MyEnv>().get('/', setUser, (c) => c.json(c.get('user')))
+      const app = new Luceo<MyEnv>().get('/', setUser, (c) => c.json(c.var.user))
       expect(await (await app.request('/')).json()).toEqual({ name: 'factory' })
     })
   })
@@ -540,7 +615,7 @@ describe('defineHandler', () => {
     it('Should type the context with the given Env and path', async () => {
       const app = new Luceo<MyEnv>()
       app.use(async (c, next) => {
-        c.set('user', { name: 'yusuke' })
+        c.var.user = { name: 'yusuke' }
         await next()
       })
       app.get(
@@ -549,10 +624,10 @@ describe('defineHandler', () => {
           query: z.object({ q: z.string().optional() }),
           response: z.object({ name: z.string(), id: z.string() }),
         })<MyEnv, '/me/:id'>((c, { query }) => {
-          expectTypeOf(c.get('user')).toEqualTypeOf<{ name: string }>()
+          expectTypeOf(c.var.user).toEqualTypeOf<{ name: string }>()
           expectTypeOf(c.req.param('id')).toEqualTypeOf<string>()
           expectTypeOf(query).toEqualTypeOf<{ q?: string | undefined }>()
-          return { name: c.get('user').name, id: c.req.param('id') }
+          return { name: c.var.user.name, id: c.req.param('id') }
         })
       )
       const res = await app.request('/me/42?q=x')
@@ -563,18 +638,18 @@ describe('defineHandler', () => {
   describe('middleware', () => {
     type AuthEnv = { Variables: { userId: string } }
     const requireAuth = defineMiddleware<AuthEnv>(async (c, next) => {
-      c.set('userId', 'u1')
+      c.var.userId = 'u1'
       await next()
     })
 
-    it('Should type c.get() with the Env of the middleware', async () => {
+    it('Should type c.var with the Env of the middleware', async () => {
       const app = new Luceo().get(
         '/me',
         defineHandler({ response: z.object({ id: z.string() }) })(requireAuth, (c) => {
-          expectTypeOf(c.get('userId')).toEqualTypeOf<string>()
+          expectTypeOf(c.var.userId).toEqualTypeOf<string>()
           // @ts-expect-error not in the Env
-          c.get('foo')
-          return { id: c.get('userId') }
+          c.var.foo
+          return { id: c.var.userId }
         })
       )
       const res = await app.request('/me')
@@ -584,20 +659,20 @@ describe('defineHandler', () => {
     it('Should intersect the Envs of multiple middleware and the given Env', () => {
       const withRole = defineMiddleware<{ Variables: { role: 'admin' | 'member' } }>(
         async (c, next) => {
-          c.set('role', 'admin')
+          c.var.role = 'admin'
           await next()
         }
       )
       const factory = createFactory<{ Bindings: { KV: string } }>()
       factory.defineHandler(requireAuth, withRole, (c) => {
-        expectTypeOf(c.get('userId')).toEqualTypeOf<string>()
-        expectTypeOf(c.get('role')).toEqualTypeOf<'admin' | 'member'>()
+        expectTypeOf(c.var.userId).toEqualTypeOf<string>()
+        expectTypeOf(c.var.role).toEqualTypeOf<'admin' | 'member'>()
         expectTypeOf(c.env.KV).toEqualTypeOf<string>()
         return {}
       })
       factory.defineHandler({})(requireAuth, withRole, (c) => {
-        expectTypeOf(c.get('userId')).toEqualTypeOf<string>()
-        expectTypeOf(c.get('role')).toEqualTypeOf<'admin' | 'member'>()
+        expectTypeOf(c.var.userId).toEqualTypeOf<string>()
+        expectTypeOf(c.var.role).toEqualTypeOf<'admin' | 'member'>()
         expectTypeOf(c.env.KV).toEqualTypeOf<string>()
         return {}
       })
@@ -607,7 +682,7 @@ describe('defineHandler', () => {
       const order: string[] = []
       const deny = defineMiddleware(async (c) => {
         order.push('deny')
-        return c.json({ message: 'Unauthorized' }, 401)
+        return c.json({ message: 'Unauthorized' }).status(401)
       })
       const app = new Luceo().post(
         '/',
@@ -632,7 +707,7 @@ describe('defineHandler', () => {
         order.push('middleware:before')
         await next()
         order.push('middleware:after')
-        c.header('X-After', 'yes')
+        c.res.headers.set('X-After', 'yes')
       })
       const app = new Luceo().post(
         '/',
@@ -667,7 +742,7 @@ describe('defineHandler', () => {
       const after = defineMiddleware(async (c, next) => {
         await next()
         seen.push({ status: c.res.status, error: c.error?.message })
-        c.header('X-After', 'yes')
+        c.res.headers.set('X-After', 'yes')
       })
       const boom = () => {
         throw new Error('boom')
@@ -682,7 +757,7 @@ describe('defineHandler', () => {
           new Luceo().get('/', defineHandler(after, boom)),
           new Luceo().get('/', defineHandler({})(after, boom)),
         ]) {
-          const onError = vi.fn((_e: Error, c: Context) => c.text('handled', 500))
+          const onError = vi.fn((_e: Error, c: Context) => c.text('handled').status(500))
           app.onError(onError)
           seen.length = 0
           const res = await app.request('/')
@@ -717,9 +792,9 @@ describe('defineHandler', () => {
 
       it('Should use onError of a sub app', async () => {
         const sub = new Luceo().get('/', defineHandler(after, boom))
-        sub.onError((_e, c) => c.text('sub', 500))
+        sub.onError((_e, c) => c.text('sub').status(500))
         const app = new Luceo().route('/sub', sub)
-        app.onError((_e, c) => c.text('root', 500))
+        app.onError((_e, c) => c.text('root').status(500))
         const res = await app.request('/sub')
         expect(await res.text()).toBe('sub')
         expect(res.headers.get('X-After')).toBe('yes')
@@ -751,7 +826,7 @@ describe('defineHandler', () => {
     })
 
     it('Should work when it is called without an app', async () => {
-      const handler = defineHandler(requireAuth, (c) => ({ id: c.get('userId') }))
+      const handler = defineHandler(requireAuth, (c) => ({ id: c.var.userId }))
       const app = new Luceo().get('/', (c, next) => handler(c as never, next))
       expect(await (await app.request('/')).json()).toEqual({ id: 'u1' })
     })
@@ -813,7 +888,9 @@ describe('defineHandler', () => {
     })
 
     it('Should not pass a Response from a validator', async () => {
-      const handler = defineHandler({ query: (_, c) => c.text('no', 400) })(() => ({ ok: true }))
+      const handler = defineHandler({ query: (_, c) => c.text('no').status(400) })(() => ({
+        ok: true,
+      }))
       const app = new Luceo().get(
         '/',
         handler.respondWith((c, value) => {
@@ -903,7 +980,9 @@ describe('defineHandler', () => {
         )
         .get(
           '/union',
-          defineHandler({})((c) => (Math.random() > 0.5 ? c.json({ ok: true }, 201) : { id: '1' }))
+          defineHandler({})((c) =>
+            Math.random() > 0.5 ? c.json({ ok: true }).status(201) : { id: '1' }
+          )
         )
         .get(
           '/none',

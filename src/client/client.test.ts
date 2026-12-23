@@ -4,9 +4,10 @@
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
 import { expectTypeOf, vi } from 'vitest'
+
 import { defineWebSocketHelper } from '../helper/websocket'
 import { Luceo } from '../luceo'
-import { parse } from '../utils/cookie'
+import { parseCookie } from '../utils/cookie'
 import type { Equal, Expect, JSONValue, SimplifyDeepArray } from '../utils/types'
 import { validator } from '../validator'
 import { hc } from './client'
@@ -255,7 +256,7 @@ describe('Basic - query, queries, form, path params, header and cookie', () => {
         }
       }),
       (c) => {
-        const data = c.req.valid('form')
+        const data = c.req.validated.form
         return c.json(data)
       }
     )
@@ -267,7 +268,7 @@ describe('Basic - query, queries, form, path params, header and cookie', () => {
         }
       }),
       (c) => {
-        const data = c.req.valid('header')
+        const data = c.req.validated.header
         return c.json(data)
       }
     )
@@ -280,7 +281,7 @@ describe('Basic - query, queries, form, path params, header and cookie', () => {
         }
       }),
       (c) => {
-        const data = c.req.valid('cookie')
+        const data = c.req.validated.cookie
         return c.json(data)
       }
     )
@@ -315,7 +316,7 @@ describe('Basic - query, queries, form, path params, header and cookie', () => {
       return HttpResponse.json({ 'x-message-id': message })
     }),
     http.get('http://localhost/api/cookie', async ({ request }) => {
-      return HttpResponse.json(parse(request.headers.get('cookie') || ''))
+      return HttpResponse.json(parseCookie(request.headers.get('cookie') || ''))
     })
   )
 
@@ -528,7 +529,7 @@ describe('Form arrays containing undefined', () => {
     '/',
     validator('form', () => ({}) as { tag: (string | undefined)[] | undefined }),
     async (c) => {
-      const body = await c.req.parseBody({ all: true })
+      const body = await c.req.form({ all: true })
       return c.json({ tag: body['tag'] })
     }
   )
@@ -574,7 +575,7 @@ describe('Optional header and cookie values', () => {
       c.json({
         requiredHeader: c.req.header('x-required'),
         optionalHeader: c.req.header('x-optional') ?? null,
-        cookies: parse(c.req.header('cookie') ?? ''),
+        cookies: parseCookie(c.req.header('cookie') ?? ''),
       })
   )
   const client = hc<typeof app>('', { fetch: app.request })
@@ -993,7 +994,7 @@ describe('Use custom fetch (app.request) method', () => {
     const app = new Luceo().post(
       '/json',
       validator('json', (value) => value as boolean | number | string | null),
-      (c) => c.json(c.req.valid('json'))
+      (c) => c.json(c.req.validated.json)
     )
     const client = hc<typeof app>('', { fetch: app.request })
 
@@ -1042,10 +1043,10 @@ describe('Response with different status codes', () => {
   const app = new Luceo().get('/', async (c) => {
     const ok = condition()
     if (ok) {
-      return c.json({ data: 'foo' }, 200)
+      return c.json({ data: 'foo' })
     }
     if (!ok) {
-      return c.json({ message: 'error' }, 400)
+      return c.json({ message: 'error' }).status(400)
     }
     return c.json(null)
   })
@@ -1070,7 +1071,7 @@ describe('Response with different status codes', () => {
     const res = await client.index.$get()
     if (res.status === 400) {
       const json = await res.json()
-      expectTypeOf(json).toEqualTypeOf<{ message: string } | null>()
+      expectTypeOf(json).toEqualTypeOf<{ message: string }>()
     }
   })
 
@@ -1086,7 +1087,7 @@ describe('Response with different status codes', () => {
     const res = await client.index.$get()
     if (!res.ok) {
       const json = await res.json()
-      expectTypeOf(json).toEqualTypeOf<{ message: string } | null>()
+      expectTypeOf(json).toEqualTypeOf<{ message: string }>()
     }
   })
 })
@@ -1096,10 +1097,10 @@ describe('Infer the response type with different status codes', () => {
   const app = new Luceo().get('/', async (c) => {
     const ok = condition()
     if (ok) {
-      return c.json({ data: 'foo' }, 200)
+      return c.json({ data: 'foo' })
     }
     if (!ok) {
-      return c.json({ message: 'error' }, 400)
+      return c.json({ message: 'error' }).status(400)
     }
     return c.json(null)
   })
@@ -1138,14 +1139,14 @@ describe('Infer the response types from middlewares', () => {
       '/',
       validator('query', (input, c) => {
         if (!input.page || typeof input.page !== 'string') {
-          return c.json({ error: 'Bad request' as const }, 400)
+          return c.json({ error: 'Bad request' as const }).status(400)
         }
 
         return input as { page: string }
       }),
       async (c) => {
-        const query = c.req.valid('query')
-        return c.json({ data: 'foo', page: query.page }, 200)
+        const query = c.req.validated.query
+        return c.json({ data: 'foo', page: query.page })
       }
     )
     .post(
@@ -1153,20 +1154,20 @@ describe('Infer the response types from middlewares', () => {
       async (c, next) => {
         const auth = c.req.header('authorization')
         if (!auth || !auth.startsWith('Bearer ')) {
-          return c.json({ error: 'Unauthorized' as const }, 401)
+          return c.json({ error: 'Unauthorized' as const }).status(401)
         }
         return next()
       },
       validator('json', (input, c) => {
         if (!input.title) {
-          return c.json({ error: 'Bad request' as const }, 400)
+          return c.json({ error: 'Bad request' as const }).status(400)
         }
 
         return input as { title: string }
       }),
       (c) => {
-        const data = c.req.valid('json')
-        return c.json(data, 200)
+        const data = c.req.validated.json
+        return c.json(data)
       }
     )
 
@@ -1498,7 +1499,7 @@ describe('RequestInit work as expected', () => {
     .get('/headers', (c) => {
       return c.json({} as Record<string, string>)
     })
-    .post('/headers', (c) => c.text('Not found', 404))
+    .post('/headers', (c) => c.text('Not found').status(404))
 
   type AppType = typeof route
 
@@ -1824,12 +1825,12 @@ describe('Redirect response - only types', () => {
     const ok = condition()
     const temporary = condition()
     if (ok) {
-      return c.json({ ok: true }, 200)
+      return c.json({ ok: true })
     }
     if (temporary) {
       return c.redirect('/302')
     }
-    return c.redirect('/301', 301)
+    return c.redirect('/301').status(301)
   })
 
   const client = hc<typeof app>('http://localhost/')
@@ -2128,7 +2129,7 @@ describe('ApplyGlobalResponse Type Helper', () => {
 
   it('Should add global error response types to all routes', () => {
     // Use explicit status codes for proper type narrowing
-    const app = new Luceo().get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
+    const app = new Luceo().get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }))
 
     // Apply global error responses with new object syntax
     type AppWithGlobalErrors = ApplyGlobalResponse<
@@ -2151,12 +2152,12 @@ describe('ApplyGlobalResponse Type Helper', () => {
 
   it('Should support multiple global error status codes', async () => {
     const app = new Luceo()
-      .get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
+      .get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }))
       .get('/api/unauthorized', (c) =>
-        c.json({ error: 'Unauthorized', message: 'Please login' }, 401)
+        c.json({ error: 'Unauthorized', message: 'Please login' }).status(401)
       )
       .get('/api/error', (c) =>
-        c.json({ error: 'Internal Server Error', message: 'Something went wrong' }, 500)
+        c.json({ error: 'Internal Server Error', message: 'Something went wrong' }).status(500)
       )
 
     // Apply multiple global error types in one definition
@@ -2189,7 +2190,7 @@ describe('ApplyGlobalResponse Type Helper', () => {
   it('Should work with onError handler pattern', () => {
     // Simulating typical Luceo app with onError handler
     // Use explicit status code for proper type narrowing
-    const app = new Luceo().get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
+    const app = new Luceo().get('/api/users', (c) => c.json({ users: ['alice', 'bob'] }))
 
     // In real app: app.onError((err, c) => c.json({ error: err.message }, 500))
     type AppWithOnError = ApplyGlobalResponse<
@@ -2210,7 +2211,7 @@ describe('ApplyGlobalResponse Type Helper', () => {
   })
 
   it('Should keep route() paths when global responses are applied', () => {
-    const users = new Luceo().get('/users', (c) => c.json({ users: ['alice', 'bob'] }, 200))
+    const users = new Luceo().get('/users', (c) => c.json({ users: ['alice', 'bob'] }))
     const app = new Luceo().route('/api', users)
 
     type AppWithGlobalErrors = ApplyGlobalResponse<
@@ -2234,9 +2235,9 @@ describe('PickResponseByStatusCode Type Helper', () => {
   it('Should keep only specified status code responses', () => {
     const app = new Luceo().get('/api/users', (c) => {
       try {
-        return c.json({ users: ['alice', 'bob'] }, 200)
+        return c.json({ users: ['alice', 'bob'] })
       } catch {
-        return c.json({ error: 'Internal Server Error' }, 500)
+        return c.json({ error: 'Internal Server Error' }).status(500)
       }
     })
 
@@ -2257,9 +2258,9 @@ describe('PickResponseByStatusCode Type Helper', () => {
   it('Should work with ApplyGlobalResponse', () => {
     const app = new Luceo().get('/api/users', (c) => {
       try {
-        return c.json({ users: ['alice', 'bob'] }, 200)
+        return c.json({ users: ['alice', 'bob'] })
       } catch {
-        return c.json({ error: 'Not Found' }, 404)
+        return c.json({ error: 'Not Found' }).status(404)
       }
     })
 
@@ -2284,9 +2285,9 @@ describe('PickResponseByStatusCode Type Helper', () => {
   it('Should work with route() paths', () => {
     const users = new Luceo().get('/users', (c) => {
       try {
-        return c.json({ users: ['alice', 'bob'] }, 200)
+        return c.json({ users: ['alice', 'bob'] })
       } catch {
-        return c.json({ error: 'error' }, 500)
+        return c.json({ error: 'error' }).status(500)
       }
     })
     const app = new Luceo().route('/api', users)
@@ -2304,9 +2305,9 @@ describe('PickResponseByStatusCode Type Helper', () => {
   it('Should pick multiple status codes', () => {
     const app = new Luceo().get('/api/users', (c) => {
       try {
-        return c.json({ users: ['alice', 'bob'] }, 200)
+        return c.json({ users: ['alice', 'bob'] })
       } catch {
-        return c.json({ error: 'Bad Request' }, 400)
+        return c.json({ error: 'Bad Request' }).status(400)
       }
     })
 

@@ -141,7 +141,7 @@ describe('JSX middleware', () => {
     let raisedError: any
     app.onError((e, c) => {
       raisedError = e
-      return c.html('<html><body><h1>Error from onError</h1></body></html>', 500)
+      return c.html('<html><body><h1>Error from onError</h1></body></html>').status(500)
     })
     app.get('/', (c) => {
       return c.html(

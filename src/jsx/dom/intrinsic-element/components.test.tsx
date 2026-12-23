@@ -1,5 +1,6 @@
 /** @jsxImportSource ../../ */
 import { JSDOM, ResourceLoader } from 'jsdom'
+
 import { Suspense, render } from '..'
 import { useState } from '../../hooks'
 import { clearCache, composeRef } from './components'

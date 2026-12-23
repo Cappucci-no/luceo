@@ -1,4 +1,5 @@
 import { expectTypeOf } from 'vitest'
+
 import { bearerAuth } from '.'
 import type { Context, MiddlewareHandler } from '../../index'
 import { Luceo } from '../../luceo'
@@ -17,7 +18,7 @@ describe('Bearer Auth by Middleware', () => {
 
     app.use('/auth/*', bearerAuth({ token }))
     app.use('/auth/*', async (c, next) => {
-      c.header('x-custom', 'foo')
+      c.res.headers.set('x-custom', 'foo')
       await next()
     })
     app.get('/auth/*', (c) => {

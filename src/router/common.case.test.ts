@@ -1,4 +1,5 @@
 import type { RunnerTestSuite } from 'vitest'
+
 import type { ParamIndexMap, Params, Router } from '../router'
 import { UnsupportedPathError } from '../router'
 

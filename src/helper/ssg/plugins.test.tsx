@@ -15,10 +15,10 @@ describe('Built-in SSG plugins', () => {
     app.get('/', (c) => c.html('<h1>Home</h1>'))
     app.get('/about', (c) => c.html('<h1>About</h1>'))
     app.get('/blog', (c) => c.html('<h1>Blog</h1>'))
-    app.get('/created', (c) => c.text('201 Created', 201))
+    app.get('/created', (c) => c.text('201 Created').status(201))
     app.get('/redirect', (c) => c.redirect('/'))
     app.get('/notfound', (c) => c.notFound())
-    app.get('/error', (c) => c.text('500 Error', 500))
+    app.get('/error', (c) => c.text('500 Error').status(500))
 
     fsMock = {
       writeFile: vi.fn(() => Promise.resolve()),
@@ -64,7 +64,7 @@ describe('Built-in SSG plugins', () => {
           mkdir: vi.fn(() => Promise.resolve()),
         }
         const redirectApp = new Luceo()
-        redirectApp.get('/old', (c) => c.redirect('/new', statusCode)) // Default is 302
+        redirectApp.get('/old', (c) => c.redirect('/new').status(statusCode)) // Default is 302
         redirectApp.get('/new', (c) => c.html('New Page'))
 
         await toSSG(redirectApp, fsMockLocal, { dir: './static', plugins: [redirectPlugin()] })

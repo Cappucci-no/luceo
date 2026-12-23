@@ -13,9 +13,13 @@ import type {
 } from './types'
 import { parseBody } from './utils/body'
 import type { BodyData, ParseBodyOptions } from './utils/body'
+import { parseCookie } from './utils/cookie'
+import type { Cookie, CookiePrefixOptions } from './utils/cookie'
 import type { CustomHeader, RequestHeader } from './utils/headers'
 import type { Simplify, UnionToIntersection } from './utils/types'
 import { getQueryParam, getQueryParams, tryDecodeURIComponent } from './utils/url'
+import { validateTarget, validationError } from './validator/target'
+import type { StandardSchema } from './validator/target'
 
 type Body = {
   json: any
@@ -51,7 +55,7 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
    */
   raw: Request
 
-  #validatedData: { [K in keyof ValidationTargets]?: {} } | undefined // Short name of validatedData
+  #validatedData?: Record<string, unknown>
   #matchResult: Result<[unknown, RouterRoute]>
   routeIndex: number = 0
   /**
@@ -198,22 +202,20 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
   }
 
   /**
-   * `.parseBody()` can parse Request body of type `multipart/form-data` or `application/x-www-form-urlencoded`
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#parsebody}
+   * `.form()` can parse Request body of type `multipart/form-data` or `application/x-www-form-urlencoded`
    *
    * @example
    * ```ts
    * app.post('/entry', async (c) => {
-   *   const body = await c.req.parseBody()
+   *   const body = await c.req.form()
    * })
    * ```
    */
-  async parseBody<Options extends Partial<ParseBodyOptions>, T extends BodyData<Options>>(
+  form<Options extends Partial<ParseBodyOptions>, T extends BodyData<Options>>(
     options?: Options
   ): Promise<T>
-  async parseBody<T extends BodyData>(options?: Partial<ParseBodyOptions>): Promise<T>
-  async parseBody(options?: Partial<ParseBodyOptions>) {
+  form<T extends BodyData>(options?: Partial<ParseBodyOptions>): Promise<T>
+  form(options?: Partial<ParseBodyOptions>) {
     return parseBody(this, options)
   }
 
@@ -343,27 +345,40 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
     return this.#cachedBody('formData')
   }
 
-  /**
-   * Adds validated data to the request.
-   *
-   * @param target - The target of the validation.
-   * @param data - The validated data to add.
-   */
-  addValidatedData(target: keyof ValidationTargets, data: {}) {
-    ;(this.#validatedData ??= {})[target] = data
+  /** Read a single unsigned cookie or the complete cookie record. */
+  cookie(): Cookie
+  cookie(key: string, prefix?: CookiePrefixOptions): string | undefined
+  cookie(key?: string, prefix?: CookiePrefixOptions): Cookie | string | undefined {
+    const raw = this.raw.headers.get('Cookie') ?? ''
+    if (key === undefined) return parseCookie(raw)
+    const name = prefix === 'secure' ? '__Secure-' + key : prefix === 'host' ? '__Host-' + key : key
+    return parseCookie(raw, name)[name]
   }
 
-  /**
-   * Gets validated data from the request.
-   *
-   * @param target - The target of the validation.
-   * @returns The validated data.
-   *
-   * @see https://github.com/honojs/hono/tree/main/docs/api/request#valid
-   */
-  valid<T extends keyof I & keyof ValidationTargets>(target: T): InputToDataByTarget<I, T>
-  valid(target: keyof ValidationTargets) {
-    return this.#validatedData?.[target] as unknown
+  /** Validate the query for GET/HEAD, otherwise the JSON or form body. */
+  async validate<Output>(
+    schema: StandardSchema<unknown, Output>,
+    target?: keyof ValidationTargets
+  ): Promise<Output> {
+    const source = target ?? (this.method === 'GET' || this.method === 'HEAD' ? 'query' : 'body')
+    const { target: slot, result } = await validateTarget(this, schema, source)
+    if (result.issues) throw validationError([{ slot, issues: result.issues }])
+    return result.value
+  }
+
+  /** @internal Store middleware output independently of direct schema validation. */
+  addValidatedData(target: keyof ValidationTargets, data: unknown) {
+    ;(this.#validatedData ??= Object.create(null))[target] = data
+  }
+
+  /** Typed values produced by validation middleware on this route. */
+  get validated(): Readonly<NonNullable<I>> {
+    return (this.#validatedData ??= Object.create(null)) as NonNullable<I>
+  }
+
+  /** Read a value previously produced by validation middleware. */
+  valid<Target extends keyof ValidationTargets>(target: Target): InputToDataByTarget<I, Target> {
+    return (this.validated as Record<string, unknown>)[target] as InputToDataByTarget<I, Target>
   }
 
   /**
@@ -427,7 +442,7 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
  * app.post('/forward',
  *   validator('json', (data) => data),
  *   async (c) => {
- *     const validated = c.req.valid('json')
+ *     const validated = c.req.validated.json
  *     // Body has been consumed, but cloneRawRequest still works
  *     const clonedReq = await cloneRawRequest(c.req)
  *     return fetch('http://backend-service.com', clonedReq)

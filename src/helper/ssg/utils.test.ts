@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { dirname, ensureWithinOutDir, joinPaths } from './utils'
 
 describe('joinPath', () => {

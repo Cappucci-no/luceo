@@ -10,63 +10,63 @@ describe('Compress Middleware', () => {
 
   // Test routes
   app.get('/small', (c) => {
-    c.header('Content-Type', 'text/plain')
-    c.header('Content-Length', '5')
+    c.res.headers.set('Content-Type', 'text/plain')
+    c.res.headers.set('Content-Length', '5')
     return c.text('small')
   })
   app.get('/large', (c) => {
-    c.header('Content-Type', 'text/plain')
-    c.header('Content-Length', '1024')
+    c.res.headers.set('Content-Type', 'text/plain')
+    c.res.headers.set('Content-Length', '1024')
     return c.text('a'.repeat(1024))
   })
   app.get('/small-json', (c) => {
-    c.header('Content-Type', 'application/json')
-    c.header('Content-Length', '26')
+    c.res.headers.set('Content-Type', 'application/json')
+    c.res.headers.set('Content-Length', '26')
     return c.json({ message: 'Hello, World!' })
   })
   app.get('/large-json', (c) => {
-    c.header('Content-Type', 'application/json')
-    c.header('Content-Length', '1024')
+    c.res.headers.set('Content-Type', 'application/json')
+    c.res.headers.set('Content-Length', '1024')
     return c.json({ data: 'a'.repeat(1024), message: 'Large JSON' })
   })
   app.get('/no-transform', (c) => {
-    c.header('Content-Type', 'text/plain')
-    c.header('Content-Length', '1024')
-    c.header('Cache-Control', 'no-transform')
+    c.res.headers.set('Content-Type', 'text/plain')
+    c.res.headers.set('Content-Length', '1024')
+    c.res.headers.set('Cache-Control', 'no-transform')
     return c.text('a'.repeat(1024))
   })
   app.get('/jpeg-image', (c) => {
-    c.header('Content-Type', 'image/jpeg')
-    c.header('Content-Length', '1024')
+    c.res.headers.set('Content-Type', 'image/jpeg')
+    c.res.headers.set('Content-Length', '1024')
     return c.body(new Uint8Array(1024)) // Simulated JPEG data
   })
   app.get('/already-compressed', (c) => {
-    c.header('Content-Type', 'application/octet-stream')
-    c.header('Content-Encoding', 'br')
-    c.header('Content-Length', '1024')
+    c.res.headers.set('Content-Type', 'application/octet-stream')
+    c.res.headers.set('Content-Encoding', 'br')
+    c.res.headers.set('Content-Length', '1024')
     return c.body(new Uint8Array(1024)) // Simulated compressed data
   })
   app.get('/transfer-encoding-deflate', (c) => {
-    c.header('Content-Type', 'application/octet-stream')
-    c.header('Transfer-Encoding', 'deflate')
-    c.header('Content-Length', '1024')
+    c.res.headers.set('Content-Type', 'application/octet-stream')
+    c.res.headers.set('Transfer-Encoding', 'deflate')
+    c.res.headers.set('Content-Length', '1024')
     return c.body(new Uint8Array(1024)) // Simulated deflate data
   })
   app.get('/chunked', (c) => {
-    c.header('Content-Type', 'application/octet-stream')
-    c.header('Transfer-Encoding', 'chunked')
-    c.header('Content-Length', '1024')
+    c.res.headers.set('Content-Type', 'application/octet-stream')
+    c.res.headers.set('Transfer-Encoding', 'chunked')
+    c.res.headers.set('Content-Length', '1024')
     return c.body(new Uint8Array(1024)) // Simulated chunked data
   })
   app.get('/partial', (c) => {
-    c.header('Content-Type', 'text/plain')
-    c.header('Content-Length', '1024')
-    c.header('Content-Range', 'bytes 0-1023/2048')
-    return c.body('a'.repeat(1024), 206)
+    c.res.headers.set('Content-Type', 'text/plain')
+    c.res.headers.set('Content-Length', '1024')
+    c.res.headers.set('Content-Range', 'bytes 0-1023/2048')
+    return c.body('a'.repeat(1024)).status(206)
   })
   app.get('/stream', (c) =>
     stream(c, async (stream) => {
-      c.header('Content-Type', 'text/plain')
+      c.res.headers.set('Content-Type', 'text/plain')
       // 60000 bytes
       for (let i = 0; i < 10000; i++) {
         await stream.write('chunk ')
@@ -75,8 +75,8 @@ describe('Compress Middleware', () => {
   )
   app.get('/already-compressed-stream', (c) =>
     stream(c, async (stream) => {
-      c.header('Content-Type', 'text/plain')
-      c.header('Content-Encoding', 'br')
+      c.res.headers.set('Content-Type', 'text/plain')
+      c.res.headers.set('Content-Encoding', 'br')
       // 60000 bytes
       for (let i = 0; i < 10000; i++) {
         await stream.write(new Uint8Array([0, 1, 2, 3, 4, 5])) // Simulated compressed data
@@ -90,7 +90,7 @@ describe('Compress Middleware', () => {
       }
     })
   )
-  app.notFound((c) => c.text('Custom NotFound', 404))
+  app.notFound((c) => c.text('Custom NotFound').status(404))
 
   const testCompression = async (
     path: string,
@@ -211,20 +211,20 @@ describe('Compress Middleware', () => {
     const app = new Luceo()
     app.use('*', compress())
     app.get('/strong-etag', (c) => {
-      c.header('Content-Type', 'text/plain')
-      c.header('Content-Length', '1024')
-      c.header('ETag', '"strong-etag"')
+      c.res.headers.set('Content-Type', 'text/plain')
+      c.res.headers.set('Content-Length', '1024')
+      c.res.headers.set('ETag', '"strong-etag"')
       return c.text('a'.repeat(1024))
     })
     app.get('/weak-etag', (c) => {
-      c.header('Content-Type', 'text/plain')
-      c.header('Content-Length', '1024')
-      c.header('ETag', 'W/"weak-etag"')
+      c.res.headers.set('Content-Type', 'text/plain')
+      c.res.headers.set('Content-Length', '1024')
+      c.res.headers.set('ETag', 'W/"weak-etag"')
       return c.text('a'.repeat(1024))
     })
     app.get('/no-etag', (c) => {
-      c.header('Content-Type', 'text/plain')
-      c.header('Content-Length', '1024')
+      c.res.headers.set('Content-Type', 'text/plain')
+      c.res.headers.set('Content-Length', '1024')
       return c.text('a'.repeat(1024))
     })
 
@@ -272,31 +272,31 @@ describe('Compress Middleware', () => {
     const app = new Luceo()
     app.use('*', compress())
     app.get('/no-vary', (c) => {
-      c.header('Content-Type', 'text/plain')
-      c.header('Content-Length', '1024')
+      c.res.headers.set('Content-Type', 'text/plain')
+      c.res.headers.set('Content-Length', '1024')
       return c.text('a'.repeat(1024))
     })
     app.get('/existing-vary', (c) => {
-      c.header('Content-Type', 'text/plain')
-      c.header('Content-Length', '1024')
-      c.header('Vary', 'Cookie')
+      c.res.headers.set('Content-Type', 'text/plain')
+      c.res.headers.set('Content-Length', '1024')
+      c.res.headers.set('Vary', 'Cookie')
       return c.text('a'.repeat(1024))
     })
     app.get('/already-accept-encoding', (c) => {
-      c.header('Content-Type', 'text/plain')
-      c.header('Content-Length', '1024')
-      c.header('Vary', 'Accept-Encoding')
+      c.res.headers.set('Content-Type', 'text/plain')
+      c.res.headers.set('Content-Length', '1024')
+      c.res.headers.set('Vary', 'Accept-Encoding')
       return c.text('a'.repeat(1024))
     })
     app.get('/wildcard-vary', (c) => {
-      c.header('Content-Type', 'text/plain')
-      c.header('Content-Length', '1024')
-      c.header('Vary', '*')
+      c.res.headers.set('Content-Type', 'text/plain')
+      c.res.headers.set('Content-Length', '1024')
+      c.res.headers.set('Vary', '*')
       return c.text('a'.repeat(1024))
     })
     app.get('/not-compressible', (c) => {
-      c.header('Content-Type', 'image/png')
-      c.header('Content-Length', '1024')
+      c.res.headers.set('Content-Type', 'image/png')
+      c.res.headers.set('Content-Length', '1024')
       return c.body('a'.repeat(1024))
     })
 
@@ -442,8 +442,8 @@ describe('Compress Middleware', () => {
       const app = new Luceo()
       app.use('*', compress({ encoding }))
       app.get('/large', (c) => {
-        c.header('Content-Type', 'text/plain')
-        c.header('Content-Length', '1024')
+        c.res.headers.set('Content-Type', 'text/plain')
+        c.res.headers.set('Content-Length', '1024')
         return c.text('a'.repeat(1024))
       })
       return app
@@ -477,8 +477,8 @@ describe('Compress Middleware', () => {
       const app = new Luceo()
       app.use('*', compress())
       app.get('/large', (c) => {
-        c.header('Content-Type', 'text/plain')
-        c.header('Content-Length', '1024')
+        c.res.headers.set('Content-Type', 'text/plain')
+        c.res.headers.set('Content-Length', '1024')
         return c.text('a'.repeat(1024))
       })
       return app
@@ -488,8 +488,8 @@ describe('Compress Middleware', () => {
       const app = new Luceo()
       app.use('*', compress({ encoding }))
       app.get('/large', (c) => {
-        c.header('Content-Type', 'text/plain')
-        c.header('Content-Length', '1024')
+        c.res.headers.set('Content-Type', 'text/plain')
+        c.res.headers.set('Content-Length', '1024')
         return c.text('a'.repeat(1024))
       })
       return app

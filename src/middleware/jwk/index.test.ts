@@ -1,9 +1,10 @@
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
+
 import { jwk } from '.'
-import { setSignedCookie } from '../../helper/cookie'
 import { HTTPException } from '../../http-exception'
 import { Luceo } from '../../luceo'
+import { generateSignedCookie } from '../../utils/cookie'
 import { encodeBase64Url } from '../../utils/encode'
 import { Jwt } from '../../utils/jwt'
 import type { LuceoJsonWebKey } from '../../utils/jwt/jws'
@@ -56,7 +57,7 @@ describe('JWK', () => {
 
     app.get('/backend-auth-or-anon/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload ?? { message: 'hello anon' })
     })
 
@@ -175,47 +176,47 @@ describe('JWK', () => {
 
     app.get('/auth-with-keys/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-keys-unicode/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-keys-nested/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-keys-fn/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-jwks_uri/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-keys-and-jwks_uri/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-missing-jwks_uri/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-404-jwks_uri/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-bad-jwks_uri/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -499,7 +500,7 @@ describe('JWK', () => {
 
     app.get('/auth-with-keys/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -609,22 +610,22 @@ describe('JWK', () => {
 
     app.get('/auth-with-keys/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-keys-prefixed/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-keys-unprefixed/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-keys-unicode/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -759,7 +760,10 @@ describe('JWK', () => {
         { message: 'signed hello world' },
         test_keys.private_keys[0]
       )
-      await setSignedCookie(c, 'access_token', credential, test_secret)
+      c.res.headers.append(
+        'set-cookie',
+        await generateSignedCookie('access_token', credential, test_secret)
+      )
       return c.text('OK')
     })
     app.get('/sign-cookie-with-prefix', async (c) => {
@@ -767,17 +771,20 @@ describe('JWK', () => {
         { message: 'signed hello world' },
         test_keys.private_keys[0]
       )
-      await setSignedCookie(c, 'access_token', credential, test_secret, { prefix: 'host' })
+      c.res.headers.append(
+        'set-cookie',
+        await generateSignedCookie('access_token', credential, test_secret, { prefix: 'host' })
+      )
       return c.text('OK')
     })
     app.get('/auth-with-signed-cookie/*', async (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-signed-with-prefix-options-cookie/*', async (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -833,9 +840,9 @@ describe('JWK', () => {
 
     app.onError((e, c) => {
       if (e instanceof HTTPException && e.cause instanceof Error) {
-        return c.json({ name: e.cause.name, message: e.cause.message }, 401)
+        return c.json({ name: e.cause.name, message: e.cause.message }).status(401)
       }
-      return c.text(e.message, 401)
+      return c.text(e.message).status(401)
     })
 
     it('Should not authorize', async () => {
@@ -876,12 +883,12 @@ describe('JWK', () => {
 
     app.get('/auth-with-keys-default/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
     app.get('/auth-with-keys-and-issuer/*', (c) => {
       handlerExecuted = true
-      const payload = c.get('jwtPayload')
+      const payload = c.var.jwtPayload
       return c.json(payload)
     })
 
@@ -995,14 +1002,14 @@ describe('JWK', () => {
     app.use('/auth-whitelist-rs256/*', jwk({ keys: verify_keys, alg: ['RS256'] }))
     app.get('/auth-whitelist-rs256/*', (c) => {
       handlerExecuted = true
-      return c.json(c.get('jwtPayload'))
+      return c.json(c.var.jwtPayload)
     })
 
     // Allow multiple algorithms
     app.use('/auth-whitelist-multi/*', jwk({ keys: verify_keys, alg: ['RS256', 'ES256'] }))
     app.get('/auth-whitelist-multi/*', (c) => {
       handlerExecuted = true
-      return c.json(c.get('jwtPayload'))
+      return c.json(c.var.jwtPayload)
     })
 
     // Note: Test for "no whitelist" was removed because alg is now required.

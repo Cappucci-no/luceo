@@ -1,4 +1,5 @@
 import { createHash } from 'crypto'
+
 import { bufferToFormData, bufferToString, equal, timingSafeEqual } from './buffer'
 
 describe('equal', () => {

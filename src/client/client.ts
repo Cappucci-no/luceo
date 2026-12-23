@@ -1,6 +1,6 @@
 import type { Luceo } from '../luceo'
 import type { FormValue, ValidationTargets } from '../types'
-import { serialize } from '../utils/cookie'
+import { serializeCookie } from '../utils/cookie'
 import type { UnionToIntersection } from '../utils/types'
 import type { BuildSearchParamsFn, Callback, Client, ClientRequestOptions } from './types'
 import {
@@ -109,7 +109,7 @@ class ClientRequestImpl {
         if (value === undefined) {
           continue
         }
-        cookies.push(serialize(key, value))
+        cookies.push(serializeCookie(key, value))
       }
       if (cookies.length > 0) {
         headerValues['Cookie'] = cookies.join('; ')
