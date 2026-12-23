@@ -47,8 +47,6 @@ export type LuceoOptions<E extends Env> = {
   /**
    * `router` option specifies which router to use.
    *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#router-option}
-   *
    * @example
    * ```ts
    * const app = new Luceo({ router: new RegExpRouter() })
@@ -60,15 +58,11 @@ export type LuceoOptions<E extends Env> = {
       /**
        * `strict` option specifies whether to distinguish whether the last path is a directory or not.
        *
-       * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#strict-mode}
-       *
        * @default true
        */
       strict?: true
       /**
        * `getPath` can handle the host header value.
-       *
-       * @see {@link https://github.com/honojs/hono/tree/main/docs/api/routing#routing-with-host-header-value}
        *
        * @example
        * ```ts
@@ -91,8 +85,6 @@ export type LuceoOptions<E extends Env> = {
       /**
        * `strict` option specifies whether to distinguish whether the last path is a directory or not.
        * When `strict` is `false`, `getPath` is not used.
-       *
-       * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#strict-mode}
        *
        * @default true
        */
@@ -199,8 +191,6 @@ class Luceo<
   /**
    * `.route()` allows grouping other Luceo instance in routes.
    *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/routing#grouping}
-   *
    * @param {string} path - base Path
    * @param {Luceo} app - other Luceo instance
    * @returns {Luceo} routed Luceo instance
@@ -236,7 +226,8 @@ class Luceo<
           const outer = c.errorHandler
           writable.errorHandler = app.errorHandler as ErrorHandler
           try {
-            return (await compose([], app.errorHandler)(c, () => r.handler(c, next))).res
+            await compose([], app.errorHandler)(c, () => r.handler(c, next))
+            return c.finalized ? c.$toResponse() : undefined
           } finally {
             writable.errorHandler = outer
           }
@@ -251,8 +242,6 @@ class Luceo<
 
   /**
    * `.basePath()` allows base paths to be specified.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/routing#base-path}
    *
    * @param {string} path - base Path
    * @returns {Luceo} changed Luceo instance
@@ -275,8 +264,6 @@ class Luceo<
    * Non-Error values thrown by handlers are wrapped in an Error with the original value as its cause.
    * If the thrown value is a string, it is also used as the error message.
    *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#error-handling}
-   *
    * @param {ErrorHandler} handler - request Handler for error
    * @returns {Luceo} changed Luceo instance
    *
@@ -295,8 +282,6 @@ class Luceo<
 
   /**
    * `.notFound()` allows you to customize a Not Found Response.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#not-found}
    *
    * @param {NotFoundHandler} handler - request handler for not-found
    * @returns {Luceo} changed Luceo instance
@@ -334,18 +319,22 @@ class Luceo<
 
   #handleError(err: unknown, c: Context<E>): Response | Promise<Response> {
     if (isErrorHandlerFailure(err)) throw err.thrown
-    let response: Response | Promise<Response>
     try {
-      response = c.handleError(err)
+      const handled = c.$handleError(err)
+      return handled instanceof Promise
+        ? handled.then((response) => this.#materialize(response))
+        : this.#materialize(handled)
     } catch (cause) {
       throw isErrorHandlerFailure(cause) ? cause.thrown : cause
     }
-    if (response instanceof Promise) {
-      return response.catch((cause) => {
-        throw isErrorHandlerFailure(cause) ? cause.thrown : cause
-      })
+  }
+
+  #materialize(response: import('./response').AnyResponse): Response {
+    try {
+      return response.toResponse()
+    } catch (cause) {
+      throw isErrorHandlerFailure(cause) ? cause.thrown : cause
     }
-    return response
   }
 
   #dispatch(
@@ -372,16 +361,29 @@ class Luceo<
       errorHandler: this.errorHandler,
     })
 
-    // Keep synchronous handlers synchronous, including explicit c.res assignments.
+    // Keep synchronous handlers synchronous and materialize only at the boundary.
     if (matchResult[0].length === 1) {
       try {
         const result = matchResult[0][0][0][0](c, async () => {
-          c.res = await c.notFound()
+          if (!c.finalized) await c.$commitResult(await c.notFound())
         })
-        const response = c.respond(result)
-        return response instanceof Promise
-          ? response.catch((err) => this.#handleError(err, c))
-          : response
+        if (result instanceof Promise) {
+          return result
+            .then(async (value) => {
+              if (!c.finalized) c.$commitResult(value)
+              if (!c.finalized) await c.notFound()
+              return c.$toResponse()
+            })
+            .catch((err) => this.#handleError(err, c))
+        }
+        if (!c.finalized) c.$commitResult(result)
+        if (!c.finalized) {
+          const fallback = c.notFound()
+          if (fallback instanceof Promise) {
+            return fallback.then(() => c.$toResponse()).catch((err) => this.#handleError(err, c))
+          }
+        }
+        return c.$toResponse()
       } catch (err) {
         return this.#handleError(err, c)
       }
@@ -392,11 +394,8 @@ class Luceo<
     return (async () => {
       try {
         const context = await composed(c)
-        if (!context.finalized) {
-          return await context.respond(undefined)
-        }
-
-        return context.res
+        if (!context.finalized) await context.notFound()
+        return context.$toResponse()
       } catch (err) {
         return this.#handleError(err, c)
       }
@@ -405,8 +404,6 @@ class Luceo<
 
   /**
    * `.fetch()` will be entry point of your app.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#fetch}
    *
    * @param {Request} request - request Object of request
    * @param {Env} env - env Object
@@ -438,7 +435,6 @@ class Luceo<
    *   expect(res.status).toBe(200)
    * })
    * ```
-   * @see https://github.com/honojs/hono/tree/main/docs/api/luceo#request
    */
   request = (
     input: Request | string | URL,

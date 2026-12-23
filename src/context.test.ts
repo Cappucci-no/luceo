@@ -192,8 +192,9 @@ describe('Context', () => {
   })
 
   it('c.notFound()', async () => {
-    const res = c.notFound()
-    expect(res).instanceOf(Response)
+    const res = await c.notFound()
+    expect(res.toResponse()).instanceOf(Response)
+    expect(res.toResponse().status).toBe(404)
   })
 
   it('Should set headers if already this.#headers is created by `c.res.headers.set()`', async () => {
@@ -235,7 +236,6 @@ describe('Context', () => {
 
   it('c.body() - content-type cannot be overridden by the default response when append headers', async () => {
     c.res.headers.append('Vary', 'Accept-Encoding')
-    void c.res
     c.res.headers.set('Content-Type', 'text/html')
     const res = c.body('<h1>Hi</h1>')
     expect(res.toResponse().headers.get('Content-Type')).toMatch('text/html')
@@ -285,10 +285,10 @@ describe('Context', () => {
     expect(res.status).toBe(201)
 
     // res is already set.
-    c.res = res
+    c.$commit(res)
     c.res.headers.set('X-Custom4', 'Message4')
     expect(c.res.headers.get('X-Custom4')).toBe('Message4')
-    expect(c.res.status).toBe(201)
+    expect(c.res.statusCode).toBe(201)
     expect(await res.text()).toBe('this is body')
   })
 
@@ -314,7 +314,7 @@ describe('Context', () => {
       },
     })
     res2.headers.set('x-Custom2', 'Message2')
-    c.res = res2
+    c.$commit(res2)
     expect(c.res.headers.get('x-Custom1')).toBe('Message1')
     expect(c.res.headers.get('Content-Type')).toBe('application/json')
   })
@@ -420,7 +420,7 @@ describe('Context header', () => {
   })
 
   it('Should rewrite header values correctly', async () => {
-    c.res = await c.html('foo')
+    c.$commit(await c.html('foo'))
     const res = c.text('foo')
     expect(res.toResponse().headers.get('Content-Type')).toMatch(/^text\/plain/)
   })
@@ -431,20 +431,19 @@ describe('Context header', () => {
     expect(res.toResponse().headers.get('foo')).toBe('bar')
   })
 
-  it('Should set cookie headers when re-assigning Response to `c.res`', () => {
+  it('merges previous cookies in order when committing native responses', () => {
     const cookies = ['foo=bar; Path=/', 'foo2=bar2; Path=/']
     const res = new Response(null)
     res.headers.append('set-cookie', cookies[0])
     res.headers.append('set-cookie', cookies[1])
-    c.res = res
+    c.$commit(res)
     expect(c.res.headers.getSetCookie().length).toBe(2)
 
     // Re-assign
     const newCookies = ['foo3=bar3; Path=/']
     const newResponse = new Response(null)
     newResponse.headers.append('set-cookie', newCookies[0])
-    c.res = newResponse
-    expect(c.res.headers.getSetCookie().length).toBe(cookies.length + newCookies.length)
+    c.$commit(newResponse)
     expect(c.res.headers.getSetCookie()).toEqual([...cookies, ...newCookies])
   })
 
@@ -457,54 +456,60 @@ describe('Context header', () => {
     expect(cookies.includes('foo2=bar2; Path=/')).toBe(true)
   })
 
-  it('Should set set-cookie header values if c.res is already defined', () => {
-    c.res = new Response(null, {
-      headers: [
-        ['set-cookie', 'a'],
-        ['set-cookie', 'b'],
-        ['set-cookie', 'c'],
-      ],
-    })
+  it('keeps native set-cookie headers when replacing the body', () => {
+    c.$commit(
+      new Response(null, {
+        headers: [
+          ['set-cookie', 'a'],
+          ['set-cookie', 'b'],
+          ['set-cookie', 'c'],
+        ],
+      })
+    )
     const res = c.text('Hi')
     expect(res.toResponse().headers.get('set-cookie')).toBe('a, b, c')
   })
 
   it('Should be able to overwrite a fetch response with a new response.', async () => {
-    c.res = makeResponseHeaderImmutable(new Response('bar'))
-    c.res = new Response('foo', {
-      headers: {
-        'X-Custom': 'Message',
-      },
-    })
-    expect(await c.res.text()).toBe('foo')
+    c.$commit(makeResponseHeaderImmutable(new Response('bar')))
+    c.$commit(
+      new Response('foo', {
+        headers: {
+          'X-Custom': 'Message',
+        },
+      })
+    )
+    expect(await c.res.toResponse().text()).toBe('foo')
     expect(c.res.headers.get('X-Custom')).toBe('Message')
   })
 
-  it('Should be able to overwrite a response with a fetch response.', async () => {
-    c.res = new Response('foo', {
-      headers: {
-        'X-Custom': 'Message',
-      },
-    })
-    c.res = makeResponseHeaderImmutable(new Response('bar'))
-    expect(await c.res.text()).toBe('bar')
+  it('keeps missing context headers when committing a fetch response', async () => {
+    c.$commit(
+      new Response('foo', {
+        headers: {
+          'X-Custom': 'Message',
+        },
+      })
+    )
+    c.$commit(makeResponseHeaderImmutable(new Response('bar')))
+    expect(await c.res.toResponse().text()).toBe('bar')
     expect(c.res.headers.get('X-Custom')).toBe('Message')
   })
 
   it('Should be able to set headers if the context is finalized', async () => {
-    c.res = makeResponseHeaderImmutable(new Response('bar'))
+    c.$commit(makeResponseHeaderImmutable(new Response('bar')))
     expect(c.finalized).toBe(true)
     c.res.headers.set('X-Custom', 'Message')
     expect(c.res.headers.get('X-Custom')).toBe('Message')
   })
 
   it('Should be able to set headers after the response body is consumed', async () => {
-    c.res = new Response('bar')
-    expect(await c.res.text()).toBe('bar')
+    c.$commit(new Response('bar'))
+    expect(await c.res.toResponse().text()).toBe('bar')
     c.res.headers.set('X-Custom', 'Message')
-    c.res = c.text('alternative')
+    c.text('alternative')
     expect(c.res.headers.get('X-Custom')).toBe('Message')
-    expect(await c.res.text()).toBe('alternative')
+    expect(await c.res.toResponse().text()).toBe('alternative')
   })
 
   it('Should handle headers with array values correctly', async () => {
@@ -552,7 +557,7 @@ describe('Native response metadata and reply content types', () => {
       },
       status: 401,
     })
-    c.res = originalResponse
+    c.$commit(originalResponse)
     const res = c
       .json({
         message: 'Unauthorized',
@@ -595,7 +600,7 @@ describe('Native response metadata and reply content types', () => {
 
   it('c.text()', async () => {
     const originalResponse = new Response(JSON.stringify({ foo: 'bar' }))
-    c.res = originalResponse
+    c.$commit(originalResponse)
     const res = c.text('foo')
     expect(res.toResponse().headers.get('content-type')).toMatch(/^text\/plain/)
     expect(await res.toResponse().text()).toBe('foo')
@@ -603,7 +608,7 @@ describe('Native response metadata and reply content types', () => {
 
   it('c.html()', async () => {
     const originalResponse = new Response('foo')
-    c.res = originalResponse
+    c.$commit(originalResponse)
     const res = c.html('<h1>foo</h1>')
     expect(res.toResponse().headers.get('content-type')).toMatch(/^text\/html/)
     expect(await res.toResponse().text()).toBe('<h1>foo</h1>')
@@ -615,7 +620,7 @@ declare module './context' {
     (
       content: string | Promise<string>,
       head: { title: string }
-    ): import('./reply').AnyReply | Promise<import('./reply').AnyReply>
+    ): import('./response').AnyResponse | Promise<import('./response').AnyResponse>
   }
 }
 

@@ -1,0 +1,7 @@
+# Build / Dependcies
+node_modules/
+dist/
+
+# Editors / OS
+.DS_Store
+.tmp/

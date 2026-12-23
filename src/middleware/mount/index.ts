@@ -36,8 +36,6 @@ const defaultGetOptions = (c: Context): unknown[] => {
 /**
  * `mount()` allows you to mount applications built with other frameworks into your Luceo application.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/api/luceo#mount}
- *
  * @param {Function} applicationHandler - other Request Handler
  * @param {MountOptions} [options] - options of `mount()`
  * @returns {MiddlewareHandler} handler to register with `app.all()`

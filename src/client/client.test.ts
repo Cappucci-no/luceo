@@ -1838,11 +1838,9 @@ describe('Redirect response - only types', () => {
 
   it('Should infer request type the type correctly', () => {
     type Actual = InferResponseType<typeof req>
-    type Expected =
-      | {
-          ok: true
-        }
-      | undefined
+    type Expected = {
+      ok: true
+    } | null
     type verify = Expect<Equal<Expected, Actual>>
   })
 
@@ -1853,11 +1851,11 @@ describe('Redirect response - only types', () => {
       expectTypeOf(data).toMatchTypeOf({ ok: true })
     }
     if (res.status === 301) {
-      type Expected = ClientResponse<undefined, 301, 'redirect'>
+      type Expected = ClientResponse<null, 301, 'redirect'>
       type verify = Expect<Equal<Expected, typeof res>>
     }
     if (res.status === 302) {
-      type Expected = ClientResponse<undefined, 302, 'redirect'>
+      type Expected = ClientResponse<null, 302, 'redirect'>
       type verify = Expect<Equal<Expected, typeof res>>
     }
   })

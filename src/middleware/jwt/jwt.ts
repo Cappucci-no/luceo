@@ -22,8 +22,6 @@ export type JwtVariables<T = any> = {
 /**
  * JWT Auth Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/jwt}
- *
  * @param {object} options - The options for the JWT middleware.
  * @param {SignatureKey} options.secret - A value of your secret key.
  * @param {string} [options.cookie] - If this value is set, then the value is retrieved from the cookie header using that value as a key, which is then validated as a token.

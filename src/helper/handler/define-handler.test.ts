@@ -741,7 +741,7 @@ describe('defineHandler', () => {
       const seen: { status: number; error: string | undefined }[] = []
       const after = defineMiddleware(async (c, next) => {
         await next()
-        seen.push({ status: c.res.status, error: c.error?.message })
+        seen.push({ status: c.res.statusCode, error: c.error?.message })
         c.res.headers.set('X-After', 'yes')
       })
       const boom = () => {

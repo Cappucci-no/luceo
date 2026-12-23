@@ -3,8 +3,8 @@
  * This module provides the `HTTPException` class.
  */
 
-import type { AnyReply } from './reply'
-import { isReply } from './reply'
+import type { AnyResponse } from './response'
+import { isLuceoResponse } from './response'
 import type { ContentfulStatusCode } from './utils/http-status'
 
 /**
@@ -14,15 +14,13 @@ import type { ContentfulStatusCode } from './utils/http-status'
  * @property cause - Optional cause of the error.
  */
 type HTTPExceptionOptions = {
-  res?: Response | AnyReply
+  res?: Response | AnyResponse
   message?: string
   cause?: unknown
 }
 
 /**
  * `HTTPException` must be used when a fatal error such as authentication failure occurs.
- *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/api/exception}
  *
  * @param {StatusCode} status - status code of HTTPException
  * @param {HTTPExceptionOptions} options - options of HTTPException
@@ -46,7 +44,7 @@ type HTTPExceptionOptions = {
  * ```
  */
 export class HTTPException extends Error {
-  readonly res?: Response | AnyReply
+  readonly res?: Response | AnyResponse
   readonly status: ContentfulStatusCode
 
   /**
@@ -67,7 +65,7 @@ export class HTTPException extends Error {
    */
   getResponse(): Response {
     if (this.res) {
-      const res = isReply(this.res) ? this.res.toResponse() : this.res
+      const res = isLuceoResponse(this.res) ? this.res.toResponse() : this.res
       const newResponse = new Response(res.body, {
         status: this.status,
         headers: res.headers,

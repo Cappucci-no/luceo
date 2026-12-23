@@ -1,6 +1,6 @@
 import type { Context } from '../context'
-import { isReply } from '../reply'
 import { GET_MATCH_RESULT } from '../request/constants'
+import { isLuceoResponse } from '../response'
 import type { Env, MiddlewareHandler, TypedResponse, ValidationTargets, FormValue } from '../types'
 import { bodyTarget, getValidationTarget } from './target'
 import type { InferInput } from './utils'
@@ -85,7 +85,7 @@ export const validator = <
     }
     const { value } = await getValidationTarget(c.req, target)
     const result = await validationFunc(value as never, c as never)
-    if (result instanceof Response || isReply(result))
+    if (result instanceof Response || isLuceoResponse(result))
       return result as ExtractValidationResponse<VF>
     c.req.addValidatedData(target, result)
     await next()

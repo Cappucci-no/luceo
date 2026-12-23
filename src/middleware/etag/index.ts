@@ -55,8 +55,6 @@ function initializeGenerator(
 /**
  * ETag Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/etag}
- *
  * @param {ETagOptions} [options] - The options for the ETag middleware.
  * @param {boolean} [options.weak=false] - Define using or not using a weak validation. If true is set, then `W/` is added to the prefix of the value.
  * @param {string[]} [options.retainedHeaders=RETAINED_304_HEADERS] - The headers that you want to retain in the 304 Response.
@@ -94,7 +92,7 @@ export const etag = (options?: ETagOptions): MiddlewareHandler => {
       return
     }
 
-    const res = c.res as Response
+    const res = c.res.toResponse()
     let etag = res.headers.get('ETag')
 
     if (!etag) {
@@ -116,13 +114,15 @@ export const etag = (options?: ETagOptions): MiddlewareHandler => {
 
     if (matched) {
       await res.body?.cancel()
-      c.res = new Response(null, {
-        status: 304,
-        statusText: 'Not Modified',
-        headers: {
-          ETag: etag,
-        },
-      })
+      c.$commit(
+        new Response(null, {
+          status: 304,
+          statusText: 'Not Modified',
+          headers: {
+            ETag: etag,
+          },
+        })
+      )
       for (const key of Array.from(c.res.headers.keys())) {
         if (!retainedHeaders.has(key.toLowerCase())) {
           c.res.headers.delete(key)

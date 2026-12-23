@@ -1,8 +1,8 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/ban-ts-comment */
 import { expectTypeOf } from 'vitest'
 
 import { hc } from './client'
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 import type { Context, ExecutionContext } from './context'
 import { routePath } from './helper/route'
 import { stream } from './helper/streaming'
@@ -1199,13 +1199,13 @@ describe('Middleware', () => {
 
     app.use('/normal', async (c, next) => {
       await next()
-      c.res = new Response('Middleware')
+      c.body('Middleware')
     })
 
     app.use('/overwrite', async (c, next) => {
       await next()
-      c.res = undefined
-      c.res = new Response('Middleware')
+      c.res.headers.delete('x-custom')
+      c.body('Middleware')
     })
 
     app.get('*', (c) => {
@@ -1335,7 +1335,7 @@ describe('Not Found', () => {
     app.get('/', (c) => c.text('hello'))
     app.use('*', async (c, next) => {
       await next()
-      c.res = new Response((await c.res.text()) + ' + Middleware', c.res)
+      c.text((await c.res.toResponse().text()) + ' + Middleware')
     })
 
     it('Custom 404 Not Found', async () => {
@@ -1354,11 +1354,11 @@ describe('Not Found', () => {
     app.get('/', (c) => c.text('hello'))
     app.use('*', async (c, next) => {
       await next()
-      c.res = new Response((await c.res.text()) + ' + Middleware 1', c.res)
+      c.text((await c.res.toResponse().text()) + ' + Middleware 1')
     })
     app.use('*', async (c, next) => {
       await next()
-      c.res = new Response((await c.res.text()) + ' + Middleware 2', c.res)
+      c.text((await c.res.toResponse().text()) + ' + Middleware 2')
     })
 
     it('Custom 404 Not Found', async () => {
@@ -1393,7 +1393,7 @@ describe('Not Found', () => {
     // Custom Middleware which creates a new Response object after `next()`.
     app.use('*', async (c, next) => {
       await next()
-      c.res = new Response(await c.res.text(), c.res)
+      c.text(await c.res.toResponse().text())
     })
 
     app.notFound((c) => {
@@ -1698,7 +1698,7 @@ describe('Error handling in middleware', () => {
     await next()
     if (c.error) {
       const message = c.error.message
-      c.res = c.text(`Handle the error in middleware, original message is ${message}`).status(500)
+      c.text(`Handle the error in middleware, original message is ${message}`).status(500)
     }
   })
 
@@ -1706,9 +1706,9 @@ describe('Error handling in middleware', () => {
     await next()
     if (c.error) {
       const message = c.error.message
-      c.res = c
-        .text(`Handle the error in middleware with async, original message is ${message}`)
-        .status(500)
+      c.text(`Handle the error in middleware with async, original message is ${message}`).status(
+        500
+      )
     }
   })
 
@@ -2427,7 +2427,6 @@ describe('Multiple handler - async', () => {
 
 describe('Lack returning response with a single handler', () => {
   const app = new Luceo()
-  // @ts-expect-error it should return Response to type it
   app.get('/sync', () => {})
   app.get('/async', async () => {})
 
@@ -2522,7 +2521,7 @@ describe('Parse Body', () => {
 })
 
 describe('Both two middleware returning response', () => {
-  it('Should return correct Content-Type`', async () => {
+  it('allows the outermost middleware to modify the response body and format', async () => {
     const app = new Luceo()
     app.use('*', async (c, next) => {
       await next()
@@ -2534,8 +2533,8 @@ describe('Both two middleware returning response', () => {
     const res = await app.request('http://localhost/')
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
-    expect(await res.text()).toBe('Bar')
-    expect(res.headers.get('Content-Type')).toMatch(/^text\/plain/)
+    expect(await res.text()).toBe('Foo')
+    expect(res.headers.get('Content-Type')).toMatch(/^text\/html/)
   })
 })
 
@@ -2858,7 +2857,7 @@ declare module './context' {
     (
       content: string | Promise<string>,
       head: { title: string }
-    ): import('./reply').AnyReply | Promise<import('./reply').AnyReply>
+    ): import('./response').AnyResponse | Promise<import('./response').AnyResponse>
   }
 }
 

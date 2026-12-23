@@ -17,8 +17,6 @@ import type { VerifyOptions } from '../../utils/jwt/jwt'
 /**
  * JWK Auth Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/jwk}
- *
  * @param {object} options - The options for the JWK middleware.
  * @param {LuceoJsonWebKey[] | ((ctx: Context) => Promise<LuceoJsonWebKey[]> | LuceoJsonWebKey[])} [options.keys] - The public keys used for JWK verification, or a function that returns them.
  * @param {string | ((ctx: Context) => Promise<string> | string)} [options.jwks_uri] - If set to a URI string or a function that returns a URI string, attempt to fetch JWKs from it. The response must be a JSON object containing a `keys` array, which will be merged with the `keys` option.

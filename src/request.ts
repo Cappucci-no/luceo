@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { HTTPException } from './http-exception'
-import { GET_MATCH_RESULT } from './request/constants'
 import type { Result } from './router'
 import type {
   Input,
@@ -38,11 +37,11 @@ type RequiredRequestInit = Required<Omit<RequestInit, OptionalRequestInitPropert
   [Key in OptionalRequestInitProperties]?: RequestInit[Key]
 }
 
+export const GET_MATCH_RESULT: unique symbol = Symbol()
+
 export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.raw` can get the raw Request object.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#raw}
    *
    * @example
    * ```ts
@@ -60,8 +59,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
   routeIndex: number = 0
   /**
    * `.path` can get the pathname of the request.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#path}
    *
    * @example
    * ```ts
@@ -85,8 +82,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
 
   /**
    * `.req.param()` gets the path parameters.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/routing#path-parameter}
    *
    * @example
    * ```ts
@@ -134,8 +129,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.query()` can get querystring parameters.
    *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#query}
-   *
    * @example
    * ```ts
    * // Query params
@@ -158,8 +151,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.queries()` can get multiple querystring parameter values, e.g. /search?tags=A&tags=B
    *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#queries}
-   *
    * @example
    * ```ts
    * app.get('/search', (c) => {
@@ -176,8 +167,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
 
   /**
    * `.header()` can get the request header value.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#header}
    *
    * @example
    * ```ts
@@ -256,8 +245,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.json()` can parse Request body of type `application/json`
    *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#json}
-   *
    * @example
    * ```ts
    * app.post('/entry', async (c) => {
@@ -271,8 +258,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
 
   /**
    * `.text()` can parse Request body of type `text/plain`
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#text}
    *
    * @example
    * ```ts
@@ -288,8 +273,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.arrayBuffer()` parse Request body as an `ArrayBuffer`
    *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#arraybuffer}
-   *
    * @example
    * ```ts
    * app.post('/entry', async (c) => {
@@ -303,8 +286,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
 
   /**
    * `.bytes()` parses the request body as a `Uint8Array`.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#bytes}
    *
    * @example
    * ```ts
@@ -325,7 +306,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
    *   const body = await c.req.blob();
    * });
    * ```
-   * @see https://github.com/honojs/hono/tree/main/docs/api/request#blob
    */
   blob(): Promise<Blob> {
     return this.#cachedBody('blob')
@@ -339,7 +319,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
    *   const body = await c.req.formData();
    * });
    * ```
-   * @see https://github.com/honojs/hono/tree/main/docs/api/request#formdata
    */
   formData(): Promise<FormData> {
     return this.#cachedBody('formData')
@@ -384,8 +363,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
   /**
    * `.url` can get the request url strings.
    *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#url}
-   *
    * @example
    * ```ts
    * app.get('/about/me', (c) => {
@@ -400,8 +377,6 @@ export class LuceoRequest<P extends string = '/', I extends Input['out'] = {}> {
 
   /**
    * `.method` can get the method name of the request.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/request#method}
    *
    * @example
    * ```ts

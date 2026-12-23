@@ -55,9 +55,9 @@ describe('compose', () => {
   it('Response', async () => {
     const composed = compose(middleware)
     const context = await composed(new Context(new Request('http://localhost/')))
-    expect(context.res.headers.get('x-custom-header')).not.toBeNull()
-    expect(context.res.headers.get('x-custom-header')).toBe('custom-header')
-    expect((await context.res.json())['message']).toBe('new response')
+    expect(context.$toResponse().headers.get('x-custom-header')).not.toBeNull()
+    expect(context.$toResponse().headers.get('x-custom-header')).toBe('custom-header')
+    expect((await context.$toResponse().json())['message']).toBe('new response')
     expect(context.var.zzz).toBe('xxx')
   })
 })
@@ -82,7 +82,7 @@ describe('compose with returning a promise, non-async function', () => {
   it('Response', async () => {
     const composed = compose(handlers)
     const context = await composed(new Context(new Request('http://localhost/')))
-    expect((await context.res.json())['message']).toBe('new response')
+    expect((await context.$toResponse().json())['message']).toBe('new response')
   })
 })
 
@@ -114,7 +114,7 @@ describe('Handler and middlewares', () => {
   it('Should return 200 Response', async () => {
     const composed = compose(middleware)
     const context = await composed(c)
-    const res = context.res
+    const res = context.$toResponse()
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('foo')
@@ -140,9 +140,9 @@ describe('compose with Context - 200 success', () => {
   it('Should return 200 Response', async () => {
     const composed = compose(middleware)
     const context = await composed(c)
-    expect(context.res).not.toBeNull()
-    expect(context.res.status).toBe(200)
-    expect(await context.res.text()).toBe('Hello')
+    expect(context.$toResponse()).not.toBeNull()
+    expect(context.$toResponse().status).toBe(200)
+    expect(await context.$toResponse().text()).toBe('Hello')
   })
 })
 
@@ -166,9 +166,9 @@ describe('compose with Context - 404 not found', () => {
     const c: Context = new Context(req)
     const composed = compose(middleware, undefined, onNotFound)
     const context = await composed(c)
-    expect(context.res).not.toBeNull()
-    expect(context.res.status).toBe(404)
-    expect(await context.res.text()).toBe('onNotFound')
+    expect(context.$toResponse()).not.toBeNull()
+    expect(context.$toResponse().status).toBe(404)
+    expect(await context.$toResponse().text()).toBe('onNotFound')
     expect(context.finalized).toBe(true)
   })
 
@@ -176,9 +176,9 @@ describe('compose with Context - 404 not found', () => {
     const c: Context = new Context(req)
     const composed = compose(middleware, undefined, onNotFoundAsync)
     const context = await composed(c)
-    expect(context.res).not.toBeNull()
-    expect(context.res.status).toBe(404)
-    expect(await context.res.text()).toBe('onNotFoundAsync')
+    expect(context.$toResponse()).not.toBeNull()
+    expect(context.$toResponse().status).toBe(404)
+    expect(await context.$toResponse().text()).toBe('onNotFoundAsync')
     expect(context.finalized).toBe(true)
   })
 })
@@ -193,7 +193,7 @@ describe('compose with Context - 401 not authorized', () => {
   }
   const mHandler = async (c: Context, next: Next) => {
     await next()
-    c.res = new Response('Not authorized', { status: 401 })
+    c.$commit(new Response('Not authorized', { status: 401 }))
   }
 
   middleware.push(buildMiddlewareTuple(mHandler))
@@ -202,9 +202,9 @@ describe('compose with Context - 401 not authorized', () => {
   it('Should return 401 Response', async () => {
     const composed = compose(middleware)
     const context = await composed(c)
-    expect(context.res).not.toBeNull()
-    expect(context.res.status).toBe(401)
-    expect(await context.res.text()).toBe('Not authorized')
+    expect(context.$toResponse()).not.toBeNull()
+    expect(context.$toResponse().status).toBe(401)
+    expect(await context.$toResponse().text()).toBe('Not authorized')
     expect(context.finalized).toBe(true)
   })
 })
@@ -229,9 +229,9 @@ describe('compose with Context - next() below', () => {
   it('Should return 200 Response', async () => {
     const composed = compose(middleware)
     const context = await composed(c)
-    expect(context.res).not.toBeNull()
-    expect(context.res.status).toBe(200)
-    expect(await context.res.text()).toBe('foo')
+    expect(context.$toResponse()).not.toBeNull()
+    expect(context.$toResponse().status).toBe(200)
+    expect(await context.$toResponse().text()).toBe('foo')
     expect(context.finalized).toBe(true)
   })
 })
@@ -250,7 +250,7 @@ describe('compose with non-Error throws', () => {
   it.each(thrownValues)('Should wrap %s in an Error and resume middleware', async (value) => {
     const middleware = [
       buildMiddlewareTuple(async (c: Context, next: Next) => {
-        c.res = c.text('Original response')
+        c.$commit(c.text('Original response'))
         await next()
         c.res.headers.set('x-after-next', 'executed')
       }),
@@ -267,9 +267,9 @@ describe('compose with non-Error throws', () => {
     expect(context.error).toBeInstanceOf(Error)
     expect(context.error?.cause).toBe(value)
     expect(context.error?.message).toBe(typeof value === 'string' ? value : '')
-    expect(context.res.status).toBe(500)
-    expect(await context.res.text()).toBe('onError')
-    expect(context.res.headers.get('x-after-next')).toBe('executed')
+    expect(context.$toResponse().status).toBe(500)
+    expect(await context.$toResponse().text()).toBe('onError')
+    expect(context.$toResponse().headers.get('x-after-next')).toBe('executed')
   })
 
   it('Should rethrow a non-Error value unchanged without onError', async () => {
@@ -327,9 +327,9 @@ describe('compose with Context - 500 error', () => {
 
     const composed = compose(middleware, onError, onNotFound)
     const context = await composed(c)
-    expect(context.res).not.toBeNull()
-    expect(context.res.status).toBe(500)
-    expect(await context.res.text()).toBe('onError')
+    expect(context.$toResponse()).not.toBeNull()
+    expect(context.$toResponse().status).toBe(500)
+    expect(await context.$toResponse().text()).toBe('onError')
     expect(context.finalized).toBe(true)
     expect(context.var['routeIndex-before-next']).toBe(0)
     expect(context.var['routeIndex-after-next']).toBe(0)
@@ -345,9 +345,9 @@ describe('compose with Context - 500 error', () => {
 
     const composed = compose(middleware, onError)
     const context = await composed(c)
-    expect(context.res).not.toBeNull()
-    expect(context.res.status).toBe(500)
-    expect(await context.res.text()).toBe('onError')
+    expect(context.$toResponse()).not.toBeNull()
+    expect(context.$toResponse().status).toBe(500)
+    expect(await context.$toResponse().text()).toBe('onError')
     expect(context.finalized).toBe(true)
   })
 

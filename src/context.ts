@@ -1,7 +1,7 @@
-import { ErrorHandlerFailure, isErrorHandlerFailure, toError } from './compose'
-import { Reply, getReplyHeaderState, isReply } from './reply'
-import type { AnyReply } from './reply'
+import { ErrorHandlerFailure, isErrorHandlerFailure } from './compose'
 import { LuceoRequest } from './request'
+import { LuceoResponse, isLuceoResponse } from './response'
+import type { AnyResponse } from './response'
 import type { Result } from './router'
 import type {
   Env,
@@ -10,9 +10,10 @@ import type {
   H,
   Input,
   NotFoundHandler,
+  ResponseFormat,
   RouterRoute,
 } from './types'
-import { HtmlEscapedCallbackPhase, resolveCallback } from './utils/html'
+import type { StatusCode } from './utils/http-status'
 import type { InvalidJSONValue, IsAny, JSONParsed, JSONValue } from './utils/types'
 
 /**
@@ -106,7 +107,7 @@ export interface ContextRenderer {}
 interface DefaultRenderer {
   (
     content: string | Promise<string>
-  ): Reply<string, 200, 'html'> | Promise<Reply<string, 200, 'html'>>
+  ): LuceoResponse<string, 200, 'html'> | Promise<LuceoResponse<string, 200, 'html'>>
 }
 
 /**
@@ -120,11 +121,6 @@ export type Renderer = ContextRenderer extends Function ? ContextRenderer : Defa
 export type PropsForRenderer = [...Required<Parameters<Renderer>>] extends [unknown, infer Props]
   ? Props
   : unknown
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyReplyRenderer = (
-  ...args: Parameters<Renderer>
-) => Response | AnyReply | Promise<Response | AnyReply>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Layout<T = Record<string, any>> = (props: T) => any
@@ -171,63 +167,20 @@ export class Context<
 > {
   #rawRequest: Request
   #req: LuceoRequest<P, I['out']> | undefined
-  /**
-   * The error handler of the app that handles the current route.
-   * A handler called without the app, such as one made by `composeHandlers()`, uses it.
-   *
-   * @internal
-   */
+  /** @internal */
   readonly errorHandler: ErrorHandler<E> | undefined
-  /**
-   * `.env` can get bindings (environment variables, secrets, KV namespaces, D1 database, R2 bucket etc.) in Cloudflare Workers.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#env}
-   *
-   * @example
-   * ```ts
-   * // Environment object for Cloudflare Workers
-   * app.get('*', async c => {
-   *   const counter = c.env.COUNTER
-   * })
-   * ```
-   */
   env: E['Bindings'] = {}
   #var?: Variables<E>
-  finalized: boolean = false
-  /**
-   * `.error` can get the error object from the middleware if the Handler throws an error.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#error}
-   *
-   * @example
-   * ```ts
-   * app.use('*', async (c, next) => {
-   *   await next()
-   *   if (c.error) {
-   *     // do something...
-   *   }
-   * })
-   * ```
-   */
   error: Error | undefined
-
   #executionCtx: FetchEventLike | ExecutionContext | undefined
-  #res: Response | undefined
   #layout: Layout<PropsForRenderer & { Layout: Layout }> | undefined
   #renderer: Renderer | undefined
   #notFoundHandler: NotFoundHandler<E> | undefined
-  #headers = new Headers()
-  #finalizedContentType: string | undefined
-
+  #response: AnyResponse = new LuceoResponse()
+  #committed = false
   #matchResult: Result<[H, RouterRoute]> | undefined
   #path: string | undefined
 
-  /**
-   * Creates an instance of the Context class.
-   *
-   * @param req - The Request object.
-   * @param options - Optional configuration options for the context.
-   */
   constructor(req: Request, options?: ContextOptions<E>) {
     this.#rawRequest = req
     if (options) {
@@ -240,241 +193,233 @@ export class Context<
     }
   }
 
+  /** Whether a handler or short-circuiting middleware has established a response. */
+  get finalized(): boolean {
+    return this.#committed
+  }
+
   /**
-   * `.req` is the instance of {@link LuceoRequest}.
+   * The current request-local response. Read `statusCode` and `headers` to
+   * inspect a downstream response, or use its methods to modify it in place.
    */
+  get res(): AnyResponse {
+    return this.#response
+  }
+
   get req(): LuceoRequest<P, I['out']> {
     this.#req ??= new LuceoRequest(this.#rawRequest, this.#path, this.#matchResult)
     return this.#req
   }
 
-  /**
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#event}
-   * The FetchEvent associated with the current request.
-   *
-   * @throws Will throw an error if the context does not have a FetchEvent.
-   */
   get event(): FetchEventLike {
-    if (this.#executionCtx && 'respondWith' in this.#executionCtx) {
-      return this.#executionCtx
-    } else {
-      throw Error('This context has no FetchEvent')
-    }
+    if (this.#executionCtx && 'respondWith' in this.#executionCtx) return this.#executionCtx
+    throw Error('This context has no FetchEvent')
   }
 
-  /**
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#executionctx}
-   * The ExecutionContext associated with the current request.
-   *
-   * @throws Will throw an error if the context does not have an ExecutionContext.
-   */
   get executionCtx(): ExecutionContext {
-    if (this.#executionCtx) {
-      return this.#executionCtx as ExecutionContext
-    } else {
-      throw Error('This context has no ExecutionContext')
-    }
+    if (this.#executionCtx) return this.#executionCtx as ExecutionContext
+    throw Error('This context has no ExecutionContext')
   }
 
-  /**
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#res}
-   * The Response object for the current request.
-   */
-  get res(): Response {
-    if (!this.#res) {
-      this.#res = new Response(null, { headers: this.#headers })
-      this.#headers = this.#res.headers
-    }
-    return this.#res
-  }
-
-  set res(value: Response | AnyReply | undefined) {
-    if (!value) {
-      this.#res = undefined
-      this.#headers = new Headers()
-      this.#finalizedContentType = undefined
-      this.finalized = false
+  #resetResponse(preserveHeaders: boolean): void {
+    if (!preserveHeaders) {
+      this.#response.clear()
       return
     }
-
-    const reply = isReply(value)
-    const next = reply ? value.toResponse() : value
-    this.#res = next === this.#res ? next : this.#mergeHeaders(next, reply ? value : undefined)
-    this.#headers = this.#res.headers
-    this.#finalizedContentType = this.#headers.get('content-type') ?? undefined
-    this.finalized = true
+    const prepared = this.#response.$pendingHeaders()
+    const cookies = prepared.getSetCookie()
+    this.#response.clear()
+    for (const [key, value] of prepared) {
+      if (key !== 'set-cookie') this.#response.headers.set(key, value)
+    }
+    for (const cookie of cookies) this.#response.headers.append('set-cookie', cookie)
   }
 
-  #mergeHeaders(response: Response, reply?: AnyReply): Response {
-    const previous = this.#headers
-    const headers = new Headers(response.headers)
-    let changed = false
-
-    if (reply) {
-      const state = getReplyHeaderState(reply)
-      for (const name of state.inherited) {
-        if (state.operations.has(name) || name === 'set-cookie') continue
-        if (previous.has(name)) {
-          const value = previous.get(name)!
-          if (headers.get(name) !== value) {
-            headers.set(name, value)
-            changed = true
-          }
-        } else if (headers.has(name)) {
-          headers.delete(name)
-          changed = true
-        }
-      }
-
-      for (const [name, entry] of previous) {
-        if (name === 'set-cookie' || state.operations.has(name)) continue
-        if (
-          name === 'content-type' &&
-          this.#finalizedContentType !== undefined &&
-          entry === this.#finalizedContentType
-        ) {
-          continue
-        }
-        if (headers.get(name) !== entry) {
-          headers.set(name, entry)
-          changed = true
-        }
-      }
-
-      for (const [name, operation] of state.operations) {
-        if (name === 'set-cookie' || operation !== 'append') continue
-        const inherited = previous.get(name)
-        const value = [
-          ...(inherited === null ? [] : [inherited]),
-          ...(state.appended.get(name) ?? []),
-        ].join(', ')
-        if (headers.get(name) !== value) {
-          headers.set(name, value)
-          changed = true
-        }
-      }
-
-      const operation = state.operations.get('set-cookie')
-      if (operation !== 'set' && operation !== 'delete') {
-        const cookies = [...previous.getSetCookie(), ...state.cookies]
-        const ownCookies = headers.getSetCookie()
-        if (
-          cookies.length !== ownCookies.length ||
-          cookies.some((cookie, index) => cookie !== ownCookies[index])
-        ) {
-          headers.delete('set-cookie')
-          for (const cookie of cookies) {
-            headers.append('set-cookie', cookie)
-          }
-          changed = true
-        }
-      }
-
-      return this.#withMutableHeaders(response, headers, changed)
+  #replace(value: AnyResponse | Response | undefined): void {
+    if (value === undefined) return
+    if (isLuceoResponse(value)) {
+      this.#response = value
+      return
     }
-
-    for (const [key, entry] of previous) {
-      if (key === 'set-cookie' || key === 'content-type') continue
-      if (!headers.has(key)) {
-        headers.set(key, entry)
-        changed = true
+    const previous = this.#response
+    const cookies = previous.headers.getSetCookie()
+    let merge = cookies.length > 0
+    for (const [key] of previous.headers) {
+      if (key !== 'content-type' && key !== 'set-cookie' && !value.headers.has(key)) {
+        merge = true
+        break
       }
     }
-
-    const previousCookies = previous.getSetCookie()
-    if (previousCookies.length) {
+    if (!merge || value.status < 200 || value === previous.toResponse()) {
+      this.#response = LuceoResponse.fromResponse(value)
+      return
+    }
+    const headers = new Headers(value.headers)
+    for (const [key, headerValue] of previous.headers) {
+      if (key !== 'content-type' && key !== 'set-cookie' && !headers.has(key)) {
+        headers.set(key, headerValue)
+      }
+    }
+    if (cookies.length > 0) {
       const ownCookies = headers.getSetCookie()
       headers.delete('set-cookie')
-      for (const cookie of previousCookies) {
-        headers.append('set-cookie', cookie)
-      }
-      for (const cookie of ownCookies) {
-        if (!previousCookies.includes(cookie)) {
-          headers.append('set-cookie', cookie)
-        }
-      }
-      changed = true
+      for (const cookie of [...cookies, ...ownCookies]) headers.append('set-cookie', cookie)
     }
-
-    return this.#withMutableHeaders(response, headers, changed)
-  }
-
-  #withMutableHeaders(response: Response, headers: Headers, changed: boolean): Response {
-    if (!changed && this.#hasMutableHeaders(response.headers)) return response
-    if (response.status === 0) return response
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    })
-  }
-
-  #hasMutableHeaders(headers: Headers): boolean {
-    const probe = 'x-luceo-header-probe'
-    const previous = headers.get(probe)
-    try {
-      headers.set(probe, '1')
-      if (previous === null) {
-        headers.delete(probe)
-      } else {
-        headers.set(probe, previous)
-      }
-      return true
-    } catch {
-      return false
-    }
-  }
-
-  /** @internal Resolve handler results, including the single-handler fallback. */
-  respond(
-    result: Response | AnyReply | void | Promise<Response | AnyReply | void>
-  ): Response | Promise<Response> {
-    if (result instanceof Promise) return result.then((value) => this.respond(value))
-    if (result !== undefined && result !== null) this.res = result as Response | AnyReply
-    if (this.finalized) return this.res
-    const fallback = this.notFound()
-    if (fallback instanceof Promise) {
-      return fallback.then((value) => {
-        this.res = value ?? new Response(null, { status: 404 })
-        return this.res
+    this.#response = LuceoResponse.fromResponse(
+      new Response(value.body, {
+        status: value.status,
+        statusText: value.statusText,
+        headers,
       })
-    }
-    this.res = fallback ?? new Response(null, { status: 404 })
-    return this.res
+    )
   }
 
-  /** @internal Handle a failure once and isolate failures of the error handler itself. */
-  handleError(
-    error: unknown,
-    handler: ErrorHandler<E> | undefined = this.errorHandler
-  ): Response | Promise<Response> {
+  /** @internal Commit a handler result to the current response slot. */
+  $commit(value: AnyResponse | Response): AnyResponse {
+    this.#replace(value)
+    this.#committed = true
+    return this.#response
+  }
+
+  /** @internal Reset and render a fallback response through a callback. */
+  async $fallback(render: (c: Context<E>) => unknown): Promise<AnyResponse> {
+    this.#resetResponse(true)
+    this.#committed = false
+    const value = await render(this)
+    if (value !== undefined && value !== null) this.$commit(value as AnyResponse | Response)
+    else this.$commit(this.#response.clear().status(404))
+    return this.#response
+  }
+
+  /** @internal Commit a middleware or handler result only when no response exists yet. */
+  $commitResult(value: unknown): boolean {
+    if (this.#committed) return false
+    if (isLuceoResponse(value)) {
+      this.$commit(value)
+      return true
+    }
+    if (
+      value !== null &&
+      typeof value === 'object' &&
+      'status' in value &&
+      typeof value.status === 'number' &&
+      'headers' in value
+    ) {
+      this.$commit(value as Response)
+      return true
+    }
+    return false
+  }
+
+  /** @internal Turn a thrown value into a response without handling errors recursively. */
+  async $handleError(error: unknown, handler = this.errorHandler): Promise<AnyResponse> {
     if (!handler) throw error
-    const normalized = toError(error)
+    const normalized =
+      error instanceof Error
+        ? error
+        : new Error(typeof error === 'string' ? error : undefined, { cause: error })
     this.error = normalized
+    // An HTTPException may carry this very response. Keep it intact so a
+    // default handler can still read the body; other partial responses reset.
+    const attached = (normalized as unknown as { res?: unknown }).res
+    if (attached !== this.#response) this.#resetResponse(true)
+    this.#committed = false
     try {
-      const response = this.respond(handler(normalized, this))
-      if (response instanceof Promise) {
-        return response.catch((cause) => Promise.reject(new ErrorHandlerFailure(cause)))
+      const value = await handler(normalized, this)
+      if (isLuceoResponse(value) || value instanceof Response) {
+        return this.$commit(value)
       }
-      return response
-    } catch (cause) {
-      if (isErrorHandlerFailure(cause)) throw cause
-      throw new ErrorHandlerFailure(cause)
+      if (value === undefined || value === null) {
+        return this.$commit(this.#response.clear().status(500))
+      }
+      return this.#response
+    } catch (err) {
+      throw isErrorHandlerFailure(err) ? err : new ErrorHandlerFailure(err)
     }
   }
 
-  /**
-   * `.render()` can create a response within a layout.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#render-setrenderer}
-   *
-   * @example
-   * ```ts
-   * app.get('/', (c) => {
-   *   return c.render('Hello!')
-   * })
-   * ```
-   */
+  /** @internal Materialize the final response. */
+  $toResponse(): Response {
+    return this.#response.toResponse()
+  }
+
+  // Response facade: all methods delegate to the same request-local object.
+
+  status<Code extends StatusCode>(code: Code): LuceoResponse<unknown, Code, ResponseFormat> {
+    return this.#response.status(code as never) as unknown as LuceoResponse<
+      unknown,
+      Code,
+      ResponseFormat
+    >
+  }
+
+  header(name: string, value?: string, options?: { append?: boolean }): AnyResponse {
+    return this.#response.header(name, value, options)
+  }
+
+  cookie(
+    name: string,
+    value?: string,
+    options?: import('./utils/cookie').CookieOptions
+  ): AnyResponse {
+    return this.#response.cookie(name, value, options)
+  }
+
+  get body(): {
+    (value: null): LuceoResponse<null, 200, 'body'>
+    <Value extends string>(value: Value): LuceoResponse<Value, 200, 'body'>
+    (value: Exclude<BodyInit, string | null>): LuceoResponse<ArrayBuffer, 200, 'body'>
+    (value: BodyInit | null): LuceoResponse<ArrayBuffer, StatusCode, 'body'>
+  } {
+    return ((value: BodyInit | null) => this.#response.body(value as never)) as {
+      (value: null): LuceoResponse<null, 200, 'body'>
+      <Value extends string>(value: Value): LuceoResponse<Value, 200, 'body'>
+      (value: Exclude<BodyInit, string | null>): LuceoResponse<ArrayBuffer, 200, 'body'>
+      (value: BodyInit | null): LuceoResponse<ArrayBuffer, StatusCode, 'body'>
+    }
+  }
+
+  get text() {
+    return <T extends string>(value: T) => this.#response.text(value)
+  }
+
+  get json() {
+    return <T extends JSONValue | {} | InvalidJSONValue>(value: T) =>
+      this.#response.json(value) as LuceoResponse<JSONParsed<T>, 200, 'json'>
+  }
+
+  get html(): {
+    (value: string): LuceoResponse<string, 200, 'html'>
+    (value: Promise<string>): Promise<LuceoResponse<string, 200, 'html'>>
+    (
+      value: string | Promise<string>
+    ): LuceoResponse<string, 200, 'html'> | Promise<LuceoResponse<string, 200, 'html'>>
+  } {
+    return ((value: string | Promise<string>) => this.#response.html(value as never)) as {
+      (value: string): LuceoResponse<string, 200, 'html'>
+      (value: Promise<string>): Promise<LuceoResponse<string, 200, 'html'>>
+      (
+        value: string | Promise<string>
+      ): LuceoResponse<string, 200, 'html'> | Promise<LuceoResponse<string, 200, 'html'>>
+    }
+  }
+
+  get redirect() {
+    return (location: string | URL) => this.#response.redirect(location)
+  }
+
+  get noContent() {
+    return () => this.#response.noContent()
+  }
+
+  xml(value: string) {
+    return this.#response.xml(value)
+  }
+
+  download(value: BodyInit, filename: string) {
+    return this.#response.download(value, filename)
+  }
+
   get render(): Renderer {
     return (...args) => {
       this.#renderer ??= ((content: string | Promise<string>) =>
@@ -483,145 +428,63 @@ export class Context<
     }
   }
 
-  /**
-   * Sets the layout for the response.
-   *
-   * @param layout - The layout to set.
-   * @returns The layout function.
-   */
   get setLayout(): (
     layout: Layout<PropsForRenderer & { Layout: Layout }>
   ) => Layout<PropsForRenderer & { Layout: Layout }> {
     return (layout) => (this.#layout = layout)
   }
 
-  /**
-   * Gets the current layout for the response.
-   *
-   * @returns The current layout function.
-   */
   get getLayout(): () => Layout<PropsForRenderer & { Layout: Layout }> | undefined {
     return () => this.#layout
   }
 
-  /**
-   * `.setRenderer()` can set the layout in the custom middleware.
-   *
-   * @see {@link https://github.com/honojs/hono/tree/main/docs/api/context#render-setrenderer}
-   *
-   * @example
-   * ```tsx
-   * app.use('*', async (c, next) => {
-   *   c.setRenderer((content) => {
-   *     return c.html(
-   *       <html>
-   *         <body>
-   *           <p>{content}</p>
-   *         </body>
-   *       </html>
-   *     )
-   *   })
-   *   await next()
-   * })
-   * ```
-   */
-  get setRenderer(): (renderer: AnyReplyRenderer) => void {
+  get setRenderer(): (
+    renderer: (
+      ...args: Parameters<Renderer>
+    ) => Response | AnyResponse | Promise<Response | AnyResponse>
+  ) => void {
     return (renderer) => {
       this.#renderer = renderer as unknown as Renderer
     }
   }
 
-  /** A single mutable, request-local dictionary shared by middleware and handlers. */
   get var(): Variables<E> {
     return (this.#var ??= Object.create(null))
   }
 
-  #replyHeaders(dropDefaultContentType: boolean): Headers {
-    const headers = new Headers(this.#headers)
-    if (
-      dropDefaultContentType &&
-      this.#finalizedContentType !== undefined &&
-      headers.get('content-type') === this.#finalizedContentType
-    ) {
-      headers.delete('content-type')
-    }
-    return headers
-  }
-
-  /** Native responses for streaming, static assets and HTTP exceptions. */
+  /** Native response helper for streaming and static assets. */
   newResponse(body: BodyInit | null, init?: ResponseInit): Response {
-    const headers = new Headers(this.#headers)
+    const headers = new Headers(this.#response.headers)
     if (init?.headers) {
-      for (const [key, value] of new Headers(init.headers)) {
-        if (key === 'set-cookie') {
-          headers.append(key, value)
-        } else {
-          headers.set(key, value)
-        }
+      const extra = new Headers(init.headers)
+      for (const [key, value] of extra) {
+        if (key === 'set-cookie') headers.append(key, value)
+        else headers.set(key, value)
       }
     }
-    return new Response(body, { status: init?.status, statusText: init?.statusText, headers })
+    return new Response(body, {
+      status: init?.status,
+      statusText: init?.statusText,
+      headers,
+    })
   }
 
-  get body() {
-    return <T extends BodyInit | null>(value: T) =>
-      new Reply(value, 200, 'body', this.#replyHeaders(false), { inherited: true })
-  }
-
-  get text() {
-    return <T extends string>(value: T) =>
-      new Reply(value, 200, 'text', this.#replyHeaders(true), { inherited: true })
-  }
-
-  get json() {
-    return <T extends JSONValue | {} | InvalidJSONValue>(value: T) =>
-      new Reply(value as JSONParsed<T>, 200, 'json', this.#replyHeaders(true), { inherited: true })
-  }
-
-  get html() {
-    return <T extends string | Promise<string>>(value: T) => {
-      const headers = this.#replyHeaders(true)
-      const render = (html: string) => new Reply(html, 200, 'html', headers, { inherited: true })
-      return (
-        typeof value === 'object'
-          ? resolveCallback(value, HtmlEscapedCallbackPhase.Stringify, false, {}).then(render)
-          : render(value)
-      ) as T extends string ? Reply<T, 200, 'html'> : Promise<Reply<string, 200, 'html'>>
+  get notFound(): () => AnyResponse | Promise<AnyResponse> {
+    return () => {
+      this.#resetResponse(true)
+      if (!this.#notFoundHandler) return this.#response.status(404)
+      const result = this.#notFoundHandler(this)
+      return result instanceof Promise
+        ? result.then((value) => this.#replaceNotFound(value))
+        : this.#replaceNotFound(result)
     }
   }
 
-  xml(value: string) {
-    return this.body(value).header('Content-Type', 'application/xml; charset=UTF-8')
-  }
-
-  download(value: BodyInit, filename: string) {
-    const encoded = encodeURIComponent(filename).replace(
-      /['()*]/g,
-      (ch) => '%' + ch.charCodeAt(0).toString(16).toUpperCase()
-    )
-    return this.body(value).header('Content-Disposition', "attachment; filename*=UTF-8''" + encoded)
-  }
-
-  get redirect() {
-    return (location: string | URL) => {
-      const url = String(location)
-      const headers = new Headers(this.#headers)
-      // eslint-disable-next-line no-control-regex
-      headers.set('Location', /[^\x00-\xFF]/.test(url) ? encodeURI(url) : url)
-      return new Reply(undefined, 302, 'redirect', headers, {
-        inherited: true,
-        ownedHeaders: ['Location'],
-      })
-    }
-  }
-
-  get noContent() {
-    return () => new Reply(null, 204, 'body', this.#replyHeaders(false), { inherited: true })
-  }
-
-  /** Leave custom replies deferred until the normal dispatch boundary. */
-  get notFound() {
-    return () =>
-      this.#notFoundHandler ? this.#notFoundHandler(this) : new Response(null, { status: 404 })
+  #replaceNotFound(value: unknown): AnyResponse {
+    if (value instanceof Promise) return value.then((v) => this.#replaceNotFound(v)) as never
+    if (isLuceoResponse(value)) return value
+    if (value instanceof Response) return (this.#response = LuceoResponse.fromResponse(value))
+    if (value === undefined || value === null) return this.#response.status(404)
+    return this.#response
   }
 }

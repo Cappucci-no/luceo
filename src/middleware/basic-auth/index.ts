@@ -32,8 +32,6 @@ type BasicAuthOptions =
 /**
  * Basic Auth Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/basic-auth}
- *
  * @param {BasicAuthOptions} options - The options for the basic authentication middleware.
  * @param {string} options.username - The username for authentication.
  * @param {string} options.password - The password for authentication.

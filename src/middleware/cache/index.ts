@@ -149,8 +149,6 @@ const createQueryDigest = async (
 /**
  * Cache Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/cache}
- *
  * @param {Object} options - The options for the cache middleware.
  * @param {string | Function} options.cacheName - The name of the cache. Can be used to store multiple caches with different identifiers.
  * @param {boolean} [options.wait=false] - A boolean indicating if Luceo should wait for the Promise of the `cache.put` function to resolve before continuing with the request. Required to be true for the Deno environment.
@@ -298,17 +296,17 @@ export const cache = (options: {
     }
 
     await next()
-    if (!cacheableStatusCodes.has(c.res.status)) {
+    if (!cacheableStatusCodes.has(c.res.statusCode)) {
       return
     }
     const responseVary = parseVaryDirectives(c.res.headers.get('Vary'))
     addHeader(c, responseVary)
 
-    if (shouldSkipCache(c.res, varyDirectives, responseVary)) {
+    if (shouldSkipCache(c.res.toResponse(), varyDirectives, responseVary)) {
       return
     }
 
-    const res = c.res.clone()
+    const res: Response = (c.res.toResponse() as Response).clone()
     if (options.wait) {
       await cache.put(key, res)
     } else {

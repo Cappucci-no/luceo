@@ -30,8 +30,6 @@ const jsonContentTypeRegex = /^application\/(?:[a-z0-9._-]+\+)?json(?=$|[;\s])/i
 /**
  * Pretty JSON Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/pretty-json}
- *
  * @param options - The options for the pretty JSON middleware.
  * @returns {MiddlewareHandler} The middleware handler function.
  *
@@ -48,20 +46,22 @@ const jsonContentTypeRegex = /^application\/(?:[a-z0-9._-]+\+)?json(?=$|[;\s])/i
 export const prettyJSON = (options?: PrettyOptions): MiddlewareHandler => {
   const targetQuery = options?.query ?? 'pretty'
   return async function prettyJSON(c, next) {
-    const pretty = options?.force || c.req.query(targetQuery) || c.req.query(targetQuery) === ''
+    const queryValue = c.req.query(targetQuery)
+    const pretty = options?.force || queryValue !== undefined
     await next()
     const contentType = c.res.headers.get('Content-Type')
     if (pretty && contentType && jsonContentTypeRegex.test(contentType)) {
       // Read from a clone so that the response is kept intact when the body is not parseable as JSON
       let obj: unknown
       try {
-        obj = await c.res.clone().json()
+        obj = await c.res.toResponse().clone().json()
       } catch {
         // e.g. an empty 204 response or a body that is not valid JSON
         return
       }
-      await c.res.body?.cancel()
-      c.res = new Response(JSON.stringify(obj, null, options?.space ?? 2), c.res)
+      const original = c.res.toResponse()
+      await original.body?.cancel()
+      c.$commit(new Response(JSON.stringify(obj, null, options?.space ?? 2), original))
       // The length of the body has changed, so remove the stale Content-Length
       c.res.headers.delete('Content-Length')
     }

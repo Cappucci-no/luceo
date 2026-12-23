@@ -5,7 +5,7 @@
 
 import { compose } from '../../compose'
 import type { Context } from '../../context'
-import { isReply } from '../../reply'
+import { isLuceoResponse } from '../../response'
 import { METHOD_NAME_ALL } from '../../router'
 import { TrieRouter } from '../../router/trie-router'
 import type { MiddlewareHandler, Next } from '../../types'
@@ -55,7 +55,7 @@ export const some = (...middleware: (MiddlewareHandler | Condition)[]): Middlewa
           lastError = new Error('No successful middleware found')
           continue
         } else if (result && result !== true) {
-          response = isReply(result) ? result.toResponse() : (result as Response)
+          response = isLuceoResponse(result) ? result.toResponse() : (result as Response)
         }
         lastError = undefined
         break
@@ -115,9 +115,8 @@ export const every = (...middleware: (MiddlewareHandler | Condition)[]): Middlew
             }
             if (res === true) {
               // A `Condition` reports a verdict, it does not call `next()` itself.
-              // Returning the boolean leaves `compose` assigning it to `c.res`, so
-              // the app resolves to `true` instead of a `Response` and the rest of
-              // the chain never runs. `some()` already continues here.
+              // Continue the chain once and return void instead of leaking the verdict
+              // as a handler result. `some()` already continues here.
               if (!c.finalized) {
                 await next()
               }

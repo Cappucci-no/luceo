@@ -1,8 +1,8 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { expectTypeOf } from 'vitest'
 
 import { hc } from '../../client'
 import type { ClientRequest } from '../../client/types'
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { Luceo } from '../../index'
 import type { Env, ExtractSchema, H, MiddlewareHandler, ToSchema, TypedResponse } from '../../types'
 import type { Equal, Expect } from '../../utils/types'

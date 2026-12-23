@@ -1,7 +1,7 @@
 import type { Context } from '../../context'
 import { HTTPException } from '../../http-exception'
-import { isReply } from '../../reply'
-import type { AnyReply, Reply } from '../../reply'
+import { isLuceoResponse } from '../../response'
+import type { AnyResponse as ResponseObject, LuceoResponse } from '../../response'
 import type {
   Env,
   FormValue,
@@ -52,7 +52,14 @@ type ResponseValidation<In, Out> =
  * A Response the handler can return. A JSON Response by `c.json()` is not accepted,
  * because it bypasses the response validation. Return the value instead.
  */
-type NonJSONResponse = Response | (AnyReply & { readonly _format?: 'text' | 'redirect' | 'body' })
+type NonJSONResponse =
+  | Response
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  | LuceoResponse<any, any, 'text'>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  | LuceoResponse<any, any, 'redirect'>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  | LuceoResponse<any, any, 'body'>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type InputOf<T> = T extends StandardSchema<infer I, any> ? I : Exclude<T, AnyResponse>
@@ -96,7 +103,7 @@ type JSONResponseOf<T> = Response & TypedResponse<JSONParsed<T>, 200, 'json'>
 /** The Response that `toResponse()` converts a returned value to */
 type ConvertedResponse<R> = [unknown] extends [R]
   ? Response
-  : R extends Reply<infer Body, infer Status, infer Format>
+  : R extends LuceoResponse<infer Body, infer Status, infer Format>
     ? Response & TypedResponse<Body, Status, Format>
     : R extends AnyResponse
       ? R
@@ -132,14 +139,14 @@ const requestTargets: Target[] = ['param', 'query', 'header', 'cookie', 'form', 
 const isStandardSchema = (v: unknown): v is AnyStandardSchema =>
   (typeof v === 'object' || typeof v === 'function') && v !== null && '~standard' in v
 
-type ResponseValue<R> = R extends AnyReply ? Response : Extract<R, AnyResponse>
+type ResponseValue<R> = R extends ResponseObject ? Response : Extract<R, AnyResponse>
 
 type RespondWith<E extends Env, P extends string, I extends Input, R, V> = {
   /**
    * Returns the same handler, but with `respond` converting what the handler returns to a Response.
    * A Response from the handler is passed too.
    */
-  respondWith<Res extends Response | AnyReply>(
+  respondWith<Res extends Response | ResponseObject>(
     respond: (c: Context<E, P, I>, value: V | ResponseValue<Awaited<R>>) => Res | Promise<Res>
   ): Handler<E, P, I, Promise<Res>>
 }
@@ -228,7 +235,7 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
   if (result instanceof Response) {
     return result
   }
-  if (isReply(result)) {
+  if (isLuceoResponse(result)) {
     return result.toResponse()
   }
   if (result === null || result === undefined) {
@@ -266,8 +273,6 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
  * Middleware passed before the handler runs first, around the validation. Its Env flows into
  * the handler, so `c.var` is typed. Otherwise, use `createFactory<Env>().defineHandler`, or
  * pass the Env and the path as type arguments.
- *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/helpers/factory#definehandler}
  *
  * @experimental
  * `defineHandler()` is an experimental feature.
@@ -318,7 +323,7 @@ export const defineHandler: DefineHandler<any, any> = ((
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (...args: any[]) => {
     const handler: (c: Context, input: unknown) => unknown = args[args.length - 1]
-    const run = async (c: Context, respond: Respond): Promise<Response | AnyReply> => {
+    const run = async (c: Context, respond: Respond): Promise<Response | ResponseObject> => {
       const input: Record<string, unknown> = {}
       const failures: SchemaFailure[] = []
       const actualBody = hasBodyValidation ? bodyTarget(c.req) : undefined
@@ -343,7 +348,7 @@ export const defineHandler: DefineHandler<any, any> = ((
         } else {
           const { target: read, value } = await getValidationTarget(c.req, target)
           const result = await validator(value, c)
-          if (result instanceof Response || isReply(result)) return result
+          if (result instanceof Response || isLuceoResponse(result)) return result
           input[target] = result
           c.req.addValidatedData(read, result)
         }
@@ -357,7 +362,7 @@ export const defineHandler: DefineHandler<any, any> = ((
       if (result instanceof Response) {
         return respond(c, result)
       }
-      if (isReply(result)) {
+      if (isLuceoResponse(result)) {
         return respond(c, result.toResponse())
       }
 
@@ -385,7 +390,7 @@ export const defineHandler: DefineHandler<any, any> = ((
         ? (c, value) =>
             value instanceof Response
               ? value
-              : isReply(value)
+              : isLuceoResponse(value)
                 ? value.toResponse()
                 : c.json(value as never).toResponse()
         : toResponse,
@@ -395,12 +400,18 @@ export const defineHandler: DefineHandler<any, any> = ((
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 }) as DefineHandler<any, any>
 
-type Respond = (c: Context, value: unknown) => Response | AnyReply | Promise<Response | AnyReply>
+type Respond = (
+  c: Context,
+  value: unknown
+) => Response | ResponseObject | Promise<Response | ResponseObject>
 
 const withRespond = (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   args: any[],
-  run: (c: Context, respond: Respond) => Response | AnyReply | Promise<Response | AnyReply>,
+  run: (
+    c: Context,
+    respond: Respond
+  ) => Response | AnyResponse | Promise<Response | ResponseObject>,
   defaultRespond: Respond,
   // Readable from `app.routes`, e.g. by an OpenAPI generator.
   // With middleware, the app registers the last part, so it has them too
@@ -410,7 +421,13 @@ const withRespond = (
     Object.assign(
       composeHandlers(
         ...args.slice(0, -1),
-        Object.assign(async (c: Context) => run(c, respond), validations)
+        Object.assign(async (c: Context) => {
+          const wrapped: Respond = async (context, value) => {
+            const converted = await respond(context, value)
+            return context.$commit(converted as ResponseObject | Response).toResponse()
+          }
+          return run(c, wrapped)
+        }, validations)
       ),
       validations
     )

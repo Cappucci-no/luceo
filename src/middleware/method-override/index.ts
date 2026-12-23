@@ -44,8 +44,6 @@ const withoutBodyHeaders = (headers: Headers) => {
 /**
  * Method Override Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/method-override}
- *
  * @param {MethodOverrideOptions} options - The options for the method override middleware.
  * @param {Luceo} options.app - The instance of Luceo is used in your application.
  * @param {string} [options.form=_method] - Form key with a value containing the method name.

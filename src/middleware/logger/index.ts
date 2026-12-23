@@ -49,8 +49,6 @@ type PrintFunc = (str: string, ...rest: string[]) => void
 /**
  * Logger Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/logger}
- *
  * @param {PrintFunc} [fn=console.log] - Optional function for customized logging behavior.
  * @returns {MiddlewareHandler} The middleware handler function.
  *
@@ -75,7 +73,7 @@ export const logger = (fn: PrintFunc = console.log): MiddlewareHandler => {
     await next()
 
     const elapsed = time(start)
-    const status = colorStatus(c.res.status, getColorEnabled(c.env))
+    const status = colorStatus(c.res.statusCode, getColorEnabled(c.env))
     fn(`${LogPrefix.Outgoing} ${method} ${path} ${status} ${elapsed}`)
   }
 }

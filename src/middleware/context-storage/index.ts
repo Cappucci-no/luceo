@@ -13,8 +13,6 @@ const asyncLocalStorage = new AsyncLocalStorage<Context>()
 /**
  * Context Storage Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/context-storage}
- *
  * @returns {MiddlewareHandler} The middleware handler function.
  *
  * @example

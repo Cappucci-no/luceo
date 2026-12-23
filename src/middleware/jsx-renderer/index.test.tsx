@@ -1,7 +1,7 @@
-/** @jsxImportSource ../../jsx */
 import { expectTypeOf } from 'vitest'
 
 import { jsxRenderer, useRequestContext } from '.'
+/** @jsxImportSource ../../jsx */
 import { html } from '../../helper/html'
 import type { FC } from '../../jsx'
 import { Suspense } from '../../jsx/streaming'

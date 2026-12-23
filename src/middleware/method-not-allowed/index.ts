@@ -6,7 +6,7 @@
 import type { Context } from '../../context'
 import { basePath, matchedRoutes } from '../../helper/route'
 import type { Luceo } from '../../luceo'
-import type { AnyReply } from '../../reply'
+import type { AnyResponse } from '../../response'
 import { METHOD_NAME_ALL } from '../../router'
 import { TrieRouter } from '../../router/trie-router'
 import type { Env, MiddlewareHandler } from '../../types'
@@ -14,7 +14,7 @@ import type { Env, MiddlewareHandler } from '../../types'
 type MethodNotAllowedHandler<E extends Env> = (
   c: Context<E>,
   allowedMethods: string[]
-) => Response | AnyReply | Promise<Response | AnyReply>
+) => Response | AnyResponse | Promise<Response | AnyResponse>
 
 type MethodNotAllowedOptions<E extends Env> = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -66,7 +66,7 @@ export const methodNotAllowed = <E extends Env = Env>(
     const routeIndex = c.req.routeIndex
     await next()
 
-    if (c.res.status !== 404) {
+    if (c.res.statusCode !== 404) {
       return
     }
 
@@ -135,7 +135,7 @@ export const methodNotAllowed = <E extends Env = Env>(
 
     const methods = [...allowedMethods]
     const allow = methods.join(', ')
-    c.res = options.onMethodNotAllowed
+    return options.onMethodNotAllowed
       ? await options.onMethodNotAllowed(c, methods)
       : c.text('Method Not Allowed').status(405).header('Allow', allow)
   }

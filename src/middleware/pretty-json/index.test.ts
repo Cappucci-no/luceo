@@ -186,7 +186,7 @@ describe('JSON pretty by Middleware', () => {
     app.use('*', prettyJSON({ force: true }))
     app.use('*', async (c, next) => {
       await next()
-      await c.res.text()
+      await c.res.toResponse().text()
     })
     app.get('/x', (c) => c.json({ message: 'Luceo!' }))
 

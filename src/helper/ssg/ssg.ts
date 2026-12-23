@@ -1,7 +1,7 @@
 import { replaceUrlParam } from '../../client/utils'
 import type { Luceo } from '../../luceo'
-import type { AnyReply } from '../../reply'
-import { isReply } from '../../reply'
+import type { AnyResponse } from '../../response'
+import { isLuceoResponse } from '../../response'
 import type { Env, Schema } from '../../types'
 import { createPool } from '../../utils/concurrent'
 import { getExtension } from '../../utils/mime'
@@ -127,7 +127,7 @@ const determineExtension = (
 export type BeforeRequestHook = (req: Request) => Request | false | Promise<Request | false>
 export type AfterResponseHook = (
   res: Response
-) => Response | AnyReply | false | Promise<Response | AnyReply | false>
+) => Response | AnyResponse | false | Promise<Response | AnyResponse | false>
 export type AfterGenerateHook = (
   result: ToSSGResult,
   fsModule: FileSystemModule,
@@ -170,7 +170,7 @@ export const combineAfterResponseHooks = (
       }
       if (result instanceof Response) {
         currentRes = result
-      } else if (isReply(result)) {
+      } else if (isLuceoResponse(result)) {
         currentRes = result.toResponse()
       }
     }
@@ -286,7 +286,9 @@ export const fetchRoutesContent = function* <
                       resolveReq(undefined)
                       return
                     }
-                    response = isReply(maybeResponse) ? maybeResponse.toResponse() : maybeResponse
+                    response = isLuceoResponse(maybeResponse)
+                      ? maybeResponse.toResponse()
+                      : maybeResponse
                   }
                   const mimeType =
                     response.headers.get('Content-Type')?.split(';')[0] || DEFAULT_CONTENT_TYPE

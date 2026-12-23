@@ -69,23 +69,20 @@ export const composeHandlers: ComposeHandlers<any, any> = (...handlers: H[]): an
   const composed = async (c: Context, next?: Next): Promise<Response> => {
     const dispatch = async (i: number): Promise<void> => {
       if (i === handlers.length) {
-        return next?.()
+        await next?.()
+        return
       }
-      let res
       try {
-        res = await handlers[i](c, () => dispatch(i + 1))
+        const result = await handlers[i](c, () => dispatch(i + 1))
+        if (result !== undefined && !c.finalized) c.$commitResult(result)
       } catch (err) {
-        if (!c.errorHandler || isErrorHandlerFailure(err)) {
-          throw err
-        }
-        res = await c.handleError(err, c.errorHandler)
-      }
-      if (res) {
-        c.res = res
+        if (!c.errorHandler || isErrorHandlerFailure(err)) throw err
+        await c.$handleError(err, c.errorHandler)
       }
     }
     await dispatch(0)
-    return c.res
+    if (!c.finalized) await c.notFound()
+    return c.$toResponse()
   }
   return Object.assign(composed, { [HANDLER_PARTS]: handlers })
 }

@@ -40,11 +40,11 @@ export type {
  */
 export { Context } from './context'
 /**
- * Deferred response builder. Chain `.header()`, `.cookie()`, and `.status()` before returning it.
+ * Mutable request-local response with typed body and metadata views.
  */
-export { Reply } from './reply'
+export type { LuceoResponse } from './response'
 export type { CookieOptions } from './utils/cookie'
-export type { AnyReply } from './reply'
+export type { AnyResponse } from './response'
 export type { ContextVariableMap, ContextRenderer, ExecutionContext } from './context'
 /**
  * Type for LuceoRequest.

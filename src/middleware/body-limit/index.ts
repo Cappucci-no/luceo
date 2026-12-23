@@ -5,12 +5,12 @@
 
 import type { Context } from '../../context'
 import { HTTPException } from '../../http-exception'
-import type { AnyReply } from '../../reply'
+import type { AnyResponse } from '../../response'
 import type { MiddlewareHandler } from '../../types'
 
 const ERROR_MESSAGE = 'Payload Too Large'
 
-type OnError = (c: Context) => Response | AnyReply | Promise<Response | AnyReply>
+type OnError = (c: Context) => Response | AnyResponse | Promise<Response | AnyResponse>
 type BodyLimitOptions = {
   maxSize: number
   onError?: OnError
@@ -18,8 +18,6 @@ type BodyLimitOptions = {
 
 /**
  * Body Limit Middleware for Luceo.
- *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/body-limit}
  *
  * @param {BodyLimitOptions} options - The options for the body limit middleware.
  * @param {number} options.maxSize - The maximum body size allowed.

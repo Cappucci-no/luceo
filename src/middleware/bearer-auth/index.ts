@@ -5,8 +5,8 @@
 
 import type { Context } from '../../context'
 import { HTTPException } from '../../http-exception'
-import { isReply } from '../../reply'
-import type { AnyReply } from '../../reply'
+import { isLuceoResponse } from '../../response'
+import type { AnyResponse } from '../../response'
 import type { Env, MiddlewareHandler } from '../../types'
 import { timingSafeEqual } from '../../utils/buffer'
 import type { StringHashFunction } from '../../utils/buffer'
@@ -16,7 +16,7 @@ const TOKEN_STRINGS = '[A-Za-z0-9._~+/-]+=*'
 const PREFIX = 'Bearer'
 const HEADER = 'Authorization'
 
-type MessageValue = string | object | Response | AnyReply
+type MessageValue = string | object | Response | AnyResponse
 type MessageFunction = (c: Context) => MessageValue | Promise<MessageValue>
 type CustomizedErrorResponseOptions = {
   wwwAuthenticateHeader?: string | object | MessageFunction
@@ -47,8 +47,6 @@ type BearerAuthOptions<E extends Env = Env> =
 
 /**
  * Bearer Auth Middleware for Luceo.
- *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/bearer-auth}
  *
  * @template E - The environment type.
  * @param {BearerAuthOptions} options - The options for the bearer authentication middleware.
@@ -120,8 +118,10 @@ export const bearerAuth = <E extends Env = Env>(
     }
     const responseMessage =
       typeof messageOption === 'function' ? await messageOption(c) : messageOption
-    if (responseMessage instanceof Response || isReply(responseMessage)) {
-      const response = isReply(responseMessage) ? responseMessage.toResponse() : responseMessage
+    if (responseMessage instanceof Response || isLuceoResponse(responseMessage)) {
+      const response = isLuceoResponse(responseMessage)
+        ? responseMessage.toResponse()
+        : responseMessage
       const resHeaders = new Headers(response.headers)
       if (!resHeaders.has('WWW-Authenticate')) {
         resHeaders.set('WWW-Authenticate', headers['WWW-Authenticate'])

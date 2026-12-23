@@ -19,8 +19,6 @@ type TrimTrailingSlashOptions = {
 /**
  * Trailing Slash Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/trailing-slash}
- *
  * @param {TrimTrailingSlashOptions} options - The options for the middleware.
  * @returns {MiddlewareHandler} The middleware handler function.
  *
@@ -60,7 +58,7 @@ export const trimTrailingSlash = (options?: TrimTrailingSlashOptions): Middlewar
 
     if (
       !options?.alwaysRedirect &&
-      c.res.status === 404 &&
+      c.res.statusCode === 404 &&
       (c.req.method === 'GET' || c.req.method === 'HEAD') &&
       c.req.path !== '/' &&
       c.req.path.at(-1) === '/'
@@ -68,7 +66,7 @@ export const trimTrailingSlash = (options?: TrimTrailingSlashOptions): Middlewar
       const url = new URL(c.req.url)
       url.pathname = url.pathname.substring(0, url.pathname.length - 1)
 
-      c.res = c.redirect(url.toString()).status(301)
+      return c.redirect(url.toString()).status(301)
     }
   }
 }
@@ -103,8 +101,6 @@ type AppendTrailingSlashOptions = {
 /**
  * Append trailing slash middleware for Luceo.
  * Append a trailing slash to the URL if it doesn't have one. For example, `/path/to/page` will be redirected to `/path/to/page/`.
- *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/trailing-slash}
  *
  * @param {AppendTrailingSlashOptions} options - The options for the middleware.
  * @returns {MiddlewareHandler} The middleware handler function.
@@ -144,7 +140,7 @@ export const appendTrailingSlash = (options?: AppendTrailingSlashOptions): Middl
 
     if (
       !options?.alwaysRedirect &&
-      c.res.status === 404 &&
+      c.res.statusCode === 404 &&
       (c.req.method === 'GET' || c.req.method === 'HEAD') &&
       c.req.path.at(-1) !== '/' &&
       !options?.skip?.(c.req.path)
@@ -152,7 +148,7 @@ export const appendTrailingSlash = (options?: AppendTrailingSlashOptions): Middl
       const url = new URL(c.req.url)
       url.pathname += '/'
 
-      c.res = c.redirect(url.toString()).status(301)
+      return c.redirect(url.toString()).status(301)
     }
   }
 }

@@ -14,7 +14,7 @@ describe('composeHandlers', () => {
     order.push('auth:before')
     c.var.user = 'u1'
     await next()
-    order.push(`auth:after:${c.res.status}`)
+    order.push(`auth:after:${c.res.statusCode}`)
     c.res.headers.set('X-After', 'yes')
   })
   const count = defineMiddleware<{ Variables: { count: number } }>(async (c, next) => {

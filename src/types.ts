@@ -6,7 +6,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Context } from './context'
 import type { LuceoBase } from './luceo-base'
-import type { AnyReply } from './reply'
+import type { AnyResponse } from './response'
 import type { CustomHeader, RequestHeader } from './utils/headers'
 import type { StatusCode } from './utils/http-status'
 import type {
@@ -69,10 +69,8 @@ export interface RouterRoute {
 ////////////////////////////////////////
 
 export type Awaitable<T> = T | Promise<T>
-export type HandlerResult = Response | AnyReply
-export type HandlerResponse<O> =
-  | Awaitable<Response | TypedResponse<O, StatusCode, ResponseFormat>>
-  | Promise<void>
+export type HandlerResult = Response | AnyResponse
+export type HandlerResponse<O> = Awaitable<Response | TypedResponse<O>> | Promise<void>
 
 export type Handler<
   E extends Env = any,
@@ -86,7 +84,7 @@ export type MiddlewareHandler<
   P extends string = string,
   I extends Input = {},
   R extends HandlerResponse<any> = HandlerResult,
-> = (c: Context<E, P, I>, next: Next) => Promise<R | void>
+> = (c: Context<E, P, I>, next: Next) => Awaitable<R | void>
 
 export type H<
   E extends Env = any,
@@ -108,7 +106,7 @@ export interface NotFoundResponse {}
 export type NotFoundHandler<E extends Env = any> = (
   c: Context<E>
 ) => NotFoundResponse extends Response
-  ? NotFoundResponse | AnyReply | Promise<NotFoundResponse | AnyReply>
+  ? NotFoundResponse | AnyResponse | Promise<NotFoundResponse | AnyResponse>
   : Awaitable<HandlerResult>
 
 export interface HTTPResponseError extends Error {

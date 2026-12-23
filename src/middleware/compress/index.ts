@@ -48,8 +48,6 @@ const varyAcceptEncodingRegExp = /(?:^|,)\s*accept-encoding\s*(?:,|$)/i
 /**
  * Compress Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/compress}
- *
  * @param {CompressionOptions} [options] - The options for the compress middleware.
  * @param {'gzip' | 'deflate'} [options.encoding] - The compression scheme to allow for response compression. Either 'gzip' or 'deflate'. If not defined, both are allowed and will be used based on the Accept-Encoding header. 'gzip' is prioritized if this option is not provided and the client provides both in the Accept-Encoding header.
  * @param {number} [options.threshold=1024] - The minimum size in bytes to compress. Defaults to 1024 bytes.
@@ -88,54 +86,42 @@ export const compress = (options?: CompressionOptions): MiddlewareHandler => {
   return async function compress(ctx, next) {
     await next()
 
-    const contentLength = ctx.res.headers.get('Content-Length')
+    const current = ctx.res
+    const contentLength = current.headers.get('Content-Length')
 
-    // Check if response should be compressed
     if (
-      ctx.res.status === 206 || // partial content, Content-Range refers to the uncompressed bytes
-      ctx.res.headers.has('Content-Encoding') || // already encoded
-      ctx.res.headers.has('Transfer-Encoding') || // already encoded or chunked
-      (contentLength && Number(contentLength) < threshold) || // content-length below threshold
-      !shouldCompress(ctx.res) || // not compressible type
-      !shouldTransform(ctx.res) // cache-control: no-transform
+      current.statusCode === 206 ||
+      current.headers.has('Content-Encoding') ||
+      current.headers.has('Transfer-Encoding') ||
+      (contentLength && Number(contentLength) < threshold) ||
+      !shouldCompress(current.toResponse()) ||
+      !shouldTransform(current.toResponse())
     ) {
       return
     }
 
-    // From here on the representation is selected from the request's Accept-Encoding,
-    // so caches must key on that header. This is done before the negotiation result is
-    // known, because an identity response served for a missing or unsupported
-    // Accept-Encoding is just as much a negotiated representation: RFC 9110 lists
-    // Accept-Encoding "or lack thereof" as a determining factor. Without this, a shared
-    // cache could reuse the identity response for a client that does accept gzip.
-    // https://www.rfc-editor.org/rfc/rfc9110#field.vary
-    const current = ctx.res.headers.get('Vary')
-    if (current !== '*' && !(current && varyAcceptEncodingRegExp.test(current))) {
-      ctx.res.headers.set('Vary', current ? `${current}, Accept-Encoding` : 'Accept-Encoding')
+    const vary = current.headers.get('Vary')
+    if (vary !== '*' && !(vary && varyAcceptEncodingRegExp.test(vary))) {
+      current.headers.set('Vary', vary ? `${vary}, Accept-Encoding` : 'Accept-Encoding')
     }
 
     const accepted = ctx.req.header('Accept-Encoding')
     const encoding = selectEncoding(accepted, candidates)
-    if (!encoding || !ctx.res.body) {
-      return
-    }
+    const materialized = current.toResponse()
+    if (!encoding || !materialized.body) return
 
-    // Compress the response. A HEAD response carries the same headers without the body.
-    ctx.res =
+    ctx.$commit(
       ctx.req.method === 'HEAD'
-        ? new Response(null, ctx.res)
-        : new Response(ctx.res.body.pipeThrough(new CompressionStream(encoding)), ctx.res)
-    ctx.res.headers.delete('Content-Length')
-    ctx.res.headers.set('Content-Encoding', encoding)
-
-    // Convert strong ETag to weak ETag since compressed content is not byte-identical
-    const etag = ctx.res.headers.get('ETag')
-    if (etag && !etag.startsWith('W/')) {
-      ctx.res.headers.set('ETag', `W/${etag}`)
-    }
+        ? new Response(null, materialized)
+        : new Response(materialized.body.pipeThrough(new CompressionStream(encoding)), materialized)
+    )
+    const compressed = ctx.res
+    compressed.headers.delete('Content-Length')
+    compressed.headers.set('Content-Encoding', encoding)
+    const etag = compressed.headers.get('ETag')
+    if (etag && !etag.startsWith('W/')) compressed.headers.set('ETag', `W/${etag}`)
   }
 }
-
 const shouldTransform = (res: Response) => {
   const cacheControl = res.headers.get('Cache-Control')
   // Don't compress for Cache-Control: no-transform

@@ -35,8 +35,6 @@ const isCsrfContentTypeRe =
  * Protects against Cross-Site Request Forgery attacks by validating request origins
  * and sec-fetch-site headers. The request is allowed if either validation passes.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/csrf}
- *
  * @param {CSRFOptions} [options] - The options for the CSRF protection middleware.
  * @param {string|string[]|(origin: string, context: Context) => boolean} [options.origin] -
  *   Allowed origins for requests.

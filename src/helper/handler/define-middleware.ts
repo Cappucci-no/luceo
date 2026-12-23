@@ -3,8 +3,6 @@ import type { Env, HandlerResponse, Input, MiddlewareHandler } from '../../types
 /**
  * `defineMiddleware()` defines a middleware with the types.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/helpers/factory#definemiddleware}
- *
  * @example
  * ```ts
  * const auth = defineMiddleware<{ Variables: { user: User } }>(async (c, next) => {

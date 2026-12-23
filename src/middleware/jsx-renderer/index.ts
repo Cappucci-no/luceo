@@ -80,8 +80,6 @@ const createRenderer =
 /**
  * JSX Renderer Middleware for luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/jsx-renderer}
- *
  * @param {ComponentWithChildren} [component] - The component to render, which can accept children and props.
  * @param {RendererOptions} [options] - The options for the JSX renderer middleware.
  * @param {boolean | string} [options.docType=true] - The DOCTYPE to be added at the beginning of the HTML. If set to false, no DOCTYPE will be added.

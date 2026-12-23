@@ -216,7 +216,7 @@ describe('Method Not Allowed Middleware', () => {
 
     app.use(async (c, next) => {
       await next()
-      observedStatus = c.res.status
+      observedStatus = c.res.statusCode
     })
     app.use(methodNotAllowed({ app }))
     app.use(async (c, next) => {

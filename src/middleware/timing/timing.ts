@@ -37,8 +37,6 @@ const getTime = (): number => {
 /**
  * Server-Timing Middleware for Luceo.
  *
- * @see {@link https://github.com/honojs/hono/tree/main/docs/middleware/builtin/timing}
- *
  * @param {TimingOptions} [config] - The options for the timing middleware.
  * @param {boolean} [config.total=true] - Show the total response time.
  * @param {boolean | ((c: Context) => boolean)} [config.enabled=true] - Whether timings should be added to the headers or not.
